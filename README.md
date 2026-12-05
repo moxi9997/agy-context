@@ -7,8 +7,8 @@
 ## 核心能力
 
 ### 1. 会话右侧栏（Aux Pane Sidecar）
-- **实时流（Live Tail）**：每 2 秒只读刷新当前会话，按倒序展示完整步骤流，区分工具调用（真实命令行与退出码）、模型回复、用户输入、API 失败重试（整行标红与 503/超时原因）、系统事件及 WAL 静默时长；默认自动绑定当前窗口会话，并支持下拉切换任意历史或运行中会话。
-- **上下文（Context）**：支持 `200K / 512K / 1M` 窗口切换、Token 构成与耗时双环形图、逐轮增长与缓存命中时间线、上下文浏览器与一键复制 `/compact`。
+- **实时流（Live Tail）**：基于 mtime/WAL 快照缓存（无变化 0ms 命中，已结束会话自动退避至 12s 省电轮询），按倒序展示完整步骤流，内置**卡死 / 重试智能归因诊断条**（自动识别代理断连 EOF、503/429 过载、长命令阻塞与 80% 压缩线预警）。
+- **上下文（Context）**：支持 `200K / 512K / 1M` 窗口切换、分模型阶梯估算费用与 `$ / ¥` 一键切换、Token 与耗时双环形图、6 分类堆叠时间线，以及与时间线双向联动的上下文浏览器（支持 **`比前步 / 比前轮`** 增量对比、`全量 / 增量`、搜索排序与 `原文 / Markdown` 检视）。
 - **统计（Turns）**：三级可展开轮次统计表（轮次汇总 → 毫秒级模型/工具子步骤与真实首字延迟 TTFT → 完整回复、思考与命令明细），支持按时间倒序/正序、仅看失败重试及过滤。
 - **编队（Fleet）**：四区块多 Agent 编队视图（头部指标、Agent 网络、跨 Agent 泳道与协作任务、事件检查器）。
 - **命令 & 文件（Cmds & Files）**：统计会话内所有命令执行（按程序分布筛选、退出码与耗时）及文件读/改/写/搜索活动（含 `+增 / -删` 行数）。
@@ -31,6 +31,20 @@
 - **左侧栏全局洞察 MCP App**：通过系统 `PATH` 中的 `node` 启动，需 **Node.js ≥ 22.5**（推荐 Node.js 24 LTS，内置 `node:sqlite`）。
 
 ## 安装步骤
+
+### 方式 A：单行命令一键安装（推荐，自动校验 SHA-256）
+
+**macOS / Linux：**
+```bash
+curl -fsSL https://raw.githubusercontent.com/moxi9997/agy-context/main/scripts/install.sh | bash
+```
+
+**Windows (PowerShell)：**
+```powershell
+irm https://raw.githubusercontent.com/moxi9997/agy-context/main/scripts/install.ps1 | iex
+```
+
+### 方式 B：手动下载压缩包安装
 
 从 [GitHub Releases](https://github.com/moxi9997/agy-context/releases/latest) 下载 `agy-context.zip`，解压到 Antigravity 本地插件目录，确保目录结构为 `<plugins目录>/agy-context/plugin.json`：
 

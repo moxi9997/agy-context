@@ -614,8 +614,9 @@
           <button id="hostBtn" class="icon-btn active" style="display:none" title="切回当前窗口所属会话">本会话</button>
           <button id="liveBtn" class="icon-btn live-jump" style="display:none" title="切回当前运行中的会话">运行中</button>
           <button id="followBtn" class="icon-btn active" title="实时流新步骤自动保持在顶部">跟随</button>
-          <button id="pauseBtn" class="icon-btn" title="暂停/恢复 2 秒自动刷新">暂停</button>
-          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v1.0.0</button>
+          <button id="pauseBtn" class="icon-btn" title="暂停/恢复自动刷新">暂停</button>
+          <button id="ccyBtn" class="icon-btn" title="切换费用显示币种 ($ / ¥)">$</button>
+          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v1.2.0</button>
         </div>
       </div>
 
@@ -773,6 +774,9 @@
       browserQuery: '',
       browserSort: 'size', // 'size' | 'count' | 'name'
       browserMode: 'full', // 'full' | 'delta'
+      browserCompare: 'step', // 'step' | 'turn'
+      currency: localStorage.getItem('agy_ctx_ccy') || 'USD', // 'USD' | 'CNY'
+      pollIntervalMs: 2000,
 
       // Turns 3-level stats tab
       turnsOrder: 'desc',
@@ -850,6 +854,11 @@
 
     function fmtPct(r) {
       return (Number(r || 0) * 100).toFixed(1) + '%';
+    }
+
+    function fmtCost(usd) {
+      const v = Number(usd || 0);
+      return state.currency === 'CNY' ? `¥${(v * 7.2).toFixed(2)}` : `$${v.toFixed(2)}`;
     }
 
     function fmtDuration(sec) {
@@ -1462,7 +1471,7 @@
       const activeTurnIdx = (state.pinnedTurnIdx !== null && state.pinnedTurnIdx < turns.length)
         ? state.pinnedTurnIdx
         : (turns.length ? turns.length - 1 : null);
-      const ctxSig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${ctx?.active_context_tokens ?? 0}|${turns.length}|${state.viewMode}|${state.ctxLimit}|${state.timelineMode}|${state.timelineGran}|${state.timelineOverlay}|${state.focusedCat || ''}|${activeTurnIdx}|${Array.from(state.openBrowserKeys).join(',')}|${state.openBrowserItemId || ''}|${state.browserRenderMode}|${state.browserSort}|${state.browserMode}|${state.browserQuery}`;
+      const ctxSig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${ctx?.active_context_tokens ?? 0}|${turns.length}|${state.viewMode}|${state.ctxLimit}|${state.timelineMode}|${state.timelineGran}|${state.timelineOverlay}|${state.focusedCat || ''}|${activeTurnIdx}|${Array.from(state.openBrowserKeys).join(',')}|${state.openBrowserItemId || ''}|${state.browserRenderMode}|${state.browserSort}|${state.browserMode}|${state.browserCompare}|${state.currency}|${state.browserQuery}`;
       if (!force && ctxSig === state.lastCtxSig) return;
       state.lastCtxSig = ctxSig;
       if (!data?.active || !ctx) {
@@ -1563,7 +1572,9 @@
       const browserCats = (ctx.browser_categories && ctx.browser_categories.length) ? ctx.browser_categories : (ctx.context_browser || []);
       const focusedCatObj = state.focusedCat ? browserCats.find((b) => b.key === state.focusedCat) : null;
       const activeCatsSnap = activeTurn?.cats || null;
-      const activeDeltaSnap = activeTurn?.delta_cats || null;
+      const activeDiffSnap = state.browserCompare === 'turn'
+        ? (activeTurn?.turn_diff_cats || activeTurn?.delta_cats || null)
+        : (activeTurn?.step_diff_cats || activeTurn?.delta_cats || null);
       const estTotal = browserCats.reduce((sum, b) => sum + (activeCatsSnap ? Number(activeCatsSnap[b.key] || 0) : Number(b.approx_tokens || 0)), 0);
       const propBarHtml = browserCats.map((b) => {
         const val = activeCatsSnap ? Number(activeCatsSnap[b.key] || 0) : Number(b.approx_tokens || 0);
@@ -1575,11 +1586,11 @@
       const cbHtml = browserCats.map((b) => {
         const open = state.openBrowserKeys.has(b.key);
         const isFocused = state.focusedCat === b.key;
+        const dTok = activeDiffSnap ? Number(activeDiffSnap[b.key] || 0) : Number(b.delta_tokens || 0);
         const catTok = state.browserMode === 'delta'
-          ? (activeDeltaSnap ? Number(activeDeltaSnap[b.key] || 0) : Number(b.delta_tokens || 0))
+          ? dTok
           : (activeCatsSnap ? Number(activeCatsSnap[b.key] || 0) : Number(b.approx_tokens || 0));
-        const catPct = activeTurn?.total > 0 ? Math.round((catTok / activeTurn.total) * 1000) / 10 : b.pct;
-        const dTok = activeDeltaSnap ? Number(activeDeltaSnap[b.key] || 0) : Number(b.delta_tokens || 0);
+        const catPct = activeTurn?.total > 0 ? Math.round((Math.abs(catTok) / activeTurn.total) * 1000) / 10 : b.pct;
 
         let bodyHtml = '';
         if (open) {
@@ -1650,9 +1661,9 @@
                 <span class="dot" style="background:${b.color}"></span>
                 <span>${esc(b.label)}</span>
                 <span class="badge-meta">${b.count} 项</span>
-                ${dTok > 0 ? `<span style="color:var(--green);font-family:var(--mono);font-size:9.5px">+${fmtNum(dTok)}</span>` : ''}
+                ${dTok !== 0 ? `<span style="color:${dTok > 0 ? 'var(--green)' : 'var(--cyan)'};font-family:var(--mono);font-size:9.5px">${dTok > 0 ? '+' : ''}${fmtNum(dTok)}</span>` : ''}
               </span>
-              <span class="mono" style="margin-left:auto;font-family:var(--mono)">≈${fmtNum(catTok)} <span style="color:var(--text-dim)">${catPct}%</span></span>
+              <span class="mono" style="margin-left:auto;font-family:var(--mono)">${state.browserMode === 'delta' && catTok > 0 ? '+' : '≈'}${fmtNum(catTok)} <span style="color:var(--text-dim)">${catPct}%</span></span>
             </div>
             ${bodyHtml}
           </div>`;
@@ -1670,7 +1681,7 @@
               <div style="display:flex;flex-direction:column;gap:3px;font-size:10.5px;font-family:var(--mono)">
                 <span style="color:var(--green)">缓存 ${fmtPct(ctx.avg_cache_hit_rate)}</span>
                 <span>输出 ${fmtNum(ctx.total_output_tokens)}</span>
-                <span style="color:var(--text-muted)">$${Number(ctx.estimated_cost_usd || 0).toFixed(2)}</span>
+                <span style="color:var(--text-muted)">${fmtCost(ctx.estimated_cost_usd)}</span>
               </div>
             </div>
             <div class="donut-row">
@@ -1728,8 +1739,8 @@
             </div>
             <div class="stat-box">
               <span class="k">估算费用 (参考)</span>
-              <span class="v">$${Number(ctx.estimated_cost_usd || 0).toFixed(2)}</span>
-              <span class="sub">纯本地估算</span>
+              <span class="v">${fmtCost(ctx.estimated_cost_usd)}</span>
+              <span class="sub">按模型分阶梯估算</span>
             </div>
           </div>
           <div>
@@ -1776,8 +1787,12 @@
               <span class="card-title">上下文浏览器</span>
               <span class="badge-meta">${state.pinnedTurnIdx !== null && activeTurn ? `第 ${activeTurn.turn_num || activeTurnIdx + 1} 轮 · #${activeTurn.step_index}` : '当前 · 下一次请求'}</span>
             </div>
-            <div style="display:flex;align-items:center;gap:6px">
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
               <span class="card-sub" style="font-family:var(--mono)">估算 ≈${fmtNum(estTotal)} / 实际 ${fmtNum(activeTurn?.total || ctx.active_context_tokens)}</span>
+              <div class="tl-seg">
+                <button class="${state.browserCompare === 'step' ? 'active' : ''}" data-cb-cmp="step">比前步</button>
+                <button class="${state.browserCompare === 'turn' ? 'active' : ''}" data-cb-cmp="turn">比前轮</button>
+              </div>
               <div class="tl-seg">
                 <button class="${state.browserMode === 'full' ? 'active' : ''}" data-cb-mode="full">全量</button>
                 <button class="${state.browserMode === 'delta' ? 'active' : ''}" data-cb-mode="delta">增量</button>
@@ -1858,6 +1873,12 @@
       elCtxBody.querySelectorAll('[data-cb-mode]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.browserMode = btn.dataset.cbMode;
+          renderContext(state.lastData, true);
+        });
+      });
+      elCtxBody.querySelectorAll('[data-cb-cmp]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.browserCompare = btn.dataset.cbCmp;
           renderContext(state.lastData, true);
         });
       });
@@ -1980,7 +2001,7 @@
             <span class="badge-meta">${isSelf ? '当前' : (m.is_running ? '运行中' : '跳转 →')}</span>
           </div>
           <div style="font-family:var(--mono);font-size:10.5px;color:var(--text-muted)">
-            ${fmtNum(m.cumulative_tokens || m.active_context_tokens || 0)} · $${Number(m.estimated_cost_usd || 0).toFixed(2)}
+            ${fmtNum(m.cumulative_tokens || m.active_context_tokens || 0)} · ${fmtCost(m.estimated_cost_usd)}
             ${m.failure_count > 0 ? `<span style="color:var(--red);margin-left:6px">重试 ${m.failure_count}</span>` : ''}
           </div>
           <div class="stack-bar" style="height:6px">${isSelf && curSegs ? curSegs : `<div class="stack-seg" style="width:${Math.min(100, m.usage_pct || 0)}%;background:var(--purple)"></div>`}</div>
@@ -2069,7 +2090,7 @@
               <div class="lane-avatar">主</div>
               <div style="min-width:0;flex:1">
                 <div class="list-name" style="font-size:11.5px">${esc(cur.title)}</div>
-                <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">${esc(curCtx.model || '当前模型')} · ${fmtNum(curCtx.cumulative_tokens || 0)} · $${Number(curCtx.estimated_cost_usd || 0).toFixed(2)}</div>
+                <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">${esc(curCtx.model || '当前模型')} · ${fmtNum(curCtx.cumulative_tokens || 0)} · ${fmtCost(curCtx.estimated_cost_usd)}</div>
                 <div style="font-family:var(--mono);font-size:10px;color:var(--text-muted)">${workItemsCnt} 个任务 · ${events.length} 个事件</div>
               </div>
             </div>
@@ -2365,9 +2386,16 @@
 
         const steps = data.steps || [];
         const latest = steps.length ? steps[steps.length - 1] : null;
+        const diagItems = data.diagnostics?.items || [];
         if (data.warning) {
           elAlertBar.className = 'alert-bar show warn-tone';
           elAlertBar.textContent = `⚠ ${data.warning}`;
+        } else if (diagItems.length) {
+          const topD = diagItems[0];
+          elAlertBar.className = topD.level === 'critical' ? 'alert-bar show' : 'alert-bar show warn-tone';
+          elAlertBar.innerHTML = `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="flex:1"><strong>⚠ ${esc(topD.title)}</strong>${topD.suggestion ? ` · ${esc(topD.suggestion)}` : ''}</span>${topD.copy_cmd ? `<button class="chip" id="btnDiagCopy" style="padding:1px 7px">复制 ${esc(topD.copy_cmd)}</button>` : ''}</div>`;
+          const bdc = $('btnDiagCopy');
+          if (bdc) bdc.addEventListener('click', () => navigator.clipboard?.writeText(topD.copy_cmd).then(() => showToast(`已复制 ${topD.copy_cmd}`)).catch(() => {}));
         } else if (isRunning && latest && latest.step_type === 17) {
           elAlertBar.className = 'alert-bar show';
           elAlertBar.textContent = `✕ 最新步骤 #${latest.idx} 发生重试/失败：${latest.summary}`;
@@ -2377,6 +2405,7 @@
         } else {
           elAlertBar.className = 'alert-bar';
         }
+        state.pollIntervalMs = (isRunning || data.has_running) ? 2000 : 12000;
       } else {
         state.silenceBaseSec = null;
         elPulse.className = 'pulse-dot';
@@ -2398,7 +2427,8 @@
         }
       }
 
-      elFooterRight.textContent = `${state.paused ? '已暂停' : '2s'} · ${fmtTime(Date.now() / 1000)}`;
+      const pollLbl = state.paused ? '已暂停' : (state.pollIntervalMs >= 10000 ? '静默 12s' : '2s');
+      elFooterRight.textContent = `${pollLbl}${data.cache_hit ? ' · ⚡缓存' : ''} · ${fmtTime(Date.now() / 1000)}`;
 
       if (state.tab === 'live') renderLive(data);
       else if (state.tab === 'context') renderContext(data);
@@ -2587,9 +2617,29 @@
       if (state.lastData) renderFleet(state.lastData, true);
     });
 
-    // Poll every 2s + 1s local silence ticker
-    fetchActivity();
-    setInterval(() => { if (!state.paused) fetchActivity(); }, 2000);
+    // Currency toggle ($ / ¥)
+    const elCcyBtn = $('ccyBtn');
+    if (elCcyBtn) {
+      elCcyBtn.textContent = state.currency === 'CNY' ? '¥' : '$';
+      elCcyBtn.addEventListener('click', () => {
+        state.currency = state.currency === 'CNY' ? 'USD' : 'CNY';
+        localStorage.setItem('agy_ctx_ccy', state.currency);
+        elCcyBtn.textContent = state.currency === 'CNY' ? '¥' : '$';
+        if (state.lastData) {
+          state.lastCtxSig = '';
+          state.lastFleetSig = '';
+          render(state.lastData);
+        }
+        showToast(state.currency === 'CNY' ? '费用显示已切换为人民币 (¥)' : '费用显示已切换为美元 ($)');
+      });
+    }
+
+    // Adaptive polling (2s when active, 12s idle backoff for finished sessions) + 1s silence ticker
+    async function pollLoop() {
+      if (!state.paused) await fetchActivity();
+      setTimeout(pollLoop, state.pollIntervalMs || 2000);
+    }
+    pollLoop();
     setInterval(() => { if (!state.paused) updateSilenceDisplay(); }, 1000);
 
     // ===== Online Update Controller (Manual by default, opt-in 12h auto-check) =====

@@ -26,6 +26,47 @@ const PRICE_INPUT_PER_M = 1.25;
 const PRICE_CACHE_PER_M = 0.125;
 const PRICE_OUTPUT_PER_M = 10.0;
 
+function getModelPricing(modelName = '') {
+  const m = String(modelName || '').toLowerCase();
+  if (m.includes('flash-lite') || m.includes('flash_lite')) return [0.1, 0.01, 0.4];
+  if (m.includes('flash')) return [0.3, 0.03, 2.5];
+  if (m.includes('opus')) return [15.0, 1.5, 75.0];
+  if (m.includes('sonnet') || m.includes('claude')) return [3.0, 0.3, 15.0];
+  if (m.includes('deepseek')) return [0.28, 0.028, 0.42];
+  return [PRICE_INPUT_PER_M, PRICE_CACHE_PER_M, PRICE_OUTPUT_PER_M];
+}
+
+// Lightweight mtime/WAL snapshot caches to turn unchanged 2s polls into ~0ms hits
+const transcriptCache = new Map();
+const sessionDbCache = new Map();
+const MAX_TRANSCRIPT_CACHE = 16;
+const MAX_SESSION_DB_CACHE = 8;
+
+function lruSet(map, key, val, max) {
+  if (map.has(key)) map.delete(key);
+  map.set(key, val);
+  if (map.size > max) {
+    const oldest = map.keys().next().value;
+    map.delete(oldest);
+  }
+}
+
+function getFileStatSig(filePath) {
+  if (!filePath) return 'none';
+  try {
+    const st = fs.statSync(filePath);
+    return `${st.size}:${Math.round(st.mtimeMs)}`;
+  } catch {
+    return 'missing';
+  }
+}
+
+function getDbStatSig(dbPath) {
+  const base = getFileStatSig(dbPath);
+  const wal = getFileStatSig(dbPath + '-wal');
+  return `${base}|wal:${wal}`;
+}
+
 const STEP_TYPE_META = {
   14: ['user', '用户输入'],
   15: ['model', '模型消息'],
@@ -612,11 +653,12 @@ function findTranscriptPath(cid) {
   return null;
 }
 
-function estimateCostUsd(inp, cacheRead, out) {
+function estimateCostUsd(inp, cacheRead, out, modelName = '') {
+  const [pIn, pCache, pOut] = getModelPricing(modelName);
   return (
-    (inp / 1_000_000) * PRICE_INPUT_PER_M +
-    (cacheRead / 1_000_000) * PRICE_CACHE_PER_M +
-    (out / 1_000_000) * PRICE_OUTPUT_PER_M
+    (inp / 1_000_000) * pIn +
+    (cacheRead / 1_000_000) * pCache +
+    (out / 1_000_000) * pOut
   );
 }
 
@@ -698,6 +740,13 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
   };
   if (!filePath || !fs.existsSync(filePath)) return empty;
 
+  const tSig = getFileStatSig(filePath);
+  const tCacheKey = `${filePath}|${viewMode}|${targetLimit}|${tSig}`;
+  const cachedReport = transcriptCache.get(tCacheKey);
+  if (cachedReport) {
+    return { ...cachedReport };
+  }
+
   let raw;
   try {
     raw = fs.readFileSync(filePath, 'utf8');
@@ -733,6 +782,9 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
   let stepInTurn = 0;
   let baseSystemTokens = null;
   let prevCats = { system: 0, tool_def: 0, user: 0, skill: 0, assistant: 0, tool_result: 0 };
+  let prevTurnEndCats = { system: 0, tool_def: 0, user: 0, skill: 0, assistant: 0, tool_result: 0 };
+  let lastSeenTurnNumForDiff = 0;
+  let totalTurnCostUsd = 0;
   const pendingSkillReads = [];
 
   const browserCats = {
@@ -945,6 +997,7 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
     if (inp > 0 || cache > 0 || out > 0) {
       const ctx = inp + cache;
       const isCompact = lastCtx > 40_000 && ctx < lastCtx * 0.6;
+      const compactionSaved = isCompact ? Math.max(0, lastCtx - ctx) : 0;
       const delta = lastCtx > 0 ? ctx - lastCtx : ctx;
       if (isCompact) {
         compactionCount++;
@@ -958,6 +1011,7 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
       const mName = (typeof v.model === 'string' && v.model) ? v.model : (lastModel || 'unknown');
       const modelSwitched = Boolean(prevTurnModel && mName !== prevTurnModel);
       prevTurnModel = mName;
+      totalTurnCostUsd += estimateCostUsd(inp, cache, out, mName);
       let ms = modelStats.get(mName);
       if (!ms) {
         ms = { turns: 0, input: 0, cache: 0, out: 0, tpsSum: 0, tpsCnt: 0 };
@@ -1001,6 +1055,11 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
         tool_result: 0,
       };
       cats.tool_result = Math.max(0, ctx - cats.system - cats.tool_def - cats.user - cats.skill - cats.assistant);
+      const effTurnNum = Math.max(1, curUserTurnNum);
+      if (effTurnNum !== lastSeenTurnNumForDiff) {
+        if (lastSeenTurnNumForDiff > 0) prevTurnEndCats = prevCats;
+        lastSeenTurnNumForDiff = effTurnNum;
+      }
       const deltaCats = {
         system: Math.max(0, cats.system - prevCats.system),
         tool_def: Math.max(0, cats.tool_def - prevCats.tool_def),
@@ -1009,11 +1068,27 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
         assistant: Math.max(0, cats.assistant - prevCats.assistant),
         tool_result: Math.max(0, cats.tool_result - prevCats.tool_result),
       };
+      const signedStepDeltaCats = {
+        system: cats.system - prevCats.system,
+        tool_def: cats.tool_def - prevCats.tool_def,
+        user: cats.user - prevCats.user,
+        skill: cats.skill - prevCats.skill,
+        assistant: cats.assistant - prevCats.assistant,
+        tool_result: cats.tool_result - prevCats.tool_result,
+      };
+      const signedTurnDeltaCats = {
+        system: cats.system - prevTurnEndCats.system,
+        tool_def: cats.tool_def - prevTurnEndCats.tool_def,
+        user: cats.user - prevTurnEndCats.user,
+        skill: cats.skill - prevTurnEndCats.skill,
+        assistant: cats.assistant - prevTurnEndCats.assistant,
+        tool_result: cats.tool_result - prevTurnEndCats.tool_result,
+      };
       prevCats = cats;
 
       allTurns.push({
         step_index: stepIndex,
-        turn_num: Math.max(1, curUserTurnNum),
+        turn_num: effTurnNum,
         step_in_turn: Math.max(1, stepInTurn),
         dur_s: Math.round(stepDur * 10) / 10,
         input_tokens: inp,
@@ -1023,6 +1098,9 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
         delta,
         cats,
         delta_cats: deltaCats,
+        step_diff_cats: signedStepDeltaCats,
+        turn_diff_cats: signedTurnDeltaCats,
+        compaction_saved: compactionSaved,
         cache_hit_rate: Math.round(hitRate * 10000) / 10000,
         tps: Math.round(tps * 10) / 10,
         compacted: isCompact,
@@ -1057,7 +1135,7 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
   const minStepIdx = scopedTurns.length ? scopedTurns[0].step_index : 0;
   const scopedSteps = viewMode === 'window' && lastCompactionIdx > 0 ? allSteps.filter((s) => s.step_index >= minStepIdx) : allSteps;
 
-  let totalIn = 0, totalCache = 0, totalOut = 0;
+  let totalIn = 0, totalCache = 0, totalOut = 0, totalCostUsd = 0;
   const validTps = [];
   for (const t of scopedTurns) {
     totalIn += t.input_tokens;
@@ -1108,7 +1186,7 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
     { key: 'remaining', label: '剩余空间', color: 'rgba(148,163,184,0.16)', tokens: remTok },
   ];
 
-  const costUsd = estimateCostUsd(totalIn, totalCache, totalOut);
+  const costUsd = viewMode === 'full' ? totalTurnCostUsd : scopedTurns.reduce((acc, t) => acc + estimateCostUsd(t.input_tokens, t.cache_read_tokens, t.output_tokens, t.model), 0);
   const modelList = Array.from(modelStats.entries())
     .sort((a, b) => b[1].turns - a[1].turns)
     .slice(0, 6)
@@ -1186,7 +1264,7 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
     };
   });
 
-  return {
+  const report = {
     available: true,
     view_mode: viewMode,
     target_limit: targetLimit,
@@ -1221,6 +1299,8 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
     heaviest_steps: heaviest,
     browser_categories: browserCategories,
   };
+  lruSet(transcriptCache, tCacheKey, report, MAX_TRANSCRIPT_CACHE);
+  return { ...report };
 }
 
 // ---------- Single-Pass SQLite Aggregator (Commands, Files, Skills, Fleet, 3-Level User Turns, Browser) ----------
@@ -1945,57 +2025,143 @@ export function readActivity({
   } catch {}
   const silenceSeconds = Math.max(0, Math.floor(now - lastMtime));
 
+  const dbSig = getDbStatSig(dbPath);
+  const tSig = getFileStatSig(tpath);
+  const sCacheKey = `${dbPath}|${limit}|${dbSig}|${tSig}`;
+  let cachedDb = sessionDbCache.get(sCacheKey);
+  let cacheHit = false;
+
   let latestStep = 0, totalSteps = 0, failureCount = 0;
-  let stepRows = [];
-  let agg;
-  try {
-    const sconn = openRo(dbPath);
-    try {
-      const stRow = sconn
-        .prepare('SELECT COALESCE(MAX(idx), 0) AS mx, COUNT(*) AS cnt, SUM(CASE WHEN step_type = 17 THEN 1 ELSE 0 END) AS fails FROM steps')
-        .get();
-      latestStep = Number(stRow?.mx || 0);
-      totalSteps = Number(stRow?.cnt || 0);
-      failureCount = Number(stRow?.fails || 0);
-
-      if (limit > 0) {
-        stepRows = sconn
-          .prepare('SELECT idx, step_type, status, step_payload, render_info, error_details FROM steps ORDER BY idx DESC LIMIT ?')
-          .all(limit);
-      } else {
-        stepRows = sconn
-          .prepare('SELECT idx, step_type, status, step_payload, render_info, error_details FROM steps ORDER BY idx DESC')
-          .all();
-      }
-      agg = analyzeSessionDb(sconn, ctxReport);
-    } finally {
-      sconn.close();
-    }
-  } catch (err) {
-    result.warning = `只读打开会话数据库时遇到短暂竞争，将在下次刷新重试: ${err.message}`;
-    result.stats = {
-      latest_step: target.step_count,
-      total_steps: target.step_count,
-      failure_count: 0,
-      silence_seconds: silenceSeconds,
-      db_mtime: lastMtime,
-      db_mtime_iso: formatLocalIso(lastMtime),
-      last_error: null,
-    };
-    result.context = ctxReport;
-    return result;
-  }
-
-  stepRows.reverse();
-  const steps = stepRows.map(parseStepRow);
-
+  let steps = [];
   let lastError = null;
-  for (let i = steps.length - 1; i >= 0; i--) {
-    if (steps[i].step_type === 17) {
-      lastError = { idx: steps[i].idx, summary: steps[i].summary, created_ts: steps[i].created_ts };
-      break;
+  let agg;
+
+  if (cachedDb) {
+    cacheHit = true;
+    latestStep = cachedDb.latestStep;
+    totalSteps = cachedDb.totalSteps;
+    failureCount = cachedDb.failureCount;
+    steps = cachedDb.steps;
+    lastError = cachedDb.lastError;
+    agg = cachedDb.agg;
+  } else {
+    let stepRows = [];
+    try {
+      const sconn = openRo(dbPath);
+      try {
+        const stRow = sconn
+          .prepare('SELECT COALESCE(MAX(idx), 0) AS mx, COUNT(*) AS cnt, SUM(CASE WHEN step_type = 17 THEN 1 ELSE 0 END) AS fails FROM steps')
+          .get();
+        latestStep = Number(stRow?.mx || 0);
+        totalSteps = Number(stRow?.cnt || 0);
+        failureCount = Number(stRow?.fails || 0);
+
+        if (limit > 0) {
+          stepRows = sconn
+            .prepare('SELECT idx, step_type, status, step_payload, render_info, error_details FROM steps ORDER BY idx DESC LIMIT ?')
+            .all(limit);
+        } else {
+          stepRows = sconn
+            .prepare('SELECT idx, step_type, status, step_payload, render_info, error_details FROM steps ORDER BY idx DESC')
+            .all();
+        }
+        agg = analyzeSessionDb(sconn, ctxReport);
+      } finally {
+        sconn.close();
+      }
+    } catch (err) {
+      result.warning = `只读打开会话数据库时遇到短暂竞争，将在下次刷新重试: ${err.message}`;
+      result.stats = {
+        latest_step: target.step_count,
+        total_steps: target.step_count,
+        failure_count: 0,
+        silence_seconds: silenceSeconds,
+        db_mtime: lastMtime,
+        db_mtime_iso: formatLocalIso(lastMtime),
+        last_error: null,
+      };
+      result.context = ctxReport;
+      return result;
     }
+
+    stepRows.reverse();
+    steps = stepRows.map(parseStepRow);
+
+    for (let i = steps.length - 1; i >= 0; i--) {
+      if (steps[i].step_type === 17) {
+        lastError = { idx: steps[i].idx, summary: steps[i].summary, created_ts: steps[i].created_ts };
+        break;
+      }
+    }
+
+    lruSet(sessionDbCache, sCacheKey, { latestStep, totalSteps, failureCount, steps, lastError, agg }, MAX_SESSION_DB_CACHE);
   }
+
+  // Compute smart root-cause diagnostics for stalls, retries, and context pressure
+  const diagItems = [];
+  let tailRetries = 0;
+  for (let i = steps.length - 1; i >= 0; i--) {
+    if (steps[i].step_type === 17) tailRetries++;
+    else break;
+  }
+  if (tailRetries >= 1 && lastError) {
+    const es = String(lastError.summary || '');
+    let cause = '上游接口异常重试';
+    let suggestion = '观察是否自动恢复；若持续失败可切换模型或检查网络';
+    if (/EOF|connection reset|broken pipe|tls|handshake/i.test(es)) {
+      cause = '代理/网络长连接中断 (EOF)';
+      suggestion = '建议切换更稳定的代理节点或开启 TUN 模式保持长连接';
+    } else if (/503|No capacity|429|RESOURCE_EXHAUSTED|overloaded/i.test(es)) {
+      cause = '模型服务端容量拥堵 / 限流 (503/429)';
+      suggestion = '当前模型高峰拥堵，可切换备用模型或等待自动退避重试';
+    } else if (/timeout|deadline exceeded/i.test(es)) {
+      cause = '流式输出空闲超时';
+      suggestion = '模型或网络链路响应超时，检查代理链路延迟';
+    }
+    diagItems.push({
+      level: tailRetries >= 2 ? 'critical' : 'warn',
+      code: 'retry',
+      title: `尾部连续失败 ${tailRetries} 次 · ${cause}`,
+      detail: es.slice(0, 160),
+      suggestion,
+      copy_cmd: '',
+    });
+  }
+  if (target.is_running && silenceSeconds >= 90) {
+    const lastStep = steps.length ? steps[steps.length - 1] : null;
+    const isCmdPending = lastStep && lastStep.step_type === 132 && lastStep.tool_name === 'run_command' && lastStep.exit_code === null;
+    diagItems.push({
+      level: silenceSeconds >= 240 ? 'critical' : 'warn',
+      code: 'silence',
+      title: isCmdPending
+        ? `终端命令已静默 ${silenceSeconds}s（可能等待交互或长任务阻塞）`
+        : `会话已静默 ${silenceSeconds}s 无新步骤落盘`,
+      detail: isCmdPending ? `命令：${String(lastStep.command || lastStep.summary).slice(0, 120)}` : '可能处于深度推理、网络排队或服务端重试退避中',
+      suggestion: isCmdPending ? '可在终端检查命令输出或是否卡在交互提示' : '可查看实时流尾部错误或检查网络代理',
+      copy_cmd: '',
+    });
+  }
+  if ((ctxReport.usage_pct || 0) >= 80) {
+    diagItems.push({
+      level: ctxReport.usage_pct >= 92 ? 'critical' : 'warn',
+      code: 'context_high',
+      title: `上下文窗口占用已达 ${ctxReport.usage_pct}%（接近自动压缩阈值）`,
+      detail: `当前 ${Math.round((ctxReport.active_context_tokens || 0) / 1000)}k / ${Math.round((ctxReport.target_limit || 512000) / 1000)}k`,
+      suggestion: '建议主动执行 /compact 压缩历史上下文，保持响应速度与缓存命中',
+      copy_cmd: '/compact',
+    });
+  }
+  if ((ctxReport.active_context_tokens || 0) > 30_000 && (ctxReport.latest_cache_hit_rate || 0) < 0.5 && (ctxReport.turns || []).length >= 3) {
+    diagItems.push({
+      level: 'warn',
+      code: 'cache_drop',
+      title: `最新一轮缓存命中率偏低 (${((ctxReport.latest_cache_hit_rate || 0) * 100).toFixed(1)}%)`,
+      detail: '前缀缓存失效会显著增加首字等待耗时与新输入 Token 消耗',
+      suggestion: '避免频繁切换模型或在会话中途大规模改写系统提示词',
+      copy_cmd: '',
+    });
+  }
+  const diagStatus = diagItems.some((d) => d.level === 'critical') ? 'critical' : diagItems.length ? 'warn' : 'healthy';
 
   ctxReport.retry_duration_sec = agg.retry_duration_sec;
   ctxReport.compaction_events = agg.compactions;
@@ -2008,6 +2174,8 @@ export function readActivity({
   result.fleet.events = agg.fleet_events;
   result.fleet.tasks = agg.fleet_tasks;
   result.user_turns = agg.user_turns;
+  result.diagnostics = { status: diagStatus, items: diagItems };
+  result.cache_hit = cacheHit;
   result.stats = {
     latest_step: latestStep,
     total_steps: totalSteps,
@@ -2104,7 +2272,7 @@ export function readAnalytics(rangeName = '7d') {
   const projectMap = new Map();
   const bdTotals = { tools: 0, thinking: 0, model: 0, system: 0, user: 0 };
 
-  let totalIn = 0, totalCache = 0, totalOut = 0;
+  let totalIn = 0, totalCache = 0, totalOut = 0, totalCostUsd = 0;
   let totalTurnsCnt = 0, totalToolCalls = 0;
   let totalModelSec = 0, totalToolSec = 0, totalRetrySec = 0;
   let tpsSum = 0, tpsCnt = 0, totalFailures = 0, runningCnt = 0;
@@ -2164,7 +2332,8 @@ export function readAnalytics(rangeName = '7d') {
     const sCache = rep.total_cache_read_tokens;
     const sOut = rep.total_output_tokens;
     const sTok = sIn + sCache + sOut;
-    const sCost = estimateCostUsd(sIn, sCache, sOut);
+    const sCost = Number(rep.estimated_cost_usd || 0);
+    totalCostUsd += sCost;
 
     totalIn += sIn;
     totalCache += sCache;
@@ -2300,7 +2469,7 @@ export function readAnalytics(rangeName = '7d') {
     total_output_tokens: totalOut,
     avg_cache_hit_rate: denom > 0 ? Math.round((totalCache / denom) * 10000) / 10000 : 0,
     avg_tps: tpsCnt > 0 ? Math.round((tpsSum / tpsCnt) * 10) / 10 : 0,
-    estimated_cost_usd: Math.round(estimateCostUsd(totalIn, totalCache, totalOut) * 100) / 100,
+    estimated_cost_usd: Math.round(totalCostUsd * 100) / 100,
     total_failures: totalFailures,
   };
   out.daily_7d = daily7d;
