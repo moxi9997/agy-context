@@ -72,6 +72,9 @@ const TOOLS = [
     },
     _meta: {
       ui: { resourceUri: APP_URI },
+      'com.google.antigravity/ui': {
+        entrypoints: [{ type: 'aux_pane', title: '上下文' }],
+      },
     },
   },
   {
@@ -280,7 +283,7 @@ async function handleRequest(req) {
           delta_cats: t.delta_cats,
         }));
         const payload = {
-          _surface: 'inline',
+          _surface: 'aux_context',
           ok: Boolean(raw?.ok),
           active: Boolean(raw?.active),
           session: raw?.session || null,
