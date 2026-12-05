@@ -30,7 +30,6 @@ const RUNTIME_FILES = [
   'mcp/server.mjs',
   'mcp/insights_app.html',
   'rules/AGENTS.md',
-  'skills/context/SKILL.md',
   'sidecars/panel/sidecar.json',
   'sidecars/panel/main.mjs',
 ];

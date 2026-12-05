@@ -53,31 +53,6 @@ const TOOLS = [
     },
   },
   {
-    name: 'show_session_context',
-    title: '上下文',
-    description:
-      'Render an interactive inline Context & Context Browser card directly inside the conversation (current context window usage bar, category breakdown, step selector, full/delta toggle, and expandable Raw/Markdown context browser). Invoke this when the user runs /context or asks to inspect the current session context.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        session: {
-          type: 'string',
-          description: 'Optional conversation ID (defaults to the currently active/running conversation).',
-        },
-        ctx_limit: {
-          type: 'number',
-          description: 'Optional context window limit in tokens (default: 512000).',
-        },
-      },
-    },
-    _meta: {
-      ui: { resourceUri: APP_URI },
-      'com.google.antigravity/ui': {
-        entrypoints: [{ type: 'aux_pane', title: '上下文' }],
-      },
-    },
-  },
-  {
     name: 'get_global_insights',
     title: 'Get Global Insights',
     description: 'App-only tool to fetch cross-session global insights for a selected time range.',
@@ -326,33 +301,6 @@ async function handleRequest(req) {
         sendResult(id, {
           content: [{ type: 'text', text: res.ok ? (res.message || '更新完成') : (res.error || '更新失败') }],
           structuredContent: res,
-        });
-        return;
-      }
-
-      if (name === 'show_session_context') {
-        const rawSession = typeof args.session === 'string' ? args.session.trim() : '';
-        const selectedSession = rawSession && /^[a-zA-Z0-9_-]{4,80}$/.test(rawSession) ? rawSession : '';
-        const ctxLimit = Number.isFinite(Number(args.ctx_limit)) ? Math.max(10_000, Math.min(2_000_000, Math.floor(Number(args.ctx_limit)))) : 512_000;
-        const data = buildGuardedSessionDetail({ selectedSession, limit: 120, viewMode: 'window', ctxLimit });
-        data._surface = 'aux_workbench';
-        data.default_tab = 'context';
-        data.plugin_meta = {
-          version: getLocalVersion(),
-          repo: GITHUB_REPO,
-          releases_url: RELEASES_PAGE,
-        };
-        const ctx = data?.context || {};
-        const pctStr = `${ctx.usage_pct || 0}%`;
-        const tokStr = `${Math.round((ctx.active_context_tokens || 0) / 100) / 10}k`;
-        sendResult(id, {
-          content: [
-            {
-              type: 'text',
-              text: `AGY Context (${data?.session?.title || selectedSession || 'current'}): ${tokStr} / ${Math.round((ctx.target_limit || 512000) / 1000)}k (${pctStr}), cache ${((ctx.avg_cache_hit_rate || 0) * 100).toFixed(1)}%.`,
-            },
-          ],
-          structuredContent: data,
         });
         return;
       }

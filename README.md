@@ -13,10 +13,7 @@
 - **编队（Fleet）**：四区块多 Agent 编队视图（头部指标、Agent 网络、跨 Agent 泳道与协作任务、事件检查器）。
 - **命令 & 文件（Cmds & Files）**：统计会话内所有命令执行（按程序分布筛选、退出码与耗时）及文件读/改/写/搜索活动（含 `+增 / -删` 行数）。
 
-### 2. `/context` 自动滑出右侧 5 标签完整工作台（MCP App · Aux Pane）
-- 在任意对话中输入 `/context` 回车，即可自动在右侧栏滑出并刷新完整的 **5 标签单会话工作台**（`实时流 / 上下文 / 统计 / 编队 / 命令 & 文件`，默认定位到「上下文」页签，支持下拉切换会话、每 5 秒自动刷新与一键检查更新）。
-
-### 3. 左侧导航栏全局仪表板（MCP App · AGY Context）
+### 2. 左侧导航栏全局仪表板（MCP App · AGY Context）
 - 在 Antigravity 左侧导航栏直接打开 **AGY Context** 全屏仪表板：6 项核心 KPI、近 7 天用量与费用双柱图、8 周活跃热力图、Token 与耗时双环形图、项目 / 技能 / 工具 / 命令四栏排行，以及点击任意会话卡片直达 5 标签单会话复盘工作台。
 
 ### 3. 内置在线更新（零依赖 + SHA-256 双重校验）
@@ -65,7 +62,7 @@ Expand-Archive -Path .\agy-context.zip -DestinationPath "$env:USERPROFILE\.gemin
 ### 启用插件
 1. 打开 Antigravity 的 **Customizations / Plugins** 管理面板。
 2. 找到 **AGY Context** 并开启。
-3. 可在左侧导航栏点击 **AGY Context** 打开全局洞察，或在对话中直接输入 `/context` 呼出右侧实时监控面板。
+3. 可在左侧导航栏点击 **AGY Context** 打开全局洞察，或在会话右侧栏顶部 `+` 菜单直接选择 **AGY Context** 打开单会话 5 标签实时监控面板（0 消息、0 Token）。
 
 ## 开发者发版流程
 
