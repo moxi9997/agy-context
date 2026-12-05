@@ -7,8 +7,12 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.0.1)'
+        description: 'Release tag (e.g. v1.1.2)'
         required: true
+        type: string
+      notes:
+        description: 'Optional release notes (overrides tag annotation)'
+        required: false
         type: string
 
 permissions:
@@ -20,21 +24,63 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Node.js 24
         uses: actions/setup-node@v4
         with:
           node-version: '24'
 
-      - name: Resolve tag & version
+      - name: Resolve tag & release notes
         id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_NOTES: ${{ inputs.notes }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ inputs.tag }}"
+            TAG="${INPUT_TAG}"
           else
             TAG="${GITHUB_REF_NAME}"
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+          NOTES=""
+          if [ -n "$(printf '%s' "${INPUT_NOTES}" | tr -d '[:space:]')" ]; then
+            NOTES="${INPUT_NOTES}"
+          else
+            OBJ_TYPE="$(git for-each-ref --format='%(objecttype)' "refs/tags/${TAG}")"
+            if [ "${OBJ_TYPE}" = "tag" ]; then
+              NOTES="$(git for-each-ref --format='%(contents)' "refs/tags/${TAG}")"
+            fi
+          fi
+
+          if [ -z "$(printf '%s' "${NOTES}" | tr -d '[:space:]')" ]; then
+            PREV_TAG="$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)"
+            if [ -n "${PREV_TAG}" ]; then
+              COMMITS="$(git log "${PREV_TAG}..${TAG}" --no-merges --pretty=format:'- %s')"
+            else
+              COMMITS="$(git log -1 --pretty=format:'- %s' "${TAG}")"
+            fi
+            if [ -n "$(printf '%s' "${COMMITS}" | tr -d '[:space:]')" ]; then
+              NOTES="$(printf '%s 更新内容：\n%s' "${TAG}" "${COMMITS}")"
+            else
+              NOTES="AGY Context ${TAG}"
+            fi
+          fi
+
+          # Trim leading/trailing whitespace & blank lines safely (UTF-8 aware)
+          NOTES="$(RAW_NOTES="${NOTES}" node -e "process.stdout.write(String(process.env.RAW_NOTES || '').trim())")"
+
+          printf '%s\n' "${NOTES}" > /tmp/release-notes.md
+          {
+            echo "RELEASE_NOTES<<__AGY_RELEASE_NOTES_EOF__"
+            printf '%s\n' "${NOTES}"
+            echo "__AGY_RELEASE_NOTES_EOF__"
+          } >> "$GITHUB_ENV"
+
+          echo "=== Resolved Release Notes ==="
+          cat /tmp/release-notes.md
 
       - name: Check if release already has manifest.json
         id: check
@@ -58,7 +104,7 @@ jobs:
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: AGY Context ${{ steps.meta.outputs.tag }}
-          generate_release_notes: true
+          body_path: /tmp/release-notes.md
           files: |
             dist/agy-context.zip
             dist/agy-context-bundle.json.gz
