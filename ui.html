@@ -621,7 +621,6 @@
         <button class="tab-btn" data-tab="turns">统计<span class="tab-count" id="tabTurnsCnt"></span></button>
         <button class="tab-btn" data-tab="fleet">编队<span class="tab-count" id="tabFleetCnt"></span></button>
         <button class="tab-btn" data-tab="activity">命令&文件</button>
-        <button class="tab-btn" data-tab="insights">全局</button>
       </nav>
     </header>
 
@@ -685,18 +684,6 @@
           <input id="fleetSearch" class="search-input" type="search" placeholder="筛选成员/任务/消息" />
         </div>
         <div id="fleetBody" class="scroll-body"></div>
-      </section>
-
-      <!-- TAB 5: Global Insights -->
-      <section class="view" id="view-insights">
-        <div class="subbar">
-          <button class="chip" data-range="today">今日</button>
-          <button class="chip active" data-range="7d">7天</button>
-          <button class="chip" data-range="30d">30天</button>
-          <button class="chip" data-range="all">全部</button>
-          <button class="icon-btn" id="btnRefreshInsights" style="margin-left:auto">刷新</button>
-        </div>
-        <div id="insightsBody" class="scroll-body"></div>
       </section>
     </main>
 
@@ -780,12 +767,6 @@
       fleetSelectedEvIdx: null,
       fleetQuery: '',
 
-      // Insights tab
-      analyticsRange: '7d',
-      analyticsData: null,
-      analyticsQuery: '',
-      analyticsLoading: false,
-
       // Shared
       inFlight: false,
       lastData: null,
@@ -825,7 +806,6 @@
     const elActSearch = $('actSearch');
     const elFleetBody = $('fleetBody');
     const elFleetSearch = $('fleetSearch');
-    const elInsightsBody = $('insightsBody');
     const elFooterLeft = $('footerLeft');
     const elFooterRight = $('footerRight');
     const elToast = $('toast');
@@ -880,10 +860,6 @@
       else if (name === 'turns' && state.lastData) renderTurns(state.lastData, true);
       else if (name === 'activity' && state.lastData) renderActivity(state.lastData, true);
       else if (name === 'fleet' && state.lastData) renderFleet(state.lastData, true);
-      else if (name === 'insights') {
-        if (!state.analyticsData) fetchAnalytics(false);
-        else renderInsights();
-      }
     }
 
     function currentSilenceSeconds() {
@@ -2256,169 +2232,6 @@
       }
     }
 
-    // ---------- TAB 4: GLOBAL INSIGHTS ----------
-    async function fetchAnalytics(force = false) {
-      if (state.analyticsLoading) return;
-      state.analyticsLoading = true;
-      if (!state.analyticsData) {
-        elInsightsBody.innerHTML = `<div class="empty-state"><div class="empty-title">正在聚合跨会话洞察…</div></div>`;
-      }
-      try {
-        const params = new URLSearchParams({ range: state.analyticsRange });
-        if (force) params.set('force', '1');
-        const res = await fetch(`/api/analytics?${params.toString()}`, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        state.analyticsData = await res.json();
-        renderInsights();
-      } catch (err) {
-        elInsightsBody.innerHTML = `<div class="empty-state"><div class="empty-title">加载全局洞察失败</div><div class="empty-desc">${esc(err.message)}</div></div>`;
-      } finally {
-        state.analyticsLoading = false;
-      }
-    }
-
-    function renderInsights() {
-      const a = state.analyticsData;
-      if (!a || !a.kpi) return;
-      const k = a.kpi;
-
-      // 7d daily bar chart
-      const d7 = a.daily_7d || [];
-      const maxD = Math.max(1000, ...d7.map((d) => d.tokens || 0));
-      const d7Bars = d7.map((d) => {
-        const hPct = Math.max(4, Math.round(((d.tokens || 0) / maxD) * 100));
-        return `
-          <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0" title="${esc(d.date)}: ${fmtNum(d.tokens)} tok · ${d.sessions} 会话">
-            <div style="height:64px;width:100%;display:flex;align-items:flex-end;justify-content:center">
-              <div style="width:70%;max-width:26px;height:${hPct}%;background:${d.tokens > 0 ? 'var(--cyan)' : 'rgba(148,163,184,0.14)'};border-radius:3px 3px 0 0"></div>
-            </div>
-            <span style="font-family:var(--mono);font-size:9.5px;color:var(--text-dim)">${esc(d.label)}</span>
-          </div>`;
-      }).join('');
-
-      // 56d heatmap
-      const hm = a.heatmap_56d || [];
-      const maxHm = Math.max(1, ...hm.map((x) => x.tokens || 0));
-      const hmCells = hm.map((x) => {
-        const r = (x.tokens || 0) / maxHm;
-        const cls = x.tokens <= 0 ? '' : (r > 0.72 ? 'hm-l4' : r > 0.42 ? 'hm-l3' : r > 0.16 ? 'hm-l2' : 'hm-l1');
-        return `<div class="hm-cell ${cls}" title="${esc(x.date)}: ${fmtNum(x.tokens)} tok (${x.sessions} 会话)"></div>`;
-      }).join('');
-
-      // Top tools
-      const tools = a.top_tools || [];
-      const maxTool = Math.max(1, ...tools.map((t) => t[1]));
-      const toolsHtml = tools.slice(0, 8).map(([name, cnt]) => `
-        <div class="bar-row">
-          <span class="bar-label" title="${esc(name)}">${esc(name)}</span>
-          <div class="bar-track"><div class="bar-fill" style="width:${Math.round((cnt / maxTool) * 100)}%"></div></div>
-          <span class="bar-num">${cnt}</span>
-        </div>`).join('') || `<div style="color:var(--text-dim);font-size:11px">暂无工具统计</div>`;
-
-      // Top models (two-line layout so full model names never get truncated)
-      const modelsHtml = (a.top_models || []).map((m) => `
-        <div class="bar-item">
-          <div class="bar-item-top">
-            <span class="bar-item-name">${esc(m.name)}</span>
-            <span class="bar-item-meta">${m.turns} 轮 · <strong style="color:var(--text)">${m.pct}%</strong></span>
-          </div>
-          <div class="bar-track"><div class="bar-fill" style="width:${Math.max(3, Math.round(m.pct))}%;background:var(--green)"></div></div>
-        </div>`).join('') || `<div style="color:var(--text-dim);font-size:11px">暂无模型统计</div>`;
-
-      // Session cards
-      const q = state.analyticsQuery.trim().toLowerCase();
-      const sList = (a.sessions || []).filter((s) => !q || s.title.toLowerCase().includes(q) || s.conversation_id.toLowerCase().includes(q));
-      const cardsHtml = sList.map((s) => `
-        <div class="list-item clickable" data-view-cid="${esc(s.conversation_id)}">
-          <div class="list-top">
-            <span class="badge ${s.is_running ? 'badge-model' : 'badge-system'}">${s.is_running ? '运行中' : '已结束'}</span>
-            <span class="list-name">${esc(s.title)}</span>
-            ${s.failure_count > 0 ? `<span class="badge badge-error">失败 ${s.failure_count}</span>` : ''}
-          </div>
-          <div class="list-top" style="font-family:var(--mono);font-size:10.5px;color:var(--text-dim)">
-            <span>#${s.step_count}步</span>
-            <span>· 窗口 ${fmtNum(s.active_context_tokens)}</span>
-            <span>· 缓存 ${fmtPct(s.cache_hit_rate)}</span>
-            <button class="icon-btn" style="margin-left:auto;padding:1px 6px;font-size:10px" data-open-cid="${esc(s.conversation_id)}">打开窗口</button>
-          </div>
-        </div>`).join('') || `<div style="color:var(--text-dim);font-size:11px;text-align:center;padding:10px">暂无会话</div>`;
-
-      elInsightsBody.innerHTML = `
-        <div class="card">
-          <div class="grid-2">
-            <div class="stat-box">
-              <span class="k">活跃会话 / 运行中</span>
-              <span class="v">${k.session_count} <span style="font-size:11px;color:var(--green)">(${k.running_count} 运行中)</span></span>
-              <span class="sub">累计失败重试 ${k.total_failures} 次</span>
-            </div>
-            <div class="stat-box">
-              <span class="k">总计费 Token</span>
-              <span class="v" style="color:var(--cyan)">${fmtNum(k.total_tokens)}</span>
-              <span class="sub">参考估算 $${Number(k.estimated_cost_usd || 0).toFixed(2)}</span>
-            </div>
-            <div class="stat-box">
-              <span class="k">平均缓存命中率</span>
-              <span class="v" style="color:var(--green)">${fmtPct(k.avg_cache_hit_rate)}</span>
-              <span class="sub">缓存读取 ${fmtNum(k.total_cache_read_tokens)}</span>
-            </div>
-            <div class="stat-box">
-              <span class="k">平均吐字速度</span>
-              <span class="v">${k.avg_tps || 0} <span style="font-size:11px;color:var(--text-muted)">t/s</span></span>
-              <span class="sub">总输出 ${fmtNum(k.total_output_tokens)}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-hdr"><span class="card-title">近 7 天 Token 用量</span><span class="card-sub">按日汇总</span></div>
-          <div style="display:flex;gap:4px;align-items:flex-end">${d7Bars}</div>
-        </div>
-
-        <div class="card">
-          <div class="card-hdr"><span class="card-title">8 周活动热力图</span><span class="card-sub">近 56 天</span></div>
-          <div class="heatmap">${hmCells}</div>
-        </div>
-
-        <div class="card">
-          <div class="card-hdr"><span class="card-title">高频工具排行</span><span class="card-sub">Top 8</span></div>
-          <div class="row-list">${toolsHtml}</div>
-        </div>
-
-        <div class="card">
-          <div class="card-hdr"><span class="card-title">模型占比</span><span class="card-sub">按轮次</span></div>
-          <div class="row-list">${modelsHtml}</div>
-        </div>
-
-        <div class="card">
-          <div class="card-hdr">
-            <span class="card-title">会话卡片 (${sList.length})</span>
-            <input id="insightsSearch" class="search-input" style="max-width:140px" type="search" value="${esc(state.analyticsQuery)}" placeholder="搜索会话" />
-          </div>
-          <div class="row-list">${cardsHtml}</div>
-        </div>
-      `;
-
-      const insSearch = $('insightsSearch');
-      if (insSearch) {
-        insSearch.addEventListener('input', () => {
-          state.analyticsQuery = insSearch.value;
-          renderInsights();
-        });
-      }
-      elInsightsBody.querySelectorAll('[data-open-cid]').forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          openConversationInHost(btn.dataset.openCid);
-        });
-      });
-      elInsightsBody.querySelectorAll('[data-view-cid]').forEach((el) => {
-        el.addEventListener('click', () => {
-          selectSession(el.dataset.viewCid, true);
-          switchTab('live');
-        });
-      });
-    }
-
     // ---------- MAIN RENDER ----------
     function render(data) {
       const sessions = data.sessions || [];
@@ -2704,16 +2517,6 @@
       state.fleetQuery = elFleetSearch.value;
       if (state.lastData) renderFleet(state.lastData, true);
     });
-
-    // Insights range
-    document.querySelectorAll('#view-insights [data-range]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.analyticsRange = btn.dataset.range;
-        document.querySelectorAll('#view-insights [data-range]').forEach((c) => c.classList.toggle('active', c === btn));
-        fetchAnalytics(false);
-      });
-    });
-    $('btnRefreshInsights').addEventListener('click', () => fetchAnalytics(true));
 
     // Poll every 2s + 1s local silence ticker
     fetchActivity();
