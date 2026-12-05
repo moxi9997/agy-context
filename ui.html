@@ -490,15 +490,15 @@
     }
     .upd-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .upd-title { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
-    .upd-close { background: transparent; border: 0; color: var(--muted); cursor: pointer; font-size: 15px; padding: 2px 6px; border-radius: 6px; }
-    .upd-close:hover { background: rgba(148,163,184,0.14); color: var(--text); }
+    .upd-close { background: transparent; border: 0; color: var(--text-muted, #94a3b8); cursor: pointer; font-size: 16px; padding: 2px 6px; border-radius: 6px; }
+    .upd-close:hover { background: rgba(148,163,184,0.18); color: #f8fafc; }
     .upd-ver-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .upd-ver-box {
       background: rgba(15,23,42,0.85); border: 1px solid var(--border); border-radius: 8px;
       padding: 8px 10px; display: flex; flex-direction: column; gap: 2px;
     }
-    .upd-ver-box .k { font-size: 10px; color: var(--muted); }
-    .upd-ver-box .v { font-family: var(--mono); font-size: 13px; font-weight: 700; }
+    .upd-ver-box .k { font-size: 10.5px; color: var(--text-muted, #94a3b8); }
+    .upd-ver-box .v { font-family: var(--mono); font-size: 13px; font-weight: 700; color: #f8fafc; }
     .upd-status {
       font-size: 11.5px; padding: 8px 10px; border-radius: 8px; line-height: 1.5;
       background: rgba(148,163,184,0.08); border: 1px solid var(--border); color: var(--text);
@@ -506,14 +506,14 @@
     .upd-status.ok { background: rgba(34,197,94,0.1); border-color: rgba(34,197,94,0.35); color: #86efac; }
     .upd-status.err { background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.38); color: #fca5a5; }
     .upd-notes {
-      max-height: 140px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;
-      font-size: 11px; line-height: 1.5; color: var(--muted); background: rgba(2,6,23,0.55);
-      border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; display: none;
+      max-height: 150px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;
+      font-size: 11.5px; line-height: 1.55; color: #cbd5e1; background: rgba(2,6,23,0.65);
+      border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; display: none;
     }
     .upd-notes.show { display: block; }
     .upd-opt {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      font-size: 11px; color: var(--muted); padding-top: 2px;
+      font-size: 11.5px; color: var(--text-muted, #94a3b8); padding-top: 2px;
     }
     .upd-opt label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
     .upd-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; padding-top: 4px; }
