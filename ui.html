@@ -54,8 +54,11 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
+      width: 100%;
+      max-width: 100%;
       height: 100%;
       background: var(--bg);
+      color-scheme: dark;
       color: var(--text);
       font-family: var(--sans);
       font-size: 12px;
@@ -64,10 +67,12 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    .app { display: flex; flex-direction: column; height: 100vh; width: 100%; }
+    .app { display: flex; flex-direction: column; height: 100vh; width: 100%; max-width: 100%; overflow: hidden; }
 
     /* Header */
     .header {
+      position: relative;
+      z-index: 6;
       flex: 0 0 auto;
       background: var(--bg-elev);
       border-bottom: 1px solid var(--border);
@@ -76,8 +81,14 @@
       flex-direction: column;
       gap: 7px;
     }
+    .hdr-nav-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
 
-    .title-row { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 7px; min-width: 0; }
 
     .pulse-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; background: var(--gray); }
     .pulse-dot.live { background: var(--green); animation: pulse-g 2s infinite; }
@@ -88,10 +99,11 @@
     @keyframes pulse-y { 0%{box-shadow:0 0 0 0 rgba(250,204,21,.55)} 70%{box-shadow:0 0 0 6px rgba(250,204,21,0)} 100%{box-shadow:0 0 0 0 rgba(250,204,21,0)} }
     @keyframes pulse-r { 0%{box-shadow:0 0 0 0 rgba(239,68,68,.7)} 70%{box-shadow:0 0 0 7px rgba(239,68,68,0)} 100%{box-shadow:0 0 0 0 rgba(239,68,68,0)} }
 
-    .session-wrap { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; }
+    .session-wrap { flex: 1 1 170px; min-width: 0; display: flex; align-items: center; }
     .session-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .session-select {
       width: 100%;
+      max-width: 460px;
       background: var(--bg-card);
       color: var(--text);
       border: 1px solid var(--border-strong);
@@ -112,26 +124,33 @@
     .status-pill.running { color: var(--green); background: var(--green-bg); border: 1px solid var(--green-border); }
     .status-pill.idle { color: var(--text-muted); background: var(--gray-bg); border: 1px solid var(--border-strong); }
 
-    .hdr-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+    .hdr-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; flex: 0 0 auto; margin-left: auto; }
     .icon-btn {
       background: var(--bg-card); color: var(--text-muted); border: 1px solid var(--border);
       border-radius: 5px; padding: 3px 7px; font-size: 11px; cursor: pointer; font-family: var(--sans);
-      transition: all .12s ease; white-space: nowrap;
+      transition: color .14s ease, border-color .14s ease, background-color .14s ease; white-space: nowrap;
     }
     .icon-btn:hover { color: var(--text); border-color: var(--border-strong); }
     .icon-btn.active { color: var(--blue); border-color: var(--blue-border); background: var(--blue-bg); }
     .icon-btn.live-jump { color: var(--green); border-color: var(--green-border); background: var(--green-bg); }
 
-    /* KPI strip */
-    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    /* KPI strip: 2x2 horizontal grid on narrow (<560px) so values never truncate; 4-col at 560-879px; inline pills in wide (>=880px) */
+    .metrics { order: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
     .metric {
       background: var(--bg-card); border: 1px solid var(--border); border-radius: 7px;
-      padding: 5px 8px; display: flex; flex-direction: column; gap: 1px; min-width: 0;
+      padding: 5px 9px; min-height: 32px;
+      display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; min-width: 0;
+      transition: border-color .22s ease, background-color .22s ease, border-radius .38s cubic-bezier(0.32, 0.72, 0, 1);
     }
     .metric.clickable { cursor: pointer; }
     .metric.clickable:hover { border-color: var(--border-strong); background: var(--bg-card-hover); }
-    .metric-label { font-size: 10px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .metric-val { font-family: var(--mono); font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .metric-label { font-size: 10.5px; color: var(--text-dim); white-space: nowrap; flex: 0 0 auto; }
+    .metric-val { font-family: var(--mono); font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+    @media (min-width: 560px) {
+      html:not(.layout-wide) .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      html:not(.layout-wide) .metric { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 44px; padding: 5px 8px; }
+      html:not(.layout-wide) .metric-val { text-align: left; }
+    }
     .metric.ok .metric-val { color: var(--green); }
     .metric.info .metric-val { color: var(--cyan); }
     .metric.warn { border-color: var(--yellow-border); background: rgba(234,179,8,.08); }
@@ -149,6 +168,7 @@
 
     /* Main Tabs */
     .tabs {
+      order: 2;
       display: flex; align-items: center; gap: 2px;
       margin-top: 1px;
     }
@@ -158,30 +178,34 @@
       border: none;
       border-bottom: 2px solid transparent;
       color: var(--text-muted);
-      padding: 6px 4px 7px;
-      font-size: 11.5px;
+      padding: 6px 2px 7px;
+      font-size: 11px;
       font-weight: 600;
       font-family: var(--sans);
       cursor: pointer;
-      transition: all .12s ease;
+      transition: color .14s ease, border-color .14s ease;
       white-space: nowrap;
       text-align: center;
     }
     .tab-btn:hover { color: var(--text); }
     .tab-btn.active { color: var(--cyan); border-bottom-color: var(--cyan); }
     .tab-count {
-      font-family: var(--mono); font-size: 10px; opacity: .75; margin-left: 2px;
+      font-family: var(--mono); font-size: 9.5px; opacity: .75; margin-left: 1px;
+    }
+    @media (min-width: 460px) {
+      .tab-btn { padding: 6px 5px 7px; font-size: 11.5px; }
+      .tab-count { font-size: 10px; margin-left: 2px; }
     }
 
     /* Views container */
-    .main { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+    .main { position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
     .view { display: none; flex: 1 1 auto; min-height: 0; flex-direction: column; }
     .view.active { display: flex; }
 
     .subbar {
       flex: 0 0 auto;
-      display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
-      padding: 7px 10px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: clamp(4px, 0.6vw, 6px);
+      padding: 7px clamp(10px, 2vw, 20px);
       background: rgba(16, 22, 35, 0.72);
       border-bottom: 1px solid var(--border);
     }
@@ -189,7 +213,7 @@
     .chip {
       border: 1px solid var(--border); background: transparent; color: var(--text-muted);
       border-radius: 999px; padding: 2px 7px; font-size: 11px; cursor: pointer;
-      font-family: var(--sans); transition: all .12s ease;
+      font-family: var(--sans); transition: color .14s ease, border-color .14s ease, background-color .14s ease;
     }
     .chip:hover { color: var(--text); border-color: var(--border-strong); }
     .chip.active { color: var(--text); background: rgba(148,163,184,.2); border-color: var(--border-strong); }
@@ -200,15 +224,19 @@
     .chip.active[data-cat="system"] { color: var(--gray); background: var(--gray-bg); border-color: var(--gray-border); }
 
     .search-input {
-      margin-left: auto; flex: 1 1 90px; min-width: 80px; max-width: 180px;
+      flex: 1 1 100%; min-width: 0; max-width: none; margin-left: 0;
       background: var(--bg-code); border: 1px solid var(--border); border-radius: 5px;
-      color: var(--text); padding: 2px 7px; font-size: 11px; font-family: var(--sans); outline: none;
+      color: var(--text); padding: 4px 8px; font-size: 11px; font-family: var(--sans); outline: none;
     }
     .search-input:focus { border-color: var(--blue-border); }
+    @media (min-width: 560px) {
+      .search-input { flex: 1 1 120px; min-width: 110px; max-width: 220px; margin-left: auto; padding: 3px 8px; }
+    }
 
     .scroll-body {
-      flex: 1 1 auto; overflow-y: auto; padding: 8px 10px 18px;
-      display: flex; flex-direction: column; gap: 8px;
+      flex: 1 1 auto; overflow-y: auto; overflow-x: hidden;
+      padding: clamp(8px, 1.2vw, 12px) clamp(10px, 2vw, 20px) clamp(18px, 2.2vw, 24px);
+      display: flex; flex-direction: column; gap: clamp(8px, 1.1vw, 12px);
     }
     .scroll-body::-webkit-scrollbar { width: 6px; }
     .scroll-body::-webkit-scrollbar-thumb { background: rgba(148,163,184,.22); border-radius: 3px; }
@@ -220,6 +248,7 @@
       background: var(--bg-card); border: 1px solid var(--border); border-left: 3px solid var(--gray-border);
       border-radius: 6px; padding: 6px 8px; display: flex; flex-direction: column; gap: 4px;
       cursor: pointer; transition: background .12s ease, border-color .12s ease;
+      content-visibility: auto; contain-intrinsic-size: auto 74px; contain: layout style;
     }
     .step:hover { border-color: var(--border-strong); }
     .step.cat-tool { border-left-color: var(--blue); }
@@ -257,9 +286,9 @@
     .step-cmd {
       background: var(--bg-code); border: 1px solid rgba(96,165,250,.22); border-radius: 4px;
       padding: 4px 7px; font-family: var(--mono); font-size: 11px; color: #93c5fd;
-      white-space: pre-wrap; word-break: break-all; max-height: 76px; overflow: hidden;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .step.expanded .step-cmd { max-height: none; }
+    .step.expanded .step-cmd { white-space: pre-wrap; word-break: break-all; max-height: none; overflow: visible; }
     .step-detail {
       display: none; margin-top: 2px; background: var(--bg-code); border: 1px solid var(--border);
       border-radius: 4px; padding: 6px 8px; font-family: var(--mono); font-size: 11px;
@@ -280,6 +309,7 @@
       flex: 0 0 auto;
       background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
       padding: 9px 10px; display: flex; flex-direction: column; gap: 8px;
+      contain: layout style;
     }
     .card-hdr {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -289,13 +319,26 @@
 
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .donut-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .ctx-kpi-2 { display: grid; grid-template-columns: 1fr; gap: 7px; }
+    @media (min-width: 480px) {
+      .donut-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    }
+    @media (min-width: 500px) {
+      .ctx-kpi-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     .stat-box {
       background: var(--bg-code); border: 1px solid var(--border); border-radius: 6px;
-      padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0;
+      padding: 6px 7px; display: flex; flex-direction: column; gap: 2px; min-width: 0;
     }
-    .stat-box .k { font-size: 10px; color: var(--text-dim); }
-    .stat-box .v { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--text); }
-    .stat-box .sub { font-size: 10px; color: var(--text-muted); font-family: var(--mono); }
+    .stat-box .k { font-size: 10px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stat-box .v { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--text); }
+    .stat-box .sub { font-size: 9.5px; color: var(--text-muted); font-family: var(--mono); word-break: break-word; }
+    @media (min-width: 500px) {
+      .stat-box { padding: 6px 8px; }
+      .stat-box .v { font-size: 14px; }
+      .stat-box .sub { font-size: 10px; }
+    }
 
     /* Stacked bar */
     .stack-bar {
@@ -309,10 +352,14 @@
 
     /* SVG chart container */
     .chart-wrap { width: 100%; overflow-x: auto; }
+    .tl-svg { width: 100%; height: auto; max-height: 176px; display: block; margin: 0 auto; }
     .chart-tooltip {
       font-family: var(--mono); font-size: 10.5px; color: var(--text-muted);
       background: var(--bg-code); border: 1px solid var(--border); border-radius: 5px;
-      padding: 4px 7px; min-height: 24px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 5px 8px; min-height: 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px;
+    }
+    @media (max-width: 519px) {
+      .tl-tip-hint { display: none; }
     }
 
     /* Lists inside cards */
@@ -402,24 +449,35 @@
     .fleet-card.clickable:hover { background: #0e1627; border-color: var(--blue-border); }
 
     /* Donut & 3-level Turn Table */
-    .donut-row { display: flex; align-items: center; gap: 12px; }
-    .donut-wrap { position: relative; width: 76px; height: 76px; flex: 0 0 76px; display: flex; align-items: center; justify-content: center; }
+    .donut-row {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--bg-code); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; min-width: 0;
+    }
+    .donut-wrap { position: relative; width: clamp(68px, 6.8vw, 84px); height: clamp(68px, 6.8vw, 84px); flex: 0 0 auto; display: flex; align-items: center; justify-content: center; }
     .donut-txt { position: absolute; text-align: center; font-family: var(--mono); line-height: 1.15; pointer-events: none; }
-    .donut-txt .b { font-size: 11.5px; font-weight: 700; color: var(--text); }
+    .donut-txt .b { font-size: 11px; font-weight: 700; color: var(--text); }
     .donut-txt .s { font-size: 8.5px; color: var(--text-dim); }
     .exec-strip { height: 7px; width: 100%; border-radius: 3px; overflow: hidden; display: flex; gap: 1px; background: rgba(148,163,184,0.12); }
     .cb-acc { flex: 0 0 auto; border: 1px solid var(--border); border-left: 3px solid var(--cyan); border-radius: 6px; background: var(--bg-code); overflow: hidden; }
-    .cb-acc-hdr { padding: 6px 9px; display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 11.5px; font-weight: 600; }
+    .cb-acc-hdr { padding: 7px 9px; display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 11.5px; font-weight: 600; min-width: 0; }
+    .cb-acc-left { display: inline-flex; align-items: center; gap: 5px; min-width: 0; flex: 1 1 auto; overflow: hidden; }
+    .cb-acc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cb-acc-val { flex: 0 0 auto; white-space: nowrap; font-family: var(--mono); font-size: 11px; margin-left: 4px; }
     .cb-acc-hdr:hover { background: var(--bg-card-hover); }
-    .cb-acc-body { padding: 7px 9px 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; max-height: 440px; overflow-y: auto; min-width: 0; }
+    .cb-acc-body { padding: 7px 9px 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; max-height: clamp(440px, 50vh, 560px); overflow-y: auto; min-width: 0; }
 
-    .tcard { flex: 0 0 auto; background: var(--bg-card); border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
-    .tcard-main { padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; gap: 5px; transition: background .12s; }
+    .tcard { flex: 0 0 auto; background: var(--bg-card); border: 1px solid var(--border); border-radius: 7px; overflow: hidden; contain: layout style; }
+    .tcard-main { padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; transition: background .12s; }
     .tcard-main:hover { background: var(--bg-card-hover); }
     .tcard.open { border-color: rgba(56,189,248,0.45); }
-    .tcard-metrics { display: flex; flex-wrap: wrap; gap: 4px 10px; font-family: var(--mono); font-size: 10.5px; color: var(--text-muted); align-items: center; }
+    .tcard-top { flex-wrap: wrap; gap: 4px 6px; }
+    .tcard-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 6px; font-family: var(--mono); font-size: 10px; color: var(--text-muted); align-items: center; }
     .tcard-metrics strong { color: var(--text); }
-    .dur-seg { flex: 1 1 80px; min-width: 70px; max-width: 140px; height: 7px; border-radius: 2px; overflow: hidden; display: flex; background: rgba(148,163,184,0.14); }
+    .dur-seg { flex: 0 0 54px; min-width: 48px; max-width: 120px; height: 7px; border-radius: 2px; overflow: hidden; display: flex; background: rgba(148,163,184,0.14); }
+    @media (min-width: 520px) {
+      .tcard-metrics { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 10.5px; }
+      .dur-seg { flex: 1 1 80px; min-width: 70px; max-width: 140px; }
+    }
     .substep-list { border-top: 1px solid var(--border); background: #0b101b; display: flex; flex-direction: column; }
     .substep-item { flex: 0 0 auto; padding: 6px 10px 6px 16px; border-bottom: 1px solid rgba(148,163,184,0.08); cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
     .substep-item:hover { background: rgba(56,189,248,0.06); }
@@ -431,25 +489,31 @@
       flex: 0 0 auto;
       background: linear-gradient(135deg, rgba(109,40,217,0.32), rgba(15,23,42,0.92) 62%);
       border: 1px solid rgba(168,85,247,0.32); border-radius: 9px;
-      padding: 11px 12px; display: flex; flex-direction: column; gap: 9px;
+      padding: clamp(11px, 1.4vw, 14px) clamp(12px, 1.8vw, 18px); display: flex; flex-direction: column; gap: 9px;
     }
     .fleet-hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .fleet-kicker { font-family: var(--mono); font-size: 9.5px; color: #c084fc; letter-spacing: 0.08em; }
     .fleet-h1 { font-size: 15px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 6px; }
     .fleet-sub { font-size: 11px; color: var(--text-muted); }
-    .fleet-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .fleet-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
     .fh-cell {
       background: rgba(9,13,20,0.72); border: 1px solid var(--border); border-radius: 7px;
-      padding: 5px 8px; text-align: center;
+      padding: 6px 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
     }
-    .fh-cell .k { font-size: 9.5px; color: var(--text-dim); }
-    .fh-cell .v { font-family: var(--mono); font-size: 15px; font-weight: 700; color: var(--text); }
+    .fh-cell .k { font-size: 10px; color: var(--text-dim); }
+    .fh-cell .v { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--text); }
+    @media (min-width: 480px) {
+      .fleet-nums { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(6px, 0.8vw, 8px); }
+      .fh-cell { display: block; text-align: center; padding: clamp(5px, 0.7vw, 7px) clamp(8px, 1vw, 12px); }
+      .fh-cell .k { font-size: 9.5px; }
+      .fh-cell .v { font-size: clamp(15px, 1.3vw, 17px); }
+    }
     .agent-net-canvas {
       background: var(--bg-code); border: 1px solid var(--border); border-radius: 7px;
-      padding: 12px 10px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+      padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 10px;
     }
     .agent-node-card {
-      flex: 0 0 auto; width: 100%; max-width: 310px;
+      flex: 0 0 auto; width: 100%;
       background: #131a28; border: 1px solid rgba(52,211,153,0.45); border-radius: 8px;
       padding: 9px 11px; display: flex; flex-direction: column; gap: 6px;
       box-shadow: 0 4px 16px rgba(0,0,0,0.3);
@@ -465,8 +529,6 @@
       background: rgba(56,189,248,0.16); border: 1px solid rgba(56,189,248,0.45);
       color: var(--cyan); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;
     }
-    .inspector-split { display: grid; grid-template-columns: 1fr; gap: 7px; }
-    @media (min-width: 520px) { .inspector-split { grid-template-columns: 1fr 1fr; } }
 
     /* Empty state */
     .empty-state {
@@ -481,8 +543,9 @@
     .empty-desc { font-size: 11.5px; color: var(--text-dim); max-width: 290px; }
 
     .footer {
+      position: relative; z-index: 6;
       flex: 0 0 auto; background: var(--bg-elev); border-top: 1px solid var(--border);
-      padding: 4px 11px; display: flex; align-items: center; justify-content: space-between;
+      padding: clamp(4px, 0.6vw, 6px) clamp(11px, 2vw, 20px); display: flex; align-items: center; justify-content: space-between;
       font-size: 10px; color: var(--text-dim); font-family: var(--mono);
     }
     .toast {
@@ -554,11 +617,11 @@
     .upd-link:hover { text-decoration: underline; }
 
     /* Context Timeline <-> Context Browser Linked Inspector (dsh-context style) */
-    .tl-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; justify-content: space-between; }
+    .tl-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; justify-content: space-between; }
     .tl-seg { display: inline-flex; background: rgba(2,6,23,0.55); border: 1px solid var(--border); border-radius: 6px; padding: 1px; gap: 1px; }
     .tl-seg button {
       border: 0; background: transparent; color: var(--text-muted); font-size: 10px;
-      padding: 2px 6px; border-radius: 4px; cursor: pointer; font-weight: 600;
+      padding: 3px 7px; border-radius: 4px; cursor: pointer; font-weight: 600;
     }
     .tl-seg button.active { background: rgba(56,189,248,0.2); color: #e0f2fe; }
     .tl-focus-pill {
@@ -600,21 +663,180 @@
     .cb-viewer-md h3, .cb-viewer-md h4 { margin: 6px 0 3px; font-size: 11.5px; color: #93c5fd; }
     .cb-viewer-md mark { background: rgba(250,204,21,0.32); color: #fef08a; border-radius: 2px; padding: 0 1px; }
 
-    /* Responsive Wide / Maximize Pane Layout (narrow < 840px unchanged; >= 840px snaps to dsh-context widescreen cockpit) */
-    .wide-row-2, .wide-row-fleet, .wide-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 0 0 auto; }
-    .wide-row-2 > *, .wide-row-fleet > *, .wide-col > * { min-width: 0; }
-    .inspector-split { display: flex; flex-direction: column; gap: 8px; }
-    .turns-wide-wrap { display: none; }
-    .turns-narrow-wrap { display: flex; flex-direction: column; gap: 8px; }
-    .act-grid { display: flex; flex-direction: column; gap: 6px; }
+    /* Responsive Dual-Mode Workbench: Narrow Sidebar (< 960px) <-> Wide Split-Pane Cockpit (>= 960px) */
+    .live-workbench {
+      position: relative; flex: 1 1 auto; min-height: 0; height: 100%;
+      display: grid; grid-template-columns: 1fr 0fr; overflow: hidden;
+      transition: grid-template-columns 340ms cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .live-list-col {
+      position: relative; flex: 1 1 auto; min-height: 0; min-width: 0;
+      display: flex; flex-direction: column; overflow: hidden;
+      border-right: 1px solid transparent; transition: border-color 280ms ease;
+    }
+    .live-inspector {
+      display: block; min-width: 0; min-height: 0; overflow: hidden;
+      opacity: 0; pointer-events: none;
+      background: rgba(10, 14, 23, 0.55);
+      transition: opacity 180ms ease;
+    }
+    .insp-inner {
+      padding: 14px 18px 24px; display: flex; flex-direction: column; gap: 12px;
+      min-width: 340px; min-height: 100%;
+      transform: translate3d(18px, 0, 0);
+      transition: transform 340ms cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    html.layout-wide .insp-inner { transform: translate3d(0, 0, 0); }
 
-    /* Widescreen 11-column Turn Table (dsh-context style) */
+    /* Unified Sliding-Drawer Split Layout for Context & Fleet (matching Commands' smooth 1fr 0fr <-> split feel) */
+    #ctxBody.has-cockpit,
+    #fleetBody.has-cockpit { padding: 0; overflow: hidden; gap: 0; }
+    .ctx-cockpit {
+      flex: 1 1 auto; min-height: 0; height: 100%;
+      display: grid; grid-template-columns: 1fr 0fr; overflow: hidden; gap: 0;
+      transition: grid-template-columns 340ms cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .ctx-col-left {
+      display: flex; flex-direction: column; gap: clamp(8px, 1.1vw, 12px);
+      min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden;
+      padding: clamp(8px, 1.2vw, 12px) clamp(10px, 1.8vw, 16px) 24px;
+      border-right: 1px solid transparent; transition: border-color 280ms ease;
+    }
+    .ctx-col-right {
+      display: block; min-width: 0; min-height: 0; overflow: hidden;
+      opacity: 0; pointer-events: none;
+      background: rgba(10, 14, 23, 0.45);
+      transition: opacity 180ms ease;
+    }
+    .ctx-right-inner,
+    .fleet-right-inner {
+      padding: 12px 16px 24px; display: flex; flex-direction: column; gap: 12px;
+      min-width: 340px; min-height: 100%;
+      transform: translate3d(18px, 0, 0);
+      transition: transform 340ms cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    html.layout-wide .ctx-right-inner,
+    html.layout-wide .fleet-right-inner { transform: translate3d(0, 0, 0); }
+    .ctx-narrow-slot,
+    .fleet-narrow-slot { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .ctx-narrow-slot:empty,
+    .fleet-narrow-slot:empty { display: none; }
+
+    .fleet-split {
+      flex: 1 1 auto; min-height: 0;
+      display: grid; grid-template-columns: 1fr 0fr; overflow: hidden; gap: 0;
+      transition: grid-template-columns 340ms cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .fleet-col-left {
+      display: flex; flex-direction: column; gap: clamp(8px, 1.1vw, 12px);
+      min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden;
+      padding: clamp(8px, 1.2vw, 12px) clamp(10px, 1.8vw, 16px) 24px;
+      border-right: 1px solid transparent; transition: border-color 280ms ease;
+    }
+    .fleet-col-right {
+      display: block; min-width: 0; min-height: 0; overflow: hidden;
+      opacity: 0; pointer-events: none;
+      background: rgba(10, 14, 23, 0.45);
+      transition: opacity 180ms ease;
+    }
+    .inspector-split { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+
+    #turnsBody.has-split { padding: 0; overflow: hidden; gap: 0; }
+    .turns-split {
+      flex: 1 1 auto; min-height: 0; height: 100%;
+      display: grid; grid-template-columns: 1fr 0fr; overflow: hidden; gap: 0;
+      transition: grid-template-columns 340ms cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .turns-list-pane {
+      display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0;
+      overflow-y: auto; overflow-x: hidden;
+      padding: clamp(8px, 1.2vw, 12px) clamp(10px, 1.6vw, 14px) 22px;
+      border-right: 1px solid transparent; transition: border-color 280ms ease;
+    }
+    .turns-detail-pane {
+      display: block; min-width: 0; min-height: 0; overflow: hidden;
+      opacity: 0; pointer-events: none;
+      background: rgba(10, 14, 23, 0.55);
+      transition: opacity 180ms ease;
+    }
+    .turns-summary {
+      flex: 0 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+    }
+    .turns-summary .stat-box { min-width: 0; }
+    .turns-summary .stat-box .v { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (min-width: 560px) {
+      .turns-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    #actBody.has-split { padding: 0; overflow: hidden; gap: 0; }
+    .act-split {
+      flex: 1 1 auto; min-height: 0; height: 100%;
+      display: grid; grid-template-columns: 1fr 0fr; overflow: hidden; gap: 0;
+      transition: grid-template-columns 340ms cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .act-list-pane {
+      display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0;
+      overflow-y: auto; overflow-x: hidden;
+      padding: clamp(8px, 1.2vw, 12px) clamp(10px, 1.6vw, 14px) 22px;
+      border-right: 1px solid transparent; transition: border-color 280ms ease;
+    }
+    .act-detail-pane {
+      display: block; min-width: 0; min-height: 0; overflow: hidden;
+      opacity: 0; pointer-events: none;
+      background: rgba(10, 14, 23, 0.55);
+      transition: opacity 180ms ease;
+    }
+    .act-grid { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .act-grid > .list-item { content-visibility: auto; contain-intrinsic-size: auto 58px; }
+    .file-wide-wrap { display: none; }
+    .file-narrow-wrap { display: flex; flex-direction: column; gap: 6px; }
+    .act-grid .list-top, .file-narrow-wrap .list-top { flex-wrap: wrap; gap: 4px 6px; }
+    .file-narrow-wrap .list-name { min-width: 110px; }
+
+    /* Shared Detail Inspector Panel (Wide Live Tail & Wide Command Workbench) */
+    .insp-hdr {
+      display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+      padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .insp-nav { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; }
+    .insp-section {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; min-width: 0;
+    }
+    .insp-sec-hdr {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11px; font-weight: 700; color: var(--text-muted);
+    }
+    .insp-code {
+      background: var(--bg-code); border: 1px solid rgba(96,165,250,.22); border-radius: 6px;
+      padding: 10px 12px; font-family: var(--mono); font-size: 11.5px; line-height: 1.55;
+      color: #93c5fd; white-space: pre-wrap; word-break: break-word; overflow-x: auto;
+      user-select: text; cursor: text;
+    }
+    .insp-pre {
+      background: var(--bg-code); border: 1px solid var(--border); border-radius: 6px;
+      padding: 10px 12px; font-family: var(--mono); font-size: 11px; line-height: 1.55;
+      color: #cbd5e1; white-space: pre-wrap; word-break: break-word; overflow: auto;
+      max-height: 52vh; user-select: text; cursor: text;
+    }
+    .insp-meta-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 7px;
+    }
+    .insp-kv {
+      background: var(--bg-code); border: 1px solid var(--border); border-radius: 6px;
+      padding: 6px 9px; display: flex; flex-direction: column; gap: 2px; min-width: 0;
+    }
+    .insp-kv .k { font-size: 10px; color: var(--text-dim); }
+    .insp-kv .v { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Widescreen 11-column Turn Table & Wide File Table */
     .wturn-wrap {
       flex: 0 0 auto; background: var(--bg-card); border: 1px solid var(--border);
       border-radius: 8px; overflow-x: auto;
     }
     .wturn-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
     .wturn-tbl th {
+      position: sticky; top: 0; z-index: 2;
       text-align: left; padding: 8px 10px; font-size: 10.5px; font-weight: 600;
       color: var(--text-dim); border-bottom: 1px solid var(--border); background: var(--bg-elev);
       white-space: nowrap;
@@ -627,53 +849,172 @@
     .wsub-row:hover { background: rgba(56,189,248,0.06); }
     .wsub-det-row td { background: #070b12; padding: 10px 14px 12px 26px; }
 
-    @media (min-width: 840px) {
-      .header { padding: 11px 20px 0; gap: 8px; }
-      .session-select { max-width: 460px; }
-      .metrics { gap: 10px; }
-      .metric { padding: 7px 12px; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px; }
-      .metric-label { font-size: 11px; }
-      .metric-val { font-size: 14px; }
-      .tabs { gap: 4px; }
-      .tab-btn { flex: 0 0 auto; padding: 7px 16px 8px; font-size: 12px; }
-      .subbar { padding: 8px 20px; gap: 6px; }
-      .scroll-body { padding: 12px 20px 24px; gap: 12px; }
-      .footer { padding: 6px 20px; }
+    /* ===== WIDE WORKBENCH MODE (>= 960px, single deterministic threshold) ===== */
+    html.layout-wide .header { padding: 10px 16px 0; gap: 6px; }
+    html.layout-wide .title-row { flex-wrap: nowrap; }
+    html.layout-wide .hdr-nav-row {
+      flex-direction: row; align-items: center; justify-content: space-between;
+      flex-wrap: nowrap; gap: 12px;
+    }
+    html.layout-wide .tabs { order: 1; flex: 0 0 auto; gap: 2px; margin-top: 0; }
+    html.layout-wide .tab-btn { flex: 0 0 auto; padding: 7px 12px 8px; font-size: 12px; }
+    html.layout-wide .metrics {
+      order: 2; display: flex; align-items: center; gap: 6px;
+      flex-wrap: wrap; padding-bottom: 5px;
+    }
+    html.layout-wide .metric {
+      flex: 0 0 auto; flex-direction: row; align-items: center; gap: 5px;
+      min-height: 0; padding: 3px 9px; border-radius: 999px;
+    }
+    html.layout-wide .metric-label { font-size: 10px; }
+    html.layout-wide .metric-val { font-size: 11.5px; }
+    html.layout-wide .subbar { padding: 7px 16px; gap: 6px; }
+    html.layout-wide .search-input { max-width: 260px; }
+    html.layout-wide .footer { padding: 5px 16px; }
 
-      /* Live Tail comfortable wide scan width */
-      #feed .step { max-width: 1280px; width: 100%; margin-left: auto; margin-right: auto; padding: 9px 13px; }
-      #feed .empty-state { max-width: 1280px; width: 100%; margin: 0 auto; }
-
-      /* Context Tab: side-by-side 2-column grids (Timeline <-> Browser linked side-by-side!) */
-      .wide-row-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
-      .wide-col { gap: 12px; }
-      .cb-acc-body { max-height: 540px; }
-      .donut-wrap { width: 88px; height: 88px; flex: 0 0 88px; }
-
-      /* Fleet Tab: dsh-context 4-block widescreen cockpit */
-      .fleet-hero { flex-direction: row; align-items: center; justify-content: space-between; padding: 14px 18px; }
-      .fleet-nums { min-width: 330px; gap: 8px; }
-      .fh-cell { padding: 7px 12px; }
-      .fh-cell .v { font-size: 17px; }
-      .wide-row-fleet { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 12px; align-items: stretch; }
-      .agent-net-canvas { min-height: 220px; justify-content: center; }
-      .inspector-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 12px; align-items: stretch; }
-      .inspector-split .substep-pre { max-height: 300px; min-height: 180px; }
-
-      /* Activity Tab: 2-column grid (expanded commands span full width) */
-      .act-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
-      .act-grid .cmd-card.expanded { grid-column: 1 / -1; }
+    /* Wide Tab 1: Live Tail -> Smooth Sliding Master-Detail Split Pane */
+    html.layout-wide .live-workbench {
+      grid-template-columns: 0.42fr 0.58fr;
+    }
+    html.layout-wide .live-list-col { border-right-color: var(--border); }
+    html.layout-wide #feed { padding: 10px 12px 20px; gap: 6px; }
+    html.layout-wide #feed .step { padding: 7px 10px; }
+    html.layout-wide #feed .step .step-detail { display: none !important; }
+    html.layout-wide #feed .step.selected {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.55);
+      box-shadow: inset 2px 0 0 var(--cyan);
+    }
+    html.layout-wide .live-inspector {
+      opacity: 1; pointer-events: auto; overflow-y: auto; overflow-x: hidden;
+      transition: opacity 280ms ease 40ms;
+    }
+    .act-list-pane::-webkit-scrollbar,
+    .turns-list-pane::-webkit-scrollbar,
+    .ctx-col-left::-webkit-scrollbar,
+    .fleet-col-left::-webkit-scrollbar,
+    html.layout-wide .live-inspector::-webkit-scrollbar,
+    html.layout-wide .turns-detail-pane::-webkit-scrollbar,
+    html.layout-wide .ctx-col-right::-webkit-scrollbar,
+    html.layout-wide .fleet-col-right::-webkit-scrollbar,
+    html.layout-wide .act-detail-pane::-webkit-scrollbar { width: 6px; }
+    .act-list-pane::-webkit-scrollbar-thumb,
+    .turns-list-pane::-webkit-scrollbar-thumb,
+    .ctx-col-left::-webkit-scrollbar-thumb,
+    .fleet-col-left::-webkit-scrollbar-thumb,
+    html.layout-wide .live-inspector::-webkit-scrollbar-thumb,
+    html.layout-wide .turns-detail-pane::-webkit-scrollbar-thumb,
+    html.layout-wide .ctx-col-right::-webkit-scrollbar-thumb,
+    html.layout-wide .fleet-col-right::-webkit-scrollbar-thumb,
+    html.layout-wide .act-detail-pane::-webkit-scrollbar-thumb {
+      background: rgba(148,163,184,.22); border-radius: 3px;
     }
 
-    @media (min-width: 960px) {
-      .turns-narrow-wrap { display: none; }
-      .turns-wide-wrap { display: block; }
+    /* Wide Tab 2: Context -> Smooth Sliding Independent-Scroll Dual-Pane Cockpit */
+    html.layout-wide .ctx-cockpit {
+      grid-template-columns: 0.54fr 0.46fr;
+    }
+    html.layout-wide .ctx-col-left { border-right-color: var(--border); }
+    html.layout-wide .ctx-col-right {
+      opacity: 1; pointer-events: auto; overflow-y: auto; overflow-x: hidden;
+      transition: opacity 280ms ease 40ms;
+    }
+    html.layout-wide .ctx-col-right .cb-acc-body { max-height: 56vh; }
+
+    /* Wide Tab 3: Turns -> Smooth Sliding Master-Detail Turn & Substep Workbench */
+    html.layout-wide .turns-split {
+      grid-template-columns: 0.52fr 0.48fr;
+    }
+    html.layout-wide .turns-list-pane { border-right-color: var(--border); }
+    html.layout-wide .turns-list-pane .substep-detail { display: none !important; }
+    html.layout-wide .turns-list-pane .sub-toggle-hint { display: none; }
+    html.layout-wide .turns-list-pane .tcard.selected {
+      border-color: rgba(56, 189, 248, 0.58);
+      box-shadow: inset 2px 0 0 var(--cyan);
+    }
+    html.layout-wide .turns-list-pane .substep-item.selected {
+      background: rgba(56, 189, 248, 0.13);
+      box-shadow: inset 2px 0 0 var(--cyan);
+    }
+    html.layout-wide .turns-detail-pane {
+      opacity: 1; pointer-events: auto; overflow-y: auto; overflow-x: hidden;
+      transition: opacity 280ms ease 40ms;
     }
 
-    @media (min-width: 1320px) {
-      .act-grid.files-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    /* Wide Tab 4: Fleet -> Compact Top Hero + Smooth Sliding Dual-Pane Cockpit */
+    #fleetBody.has-cockpit .fleet-hero {
+      border-radius: 0; border-left: 0; border-right: 0; border-top: 0;
+    }
+    html.layout-wide .fleet-hero {
+      flex-direction: row; align-items: center; justify-content: space-between;
+      padding: 10px 18px;
+    }
+    html.layout-wide .fleet-nums { min-width: min(320px, 44%); }
+    html.layout-wide .fleet-split {
+      grid-template-columns: 0.48fr 0.52fr;
+    }
+    html.layout-wide .fleet-col-left { border-right-color: var(--border); }
+    html.layout-wide .fleet-col-right {
+      opacity: 1; pointer-events: auto; overflow-y: auto; overflow-x: hidden;
+      transition: opacity 280ms ease 40ms;
+    }
+    html.layout-wide .fleet-right-inner > .card { flex: 1 1 auto; min-height: 0; }
+    html.layout-wide .fleet-right-inner .inspector-split { flex: 1 1 auto; min-height: 0; }
+    html.layout-wide .fleet-right-inner .substep-pre { max-height: none; min-height: 180px; flex: 1 1 auto; }
+    html.layout-wide .fleet-col-left .agent-node-card { max-width: none; }
+
+    /* Wide Tab 5: Commands (Smooth Sliding Master-Detail Split) & Files (Structured Table) */
+    html.layout-wide #actBody:not(.has-split) { padding: 12px 16px 24px; }
+    html.layout-wide .act-split {
+      grid-template-columns: 0.44fr 0.56fr;
+    }
+    html.layout-wide .act-list-pane {
+      padding: 12px 14px 24px;
+      border-right-color: var(--border);
+    }
+    html.layout-wide .act-list-pane .cmd-card .cmd-code-wrap { display: none !important; }
+    html.layout-wide .act-list-pane .cmd-card .cmd-chevron { display: none; }
+    html.layout-wide .act-list-pane .cmd-card.selected {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.55);
+      box-shadow: inset 2px 0 0 var(--cyan);
+    }
+    html.layout-wide .act-detail-pane {
+      opacity: 1; pointer-events: auto; overflow-y: auto; overflow-x: hidden;
+      transition: opacity 280ms ease 40ms;
+    }
+    html.layout-wide .file-narrow-wrap { display: none; }
+    html.layout-wide .file-wide-wrap { display: block; }
+
+    /* Smooth GPU Crossfade for Table/Panel Swaps (Zero View-Transition White Flash) */
+    @keyframes agyPaneFadeUp {
+      from { opacity: 0; transform: translate3d(0, 8px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes agyRightSlideIn {
+      from { opacity: 0; transform: translate3d(20px, 0, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    .pane-fade-up { animation: agyPaneFadeUp 300ms cubic-bezier(0.25, 0.8, 0.25, 1) both; }
+    .pane-right-in { animation: agyRightSlideIn 320ms cubic-bezier(0.25, 0.8, 0.25, 1) both; }
+    html.is-resizing .step:not(.flip-anim),
+    html.is-resizing .tcard-main:not(.flip-anim),
+    html.is-resizing .cmd-card:not(.flip-anim) {
+      transition: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .live-workbench, .act-split, .turns-split, .ctx-cockpit, .fleet-split,
+      .live-inspector, .act-detail-pane, .turns-detail-pane, .ctx-col-right, .fleet-col-right,
+      .insp-inner, .ctx-right-inner, .fleet-right-inner { transition: none !important; }
+      .pane-fade-up, .pane-right-in { animation: none !important; }
     }
   </style>
+  <script>
+    (function () {
+      var w = document.documentElement.clientWidth || window.innerWidth || 0;
+      if (w >= 960) document.documentElement.classList.add('layout-wide');
+    })();
+  </script>
 </head>
 <body>
   <div class="app">
@@ -690,38 +1031,40 @@
           <button id="followBtn" class="icon-btn active" title="实时流新步骤自动保持在顶部">跟随</button>
           <button id="pauseBtn" class="icon-btn" title="暂停/恢复自动刷新">暂停</button>
           <button id="ccyBtn" class="icon-btn" title="切换费用显示币种 ($ / ¥)">$</button>
-          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v1.2.0</button>
-        </div>
-      </div>
-
-      <div class="metrics">
-        <div class="metric" id="mStep">
-          <span class="metric-label">最新步骤</span>
-          <span class="metric-val" id="valStep">—</span>
-        </div>
-        <div class="metric" id="mSilence">
-          <span class="metric-label" id="lblSilence">静默时长</span>
-          <span class="metric-val" id="valSilence">—</span>
-        </div>
-        <div class="metric clickable" id="mCtx" title="点击切换到上下文详情">
-          <span class="metric-label">窗口占用</span>
-          <span class="metric-val" id="valCtx">—</span>
-        </div>
-        <div class="metric clickable" id="mFail" title="点击筛选查看失败重试步骤">
-          <span class="metric-label">累计失败</span>
-          <span class="metric-val" id="valFail">—</span>
+          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v1.3.1</button>
         </div>
       </div>
 
       <div id="alertBar" class="alert-bar"></div>
 
-      <nav class="tabs">
-        <button class="tab-btn active" data-tab="live">实时流</button>
-        <button class="tab-btn" data-tab="context">上下文</button>
-        <button class="tab-btn" data-tab="turns">统计<span class="tab-count" id="tabTurnsCnt"></span></button>
-        <button class="tab-btn" data-tab="fleet">编队<span class="tab-count" id="tabFleetCnt"></span></button>
-        <button class="tab-btn" data-tab="activity">命令&文件</button>
-      </nav>
+      <div class="hdr-nav-row">
+        <div class="metrics">
+          <div class="metric" id="mStep">
+            <span class="metric-label">最新步骤</span>
+            <span class="metric-val" id="valStep">—</span>
+          </div>
+          <div class="metric" id="mSilence">
+            <span class="metric-label" id="lblSilence">静默时长</span>
+            <span class="metric-val" id="valSilence">—</span>
+          </div>
+          <div class="metric clickable" id="mCtx" title="点击切换到上下文详情">
+            <span class="metric-label">窗口占用</span>
+            <span class="metric-val" id="valCtx">—</span>
+          </div>
+          <div class="metric clickable" id="mFail" title="点击筛选查看失败重试步骤">
+            <span class="metric-label">累计失败</span>
+            <span class="metric-val" id="valFail">—</span>
+          </div>
+        </div>
+
+        <nav class="tabs">
+          <button class="tab-btn active" data-tab="live">实时流</button>
+          <button class="tab-btn" data-tab="context">上下文</button>
+          <button class="tab-btn" data-tab="turns">统计<span class="tab-count" id="tabTurnsCnt"></span></button>
+          <button class="tab-btn" data-tab="fleet">编队<span class="tab-count" id="tabFleetCnt"></span></button>
+          <button class="tab-btn" data-tab="activity">命令&文件</button>
+        </nav>
+      </div>
     </header>
 
     <main class="main">
@@ -736,8 +1079,13 @@
           <button class="chip" data-cat="system">系统</button>
           <input id="searchInput" class="search-input" type="search" placeholder="筛选命令/报错/#步骤" />
         </div>
-        <div id="feed" class="scroll-body"></div>
-        <button id="jumpBtn" class="jump-btn">↑ 回到顶部</button>
+        <div class="live-workbench">
+          <div class="live-list-col">
+            <div id="feed" class="scroll-body"></div>
+            <button id="jumpBtn" class="jump-btn">↑ 回到顶部</button>
+          </div>
+          <aside id="liveInspector" class="live-inspector" aria-label="步骤详情检查器"></aside>
+        </div>
       </section>
 
       <!-- TAB 2: Context Insights (Single Session) -->
@@ -833,6 +1181,8 @@
       lastMaxIdx: -1,
       unseenCount: 0,
       expandedIdx: new Set(),
+      selectedLiveIdx: null,
+      liveOrdered: [],
 
       // Context tab
       viewMode: 'window',
@@ -857,12 +1207,17 @@
       turnsQuery: '',
       openTurns: new Set(),
       openSubsteps: new Set(),
+      selectedTurnNum: null,
+      selectedSubKey: null,
+      turnsListCache: [],
 
       // Activity tab
       actSub: 'commands', // 'commands' | 'files'
       actQuery: '',
       cmdProgFilter: '',
       openCmdIdx: new Set(),
+      selectedCmdIdx: null,
+      cmdListCache: [],
       fileOpFilter: 'all', // 'all' | 'read' | 'edit' | 'write' | 'search'
 
       // Fleet tab
@@ -899,6 +1254,7 @@
     const elMFail = $('mFail');
     const elAlertBar = $('alertBar');
     const elFeed = $('feed');
+    const elLiveInspector = $('liveInspector');
     const elJumpBtn = $('jumpBtn');
     const elFollowBtn = $('followBtn');
     const elPauseBtn = $('pauseBtn');
@@ -958,6 +1314,34 @@
       elToast.classList.add('show');
       clearTimeout(showToast._t);
       showToast._t = setTimeout(() => elToast.classList.remove('show'), 1800);
+    }
+
+    function findByData(root, attr, val) {
+      if (!root || val === null || val === undefined) return null;
+      const target = String(val);
+      for (const el of root.querySelectorAll(`[${attr}]`)) {
+        if (el.getAttribute(attr) === target) return el;
+      }
+      return null;
+    }
+
+    function capturePaneScroll(pane, anchorEl) {
+      if (!pane) return null;
+      const snap = { scrollTop: pane.scrollTop, anchorOffset: null };
+      if (anchorEl && pane.contains(anchorEl)) {
+        snap.anchorOffset = anchorEl.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+      }
+      return snap;
+    }
+
+    function restorePaneScroll(pane, snap, nextAnchorEl) {
+      if (!pane || !snap) return;
+      pane.scrollTop = snap.scrollTop;
+      if (nextAnchorEl && snap.anchorOffset !== null && pane.contains(nextAnchorEl)) {
+        const curOffset = nextAnchorEl.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+        const delta = curOffset - snap.anchorOffset;
+        if (Math.abs(delta) > 0.5) pane.scrollTop += delta;
+      }
     }
 
     function switchTab(name) {
@@ -1066,11 +1450,16 @@
       state.lastMaxIdx = -1;
       state.unseenCount = 0;
       state.expandedIdx.clear();
+      state.selectedLiveIdx = null;
       state.cmdProgFilter = '';
       state.openCmdIdx.clear();
+      state.selectedCmdIdx = null;
       state.pinnedTurnIdx = null;
       state.openTurns.clear();
       state.openSubsteps.clear();
+      state.selectedTurnNum = null;
+      state.selectedSubKey = null;
+      state.turnsListCache = [];
       state.lastLiveSig = '';
       state.lastCtxSig = '';
       state.lastTurnsSig = '';
@@ -1090,12 +1479,125 @@
     }
 
     // ---------- TAB 1: LIVE TAIL ----------
+    function renderLiveInspector(ordered) {
+      if (!elLiveInspector) return;
+      const list = Array.isArray(ordered) ? ordered : [];
+      if (!list.length) {
+        elLiveInspector.innerHTML = `
+          <div class="insp-inner">
+            <div class="empty-state">
+              <div class="empty-icon">◎</div>
+              <div class="empty-title">步骤详情检查器</div>
+              <div class="empty-desc">选择左侧任意步骤查看完整命令、参数与执行详情。</div>
+            </div>
+          </div>`;
+        return;
+      }
+      let curPos = list.findIndex((s) => s.idx === state.selectedLiveIdx);
+      if (curPos < 0) curPos = 0;
+      const st = list[curPos];
+      state.selectedLiveIdx = st.idx;
+
+      elFeed.querySelectorAll('.step.selected').forEach((el) => el.classList.remove('selected'));
+      const activeRow = elFeed.querySelector(`.step[data-idx="${st.idx}"]`);
+      if (activeRow) activeRow.classList.add('selected');
+
+      const cat = st.category || 'other';
+      const timeStr = fmtTime(st.created_ts) || '—';
+      const durStr = st.duration_s ? fmtPreciseDur(st.duration_s) : '—';
+      const exitStr = st.exit_code === null || st.exit_code === undefined ? '—' : String(st.exit_code);
+      const exitBadge = st.exit_code !== null && st.exit_code !== undefined
+        ? (st.exit_code === 0 ? `<span class="badge badge-exit-ok">exit 0</span>` : `<span class="badge badge-exit-err">exit ${st.exit_code}</span>`)
+        : '';
+      const attemptBadge = st.attempt !== null && st.attempt !== undefined
+        ? `<span class="badge badge-error">第 ${st.attempt} 次重试</span>`
+        : '';
+      const cmdPrefix = st.tool_name === 'run_command' || String(st.summary || '').startsWith('run_command') ? '$ ' : '→ ';
+      const detailText = st.detail && st.detail !== st.summary && st.detail !== st.command ? st.detail : '';
+      const detailLines = detailText ? detailText.split(/\r?\n/).length : 0;
+
+      elLiveInspector.innerHTML = `
+        <div class="insp-inner">
+        <div class="insp-hdr">
+          <span class="step-idx" style="font-size:13px;color:var(--text)">#${st.idx}</span>
+          <span class="badge badge-${esc(cat)}">${esc(st.label)}</span>
+          ${st.tool_name ? `<span class="badge-meta">${esc(st.tool_name)}</span>` : ''}
+          ${attemptBadge}${exitBadge}
+          <span class="step-time" style="margin-left:0">${esc(timeStr)}</span>
+          <div class="insp-nav">
+            <button class="icon-btn" id="liveInspPrev" ${curPos <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''} title="更新的一步">↑ 较新</button>
+            <button class="icon-btn" id="liveInspNext" ${curPos >= list.length - 1 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''} title="更早的一步">↓ 较早</button>
+          </div>
+        </div>
+
+        <div class="insp-meta-grid">
+          <div class="insp-kv"><span class="k">步骤编号</span><span class="v">#${st.idx}</span></div>
+          <div class="insp-kv"><span class="k">工具 / 类型</span><span class="v">${esc(st.tool_name || st.label)}</span></div>
+          <div class="insp-kv"><span class="k">执行耗时</span><span class="v">${esc(durStr)}</span></div>
+          <div class="insp-kv"><span class="k">退出码</span><span class="v" style="${st.exit_code && st.exit_code !== 0 ? 'color:var(--red)' : (st.exit_code === 0 ? 'color:var(--green)' : '')}">${esc(exitStr)}</span></div>
+        </div>
+
+        <div class="insp-section">
+          <div class="insp-sec-hdr">
+            <span>步骤摘要</span>
+            <button class="chip" id="liveInspCopySum">复制摘要</button>
+          </div>
+          <div class="step-summary" style="font-size:12.5px;line-height:1.55;user-select:text">${esc(st.summary || st.label)}</div>
+        </div>
+
+        ${st.command ? `
+        <div class="insp-section">
+          <div class="insp-sec-hdr">
+            <span>执行命令 / 调用目标</span>
+            <button class="chip" id="liveInspCopyCmd">复制命令</button>
+          </div>
+          <div class="insp-code">${esc(cmdPrefix + st.command)}</div>
+        </div>` : ''}
+
+        ${detailText ? `
+        <div class="insp-section">
+          <div class="insp-sec-hdr">
+            <span>完整详情 · ${detailLines} 行</span>
+            <button class="chip" id="liveInspCopyDet">复制全文</button>
+          </div>
+          <pre class="insp-pre">${esc(detailText)}</pre>
+        </div>` : ''}
+        </div>
+      `;
+
+      const prevBtn = $('liveInspPrev');
+      if (prevBtn && curPos > 0) {
+        prevBtn.addEventListener('click', () => {
+          state.selectedLiveIdx = list[curPos - 1].idx;
+          renderLiveInspector(list);
+          const row = elFeed.querySelector(`.step[data-idx="${state.selectedLiveIdx}"]`);
+          if (row) row.scrollIntoView({ block: 'nearest' });
+        });
+      }
+      const nextBtn = $('liveInspNext');
+      if (nextBtn && curPos < list.length - 1) {
+        nextBtn.addEventListener('click', () => {
+          state.selectedLiveIdx = list[curPos + 1].idx;
+          renderLiveInspector(list);
+          const row = elFeed.querySelector(`.step[data-idx="${state.selectedLiveIdx}"]`);
+          if (row) row.scrollIntoView({ block: 'nearest' });
+        });
+      }
+      const copySum = $('liveInspCopySum');
+      if (copySum) copySum.addEventListener('click', () => navigator.clipboard?.writeText(st.summary || st.label || '').then(() => showToast('已复制步骤摘要')).catch(() => {}));
+      const copyCmd = $('liveInspCopyCmd');
+      if (copyCmd) copyCmd.addEventListener('click', () => navigator.clipboard?.writeText(st.command || '').then(() => showToast('已复制命令')).catch(() => {}));
+      const copyDet = $('liveInspCopyDet');
+      if (copyDet) copyDet.addEventListener('click', () => navigator.clipboard?.writeText(detailText).then(() => showToast('已复制步骤详情')).catch(() => {}));
+    }
+
     function renderLive(data, force = false) {
       const liveSig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${data?.steps?.length ?? 0}|${data?.stats?.failure_count ?? 0}|${state.filterCat}|${state.searchQuery}`;
       if (!force && liveSig === state.lastLiveSig) return;
       state.lastLiveSig = liveSig;
 
       if (!data || !data.active) {
+        state.liveOrdered = [];
         elFeed.innerHTML = `
           <div class="empty-state">
             <div class="empty-icon">◎</div>
@@ -1103,6 +1605,7 @@
             <div class="empty-desc">已开启纯只读监听，每 2 秒自动检测会话活动。</div>
           </div>`;
         elJumpBtn.classList.remove('show');
+        renderLiveInspector([]);
         return;
       }
 
@@ -1118,6 +1621,7 @@
       });
 
       if (!filtered.length) {
+        state.liveOrdered = [];
         elFeed.innerHTML = `
           <div class="empty-state">
             <div class="empty-icon">⌕</div>
@@ -1125,15 +1629,21 @@
             <div class="empty-desc">可切换回“全部”或清空搜索查看最近 ${steps.length} 条步骤。</div>
           </div>`;
         elJumpBtn.classList.remove('show');
+        renderLiveInspector([]);
         return;
       }
 
       const wasAtTop = elFeed.scrollTop <= 28;
       const prevScrollTop = elFeed.scrollTop;
       const ordered = filtered.slice().sort((a, b) => b.idx - a.idx);
+      state.liveOrdered = ordered;
+      if (state.selectedLiveIdx === null || !ordered.some((s) => s.idx === state.selectedLiveIdx)) {
+        state.selectedLiveIdx = ordered[0].idx;
+      }
 
       elFeed.innerHTML = ordered.map((st) => {
         const isExpanded = state.expandedIdx.has(st.idx);
+        const isSelected = st.idx === state.selectedLiveIdx;
         const cat = st.category || 'other';
         const timeStr = fmtTime(st.created_ts);
         const durBadge = st.duration_s && st.duration_s >= 1 ? `<span class="badge-meta">${fmtDuration(st.duration_s)}</span>` : '';
@@ -1147,7 +1657,7 @@
         const hasExtraDetail = st.detail && st.detail !== st.summary && st.detail !== st.command;
         const detailBlock = hasExtraDetail ? `<div class="step-detail">${esc(st.detail)}</div>` : '';
         return `
-          <div class="step cat-${esc(cat)}${isExpanded ? ' expanded' : ''}" data-idx="${st.idx}">
+          <div class="step cat-${esc(cat)}${isExpanded ? ' expanded' : ''}${isSelected ? ' selected' : ''}" data-idx="${st.idx}">
             <div class="step-top">
               <span class="step-idx">#${st.idx}</span>
               <span class="badge badge-${esc(cat)}">${esc(st.label)}</span>
@@ -1158,6 +1668,8 @@
             ${cmdBlock}${detailBlock}
           </div>`;
       }).join('');
+
+      renderLiveInspector(ordered);
 
       if (state.autoFollow && wasAtTop) {
         elFeed.scrollTop = 0;
@@ -1343,7 +1855,7 @@
       }
 
       return `
-        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+        <svg class="tl-svg" viewBox="0 0 ${W} ${H}">
           ${gridHtml}
           ${areasHtml}
           ${overlayHtml}
@@ -1391,7 +1903,7 @@
       }).join('');
       return `
         <div class="donut-wrap">
-          <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+          <svg viewBox="0 0 ${size} ${size}" style="width:100%;height:100%;display:block">
             <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="${stroke}" />
             ${arcs}
           </svg>
@@ -1414,13 +1926,195 @@
       return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(), 3)}`;
     }
 
-    function renderTurns(data, force = false) {
+    function renderTurnsInspector(list) {
+      const pane = $('turnsInspector');
+      if (!pane) return;
+      const items = Array.isArray(list) ? list : [];
+      if (!items.length) {
+        pane.innerHTML = `
+          <div class="insp-inner">
+            <div class="empty-state">
+              <div class="empty-icon">▤</div>
+              <div class="empty-title">轮次与步骤检查器</div>
+              <div class="empty-desc">选择左侧任意轮次或子步骤，查看耗时构成、回答、思考与工具调用详情。</div>
+            </div>
+          </div>`;
+        return;
+      }
+
+      let pos = items.findIndex((u) => u.turn_num === state.selectedTurnNum);
+      if (pos < 0) pos = 0;
+      const ut = items[pos];
+      state.selectedTurnNum = ut.turn_num;
+
+      const subs = Array.isArray(ut.substeps) ? ut.substeps : [];
+      let selSub = null;
+      if (state.selectedSubKey) {
+        selSub = subs.find((sb) => `${ut.turn_num}:${sb.sub_num}` === state.selectedSubKey) || null;
+      }
+
+      elTurnsBody.querySelectorAll('.tcard.selected').forEach((el) => el.classList.remove('selected'));
+      elTurnsBody.querySelectorAll('.substep-item.selected').forEach((el) => el.classList.remove('selected'));
+      const activeCard = elTurnsBody.querySelector(`.tcard[data-turn-card="${ut.turn_num}"]`);
+      if (activeCard) activeCard.classList.add('selected');
+      if (selSub) {
+        const activeSub = elTurnsBody.querySelector(`.substep-item[data-subkey="${ut.turn_num}:${selSub.sub_num}"]`);
+        if (activeSub) activeSub.classList.add('selected');
+      }
+
+      const target = selSub || ut;
+      const w = Number(target.wait_s || 0);
+      const g = Number(target.gen_s || 0);
+      const t = Number(target.tool_s || 0);
+      const r = Number(target.retry_s || 0);
+      const tot = Math.max(0.01, w + g + t + r);
+
+      const subChipsHtml = subs.length ? `
+        <div style="display:flex;flex-wrap:wrap;gap:4px">
+          <button class="chip ${!selSub ? 'active' : ''}" data-tinsp-sub="">本轮总览 (${subs.length} 步)</button>
+          ${subs.map((sb) => {
+            const sk = `${ut.turn_num}:${sb.sub_num}`;
+            const act = state.selectedSubKey === sk ? ' active' : '';
+            const hasErr = sb.errors && sb.errors.length ? ' style="border-color:var(--red-border);color:var(--red)"' : '';
+            return `<button class="chip${act}" data-tinsp-sub="${esc(sk)}"${hasErr}>第 ${sb.sub_num} 步 · ${fmtPreciseDur(sb.total_s)}</button>`;
+          }).join('')}
+        </div>` : '';
+
+      const detailSubs = selSub ? [selSub] : subs;
+      const detailBlocksHtml = detailSubs.map((sb) => {
+        const hasAny = sb.errors?.length || sb.reply_text || sb.thought_text || sb.tools?.length;
+        if (!hasAny) return '';
+        return `
+          <div class="insp-section">
+            <div class="insp-sec-hdr">
+              <span>第 ${sb.sub_num} 步 · ${esc(sb.action_summary || '模型执行')}</span>
+              <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">${fmtMsStamp(sb.ts_ms)} · ${fmtPreciseDur(sb.total_s)}</span>
+            </div>
+            ${sb.errors?.length ? `<div style="color:#fca5a5;font-family:var(--mono);font-size:11px;background:rgba(239,68,68,.12);border:1px solid var(--red-border);border-radius:5px;padding:6px 8px">✕ 重试：${sb.errors.map(esc).join(' | ')}</div>` : ''}
+            ${sb.reply_text ? `
+              <div>
+                <div class="insp-sec-hdr" style="margin-bottom:4px">
+                  <span style="font-size:10.5px;color:var(--text-dim)">模型回答 · ${sb.reply_chars || sb.reply_text.length} 字符</span>
+                  <button class="chip" data-tinsp-copy="reply:${sb.sub_num}">复制回答</button>
+                </div>
+                <pre class="insp-pre" style="max-height:240px">${esc(sb.reply_text)}</pre>
+              </div>` : ''}
+            ${sb.thought_text ? `
+              <div>
+                <div style="font-size:10.5px;color:var(--text-dim);margin-bottom:4px">思考摘要</div>
+                <pre class="insp-pre" style="max-height:180px;color:var(--text-muted)">${esc(sb.thought_text)}</pre>
+              </div>` : ''}
+            ${sb.tools?.length ? `
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:10.5px;color:var(--text-dim)">工具调用 (${sb.tools.length})</div>
+                ${sb.tools.map((tl) => `
+                  <div class="insp-code" style="padding:6px 9px;font-size:11px">#${tl.idx} [${esc(tl.name)}] ${esc(tl.command || tl.summary)} ${tl.exit_code !== null && tl.exit_code !== undefined ? `(exit ${tl.exit_code})` : ''} · ${fmtPreciseDur(tl.dur_s)}</div>
+                `).join('')}
+              </div>` : ''}
+          </div>`;
+      }).filter(Boolean).join('');
+
+      pane.innerHTML = `
+        <div class="insp-inner">
+          <div class="insp-hdr">
+            <span class="step-idx" style="font-size:13px;color:var(--text)">第 ${ut.turn_num} 轮${selSub ? ` · 第 ${selSub.sub_num} 步` : ''}</span>
+            <span style="font-family:var(--mono);font-size:11px;color:var(--cyan)">${selSub ? fmtMsStamp(selSub.ts_ms) : fmtTime(ut.created_ts)}</span>
+            ${ut.retry_count > 0 ? `<span class="badge" style="background:rgba(245,158,11,0.2);color:#fcd34d">重试 ${ut.retry_count} 次</span>` : ''}
+            <div class="insp-nav">
+              <button class="icon-btn" id="turnInspPrev" ${pos <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↑ 上一轮</button>
+              <button class="icon-btn" id="turnInspNext" ${pos >= items.length - 1 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↓ 下一轮</button>
+            </div>
+          </div>
+
+          <div class="insp-section">
+            <div class="insp-sec-hdr">
+              <span>耗时拆解</span>
+              <strong style="font-family:var(--mono);color:var(--text)">总计 ${fmtPreciseDur(target.total_s)}</strong>
+            </div>
+            <div class="stack-bar" style="height:8px">
+              <div class="stack-seg" style="width:${(w / tot * 100).toFixed(1)}%;background:#3b82f6" title="首Token等待"></div>
+              <div class="stack-seg" style="width:${(g / tot * 100).toFixed(1)}%;background:#22d3ee" title="模型生成"></div>
+              <div class="stack-seg" style="width:${(t / tot * 100).toFixed(1)}%;background:#f59e0b" title="工具执行"></div>
+              <div class="stack-seg" style="width:${(r / tot * 100).toFixed(1)}%;background:#ef4444" title="重试等待"></div>
+            </div>
+            <div class="insp-meta-grid">
+              <div class="insp-kv"><span class="k" style="color:#60a5fa">首 Token 等待</span><span class="v">${fmtPreciseDur(w)}</span></div>
+              <div class="insp-kv"><span class="k" style="color:#22d3ee">模型生成</span><span class="v">${fmtPreciseDur(g)}</span></div>
+              <div class="insp-kv"><span class="k" style="color:#fbbf24">工具执行</span><span class="v">${fmtPreciseDur(t)}</span></div>
+              <div class="insp-kv"><span class="k" style="color:${r > 0 ? 'var(--red)' : 'var(--text-dim)'}">重试损耗</span><span class="v" style="${r > 0 ? 'color:var(--red)' : ''}">${fmtPreciseDur(r)}</span></div>
+            </div>
+          </div>
+
+          <div class="insp-meta-grid">
+            <div class="insp-kv"><span class="k">上下文 Token</span><span class="v">${target.context_tokens ? fmtNum(target.context_tokens) : '—'}</span></div>
+            <div class="insp-kv"><span class="k">输出 Token</span><span class="v">${target.output_tokens ? fmtNum(target.output_tokens) : '—'}</span></div>
+            <div class="insp-kv"><span class="k">缓存命中率</span><span class="v" style="color:var(--green)">${target.context_tokens ? fmtPct(target.cache_hit_rate) : '—'}</span></div>
+            <div class="insp-kv"><span class="k">输出速度</span><span class="v">${target.tps ? target.tps + ' tok/s' : '—'}</span></div>
+          </div>
+
+          <div class="insp-section">
+            <div class="insp-sec-hdr">
+              <span>触发提示词</span>
+              <button class="chip" id="turnInspCopyTrig">复制</button>
+            </div>
+            <div class="step-summary" style="font-size:12px;line-height:1.55;user-select:text">${esc(ut.trigger || '—')}</div>
+          </div>
+
+          ${subChipsHtml}
+          ${detailBlocksHtml || `<div class="insp-section"><div style="font-size:11.5px;color:var(--text-dim)">${esc(ut.reply_preview || '本轮无额外子步骤详情')}</div></div>`}
+        </div>
+      `;
+
+      const prevBtn = $('turnInspPrev');
+      if (prevBtn && pos > 0) {
+        prevBtn.addEventListener('click', () => {
+          state.selectedTurnNum = items[pos - 1].turn_num;
+          state.selectedSubKey = null;
+          renderTurnsInspector(items);
+          const row = elTurnsBody.querySelector(`.tcard[data-turn-card="${state.selectedTurnNum}"]`);
+          if (row) row.scrollIntoView({ block: 'nearest' });
+        });
+      }
+      const nextBtn = $('turnInspNext');
+      if (nextBtn && pos < items.length - 1) {
+        nextBtn.addEventListener('click', () => {
+          state.selectedTurnNum = items[pos + 1].turn_num;
+          state.selectedSubKey = null;
+          renderTurnsInspector(items);
+          const row = elTurnsBody.querySelector(`.tcard[data-turn-card="${state.selectedTurnNum}"]`);
+          if (row) row.scrollIntoView({ block: 'nearest' });
+        });
+      }
+      const copyTrig = $('turnInspCopyTrig');
+      if (copyTrig) {
+        copyTrig.addEventListener('click', () => navigator.clipboard?.writeText(ut.trigger || '').then(() => showToast('已复制触发提示词')).catch(() => {}));
+      }
+      pane.querySelectorAll('[data-tinsp-sub]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedSubKey = btn.dataset.tinspSub || null;
+          renderTurnsInspector(items);
+        });
+      });
+      pane.querySelectorAll('[data-tinsp-copy]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const [, subNumStr] = String(btn.dataset.tinspCopy || '').split(':');
+          const found = subs.find((s) => String(s.sub_num) === subNumStr);
+          if (found?.reply_text && navigator.clipboard) {
+            navigator.clipboard.writeText(found.reply_text).then(() => showToast('已复制模型回答')).catch(() => {});
+          }
+        });
+      });
+    }
+
+    function renderTurns(data, force = false, anchorSpec = null) {
       const uts = data?.user_turns || [];
       const sig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${uts.length}|${state.turnsOrder}|${state.turnsQuery}|${Array.from(state.openTurns).join(',')}|${Array.from(state.openSubsteps).join(',')}`;
       if (!force && sig === state.lastTurnsSig) return;
       state.lastTurnsSig = sig;
 
       if (!data?.active || !uts.length) {
+        elTurnsBody.classList.remove('has-split');
+        state.turnsListCache = [];
         elTurnsBody.innerHTML = `<div class="empty-state"><div class="empty-icon">▤</div><div class="empty-title">暂无轮次统计记录</div></div>`;
         return;
       }
@@ -1438,6 +2132,19 @@
         });
       }
 
+      state.turnsListCache = list;
+      if (list.length && (state.selectedTurnNum === null || !list.some((u) => u.turn_num === state.selectedTurnNum))) {
+        state.selectedTurnNum = list[0].turn_num;
+        state.selectedSubKey = null;
+      }
+
+      const avgDur = uts.reduce((a, u) => a + Number(u.total_s || 0), 0) / Math.max(1, uts.length);
+      const validCache = uts.filter((u) => u.context_tokens > 0);
+      const avgCache = validCache.length ? validCache.reduce((a, u) => a + Number(u.cache_hit_rate || 0), 0) / validCache.length : 0;
+      const validTps = uts.filter((u) => u.tps > 0);
+      const avgTps = validTps.length ? Math.round(validTps.reduce((a, u) => a + Number(u.tps || 0), 0) / validTps.length) : 0;
+      const totalRetries = uts.reduce((a, u) => a + Number(u.retry_count || 0), 0);
+
       const toolColor = { run_command: '#3b82f6', edit_file: '#f59e0b', write_file: '#22c55e', read_file: '#38bdf8', search_web: '#a855f7' };
       const drawSegBar = (w, g, t, r) => {
         const tot = Math.max(0.01, (w || 0) + (g || 0) + (t || 0) + (r || 0));
@@ -1449,8 +2156,9 @@
         </div>`;
       };
 
-      const narrowCardsHtml = list.map((ut) => {
+      const cardsHtml = list.map((ut) => {
         const isOpen = state.openTurns.has(ut.turn_num);
+        const isSel = ut.turn_num === state.selectedTurnNum;
         const pills = [
           ut.failed_tools > 0 ? `<span class="badge badge-error">失败 ${ut.failed_tools}</span>` : '',
           ...(ut.tools || []).map(([tn, c]) => `<span class="badge-meta"><span class="dot" style="display:inline-block;background:${toolColor[tn]||'#94a3b8'};border-radius:50%;margin-right:3px"></span>${esc(tn)} ×${c}</span>`),
@@ -1462,6 +2170,7 @@
           subsHtml = `<div class="substep-list">${ut.substeps.map((sb) => {
             const skey = `${ut.turn_num}:${sb.sub_num}`;
             const dOpen = state.openSubsteps.has(skey);
+            const subSel = state.selectedSubKey === skey;
             const detHtml = dOpen ? `
               <div class="substep-detail">
                 ${sb.errors?.length ? `<div style="color:#fca5a5;font-family:var(--mono);font-size:10.5px">✕ 重试：${sb.errors.map(esc).join(' | ')}</div>` : ''}
@@ -1473,12 +2182,12 @@
               </div>` : '';
 
             return `
-              <div class="substep-item" data-subkey="${esc(skey)}">
-                <div class="list-top" style="font-family:var(--mono);font-size:10.5px">
-                  <span style="color:var(--text)">第 ${sb.sub_num} 步 · <span style="color:var(--cyan)">${dOpen ? '收起' : '详情'}</span></span>
+              <div class="substep-item${subSel ? ' selected' : ''}" data-subkey="${esc(skey)}" data-turn-parent="${ut.turn_num}">
+                <div class="list-top tcard-top" style="font-family:var(--mono);font-size:10.5px">
+                  <span style="color:var(--text)">第 ${sb.sub_num} 步<span class="sub-toggle-hint"> · <span style="color:var(--cyan)">${dOpen ? '收起' : '详情'}</span></span></span>
                   <span style="color:var(--text-dim)">${fmtMsStamp(sb.ts_ms)}</span>
                   <span style="margin-left:auto">${drawSegBar(sb.wait_s, sb.gen_s, sb.tool_s, sb.retry_s)}</span>
-                  <strong style="color:var(--text)">${fmtPreciseDur(sb.total_s)}</strong>
+                  <strong style="color:var(--text);white-space:nowrap;flex-shrink:0">${fmtPreciseDur(sb.total_s)}</strong>
                 </div>
                 <div style="font-size:11px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(sb.action_summary)}</div>
                 <div class="tcard-metrics" style="font-size:10px">
@@ -1496,15 +2205,15 @@
         }
 
         return `
-          <div class="tcard ${isOpen ? 'open' : ''}">
+          <div class="tcard ${isOpen ? 'open' : ''}${isSel ? ' selected' : ''}" data-turn-card="${ut.turn_num}">
             <div class="tcard-main" data-turn-num="${ut.turn_num}">
-              <div class="list-top">
+              <div class="list-top tcard-top">
                 <span class="step-idx" style="color:var(--text)">${isOpen ? '▾' : '▸'} 第 ${ut.turn_num} 轮</span>
                 <span style="font-family:var(--mono);font-size:10.5px;color:var(--cyan)">${fmtTime(ut.created_ts)}</span>
                 ${ut.retry_count > 0 ? `<span class="badge" style="background:rgba(245,158,11,0.2);color:#fcd34d">重试 ${ut.retry_count} 次</span>` : ''}
-                <span style="margin-left:auto;display:flex;align-items:center;gap:6px">
+                <span style="margin-left:auto;display:flex;align-items:center;gap:6px;flex-shrink:0">
                   ${drawSegBar(ut.wait_s, ut.gen_s, ut.tool_s, ut.retry_s)}
-                  <strong style="font-family:var(--mono);font-size:11px">${fmtPreciseDur(ut.total_s)}</strong>
+                  <strong style="font-family:var(--mono);font-size:11px;white-space:nowrap">${fmtPreciseDur(ut.total_s)}</strong>
                 </span>
               </div>
               <div style="font-size:12px;font-weight:600;color:var(--text)">${esc(ut.trigger)}</div>
@@ -1523,94 +2232,72 @@
           </div>`;
       }).join('');
 
-      const wideRowsHtml = list.map((ut) => {
-        const isOpen = state.openTurns.has(ut.turn_num);
-        const pills = [
-          ut.failed_tools > 0 ? `<span class="badge badge-error">失败 ${ut.failed_tools}</span>` : '',
-          ...(ut.tools || []).map(([tn, c]) => `<span class="badge-meta"><span class="dot" style="display:inline-block;background:${toolColor[tn]||'#94a3b8'};border-radius:50%;margin-right:3px"></span>${esc(tn)} ×${c}</span>`),
-          ut.output_chars > 0 ? `<span class="badge-meta">→ ${fmtNum(ut.output_chars)} 字符</span>` : '',
-        ].join(' ');
-        let subRows = '';
-        if (isOpen && Array.isArray(ut.substeps)) {
-          subRows = ut.substeps.map((sb) => {
-            const skey = `${ut.turn_num}:${sb.sub_num}`;
-            const dOpen = state.openSubsteps.has(skey);
-            const detRow = dOpen ? `
-              <tr class="wsub-det-row"><td colspan="11">
-                <div style="display:flex;flex-direction:column;gap:7px">
-                  ${sb.errors?.length ? `<div style="color:#fca5a5;font-family:var(--mono);font-size:11px">✕ 重试：${sb.errors.map(esc).join(' | ')}</div>` : ''}
-                  ${sb.reply_text ? `<div><div style="font-size:10.5px;color:var(--text-dim);margin-bottom:3px">回答 · ${sb.reply_chars} 字符</div><div class="substep-pre">${esc(sb.reply_text)}</div></div>` : ''}
-                  ${sb.thought_text ? `<div><div style="font-size:10.5px;color:var(--text-dim);margin-bottom:3px">思考摘要</div><div class="substep-pre" style="color:var(--text-muted)">${esc(sb.thought_text)}</div></div>` : ''}
-                  ${sb.tools?.length ? `<div style="display:flex;flex-direction:column;gap:4px">${sb.tools.map((t) => `
-                    <div class="step-cmd" style="max-height:110px">#${t.idx} [${esc(t.name)}] ${esc(t.command || t.summary)} ${t.exit_code !== null && t.exit_code !== undefined ? `(exit ${t.exit_code})` : ''} · ${fmtPreciseDur(t.dur_s)}</div>
-                  `).join('')}</div>` : ''}
-                </div>
-              </td></tr>` : '';
-            return `
-              <tr class="wsub-row" data-subkey="${esc(skey)}">
-                <td style="font-family:var(--mono);padding-left:22px;white-space:nowrap">第 ${sb.sub_num} 步 · <span style="color:var(--cyan)">${dOpen ? '收起' : '详情'}</span></td>
-                <td style="font-family:var(--mono);color:var(--text-dim);white-space:nowrap">${fmtMsStamp(sb.ts_ms)}</td>
-                <td style="max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(sb.action_summary)}</td>
-                <td style="font-family:var(--mono)">${sb.context_tokens ? fmtNum(sb.context_tokens) : '—'}</td>
-                <td style="font-family:var(--mono)">${sb.output_tokens ? fmtNum(sb.output_tokens) : '—'}</td>
-                <td style="font-family:var(--mono)">${sb.context_tokens ? fmtPct(sb.cache_hit_rate) : '—'}</td>
-                <td style="font-family:var(--mono)">${fmtPreciseDur(sb.ttft_s)}</td>
-                <td style="font-family:var(--mono)">${fmtPreciseDur(sb.model_s)}</td>
-                <td style="font-family:var(--mono)">${sb.tps ? sb.tps + ' tok/s' : '—'}</td>
-                <td style="font-family:var(--mono)">${sb.tool_s ? fmtPreciseDur(sb.tool_s) : '—'}</td>
-                <td><div style="display:flex;align-items:center;gap:6px">${drawSegBar(sb.wait_s, sb.gen_s, sb.tool_s, sb.retry_s)}<span style="font-family:var(--mono);min-width:48px;text-align:right">${fmtPreciseDur(sb.total_s)}</span></div></td>
-              </tr>${detRow}`;
-          }).join('');
+      const prevListPane = elTurnsBody.querySelector('.turns-list-pane');
+      const prevInspPane = $('turnsInspector');
+      const prevInspScrollTop = prevInspPane ? prevInspPane.scrollTop : 0;
+      let effAnchor = anchorSpec;
+      if (!effAnchor && prevListPane && prevListPane.scrollTop > 20) {
+        const pRect = prevListPane.getBoundingClientRect();
+        for (const card of prevListPane.querySelectorAll('.tcard[data-turn-card]')) {
+          if (card.getBoundingClientRect().bottom > pRect.top + 4) {
+            effAnchor = { attr: 'data-turn-card', val: card.dataset.turnCard };
+            break;
+          }
         }
-        return `
-          <tr class="wturn-row ${isOpen ? 'open' : ''}" data-turn-num="${ut.turn_num}">
-            <td style="font-family:var(--mono);white-space:nowrap"><strong>${isOpen ? '▾' : '▸'} 第 ${ut.turn_num} 轮</strong> · <span style="color:var(--cyan)">${fmtTime(ut.created_ts)}</span> ${ut.retry_count > 0 ? `<span class="badge" style="background:rgba(245,158,11,0.2);color:#fcd34d">重试 ${ut.retry_count}</span>` : ''}</td>
-            <td style="max-width:260px;font-weight:600;color:var(--text)">${esc(ut.trigger)}</td>
-            <td style="max-width:320px"><div style="display:flex;flex-wrap:wrap;gap:3px">${pills || `<span style="color:var(--text-muted)">${esc(ut.reply_preview || '直接回复')}</span>`}</div></td>
-            <td style="font-family:var(--mono);font-weight:700">${fmtNum(ut.context_tokens)}</td>
-            <td style="font-family:var(--mono)">${fmtNum(ut.output_tokens)}</td>
-            <td style="font-family:var(--mono);color:var(--green)">${fmtPct(ut.cache_hit_rate)}</td>
-            <td style="font-family:var(--mono)">${fmtPreciseDur(ut.ttft_s)}</td>
-            <td style="font-family:var(--mono)">${fmtPreciseDur(ut.model_s)}</td>
-            <td style="font-family:var(--mono)">${ut.tps ? ut.tps + ' tok/s' : '—'}</td>
-            <td style="font-family:var(--mono)">${ut.tool_s ? fmtPreciseDur(ut.tool_s) : '—'}</td>
-            <td><div style="display:flex;align-items:center;gap:6px">${drawSegBar(ut.wait_s, ut.gen_s, ut.tool_s, ut.retry_s)}<strong style="font-family:var(--mono);min-width:48px;text-align:right">${fmtPreciseDur(ut.total_s)}</strong></div></td>
-          </tr>${subRows}`;
-      }).join('');
+      }
+      const prevAnchorEl = effAnchor ? findByData(prevListPane, effAnchor.attr, effAnchor.val) : null;
+      const listSnap = capturePaneScroll(prevListPane, prevAnchorEl);
 
+      elTurnsBody.classList.add('has-split');
       elTurnsBody.innerHTML = `
-        <div class="turns-narrow-wrap">${narrowCardsHtml}</div>
-        <div class="turns-wide-wrap">
-          <div class="wturn-wrap">
-            <table class="wturn-tbl">
-              <thead>
-                <tr>
-                  <th>轮次 / 步骤</th><th>触发</th><th>执行内容</th><th>上下文</th><th>输出</th>
-                  <th>缓存命中</th><th>首 token</th><th>模型用时</th><th>输出速度</th><th>工具用时</th><th>总用时</th>
-                </tr>
-              </thead>
-              <tbody>${wideRowsHtml}</tbody>
-            </table>
+        <div class="turns-split">
+          <div class="turns-list-pane">
+            <div class="turns-summary">
+              <div class="stat-box"><span class="k">总轮次</span><span class="v">${uts.length}</span></div>
+              <div class="stat-box"><span class="k">平均轮耗时</span><span class="v">${fmtPreciseDur(avgDur)}</span></div>
+              <div class="stat-box"><span class="k">平均缓存命中</span><span class="v" style="color:var(--green)">${fmtPct(avgCache)}</span></div>
+              <div class="stat-box"><span class="k">均速 / 重试</span><span class="v">${avgTps ? avgTps + ' t/s' : '—'}</span><span class="sub" style="${totalRetries > 0 ? 'color:var(--red)' : ''}">重试 ${totalRetries} 次</span></div>
+            </div>
+            ${cardsHtml || `<div class="empty-state"><div class="empty-title">暂无匹配的轮次记录</div></div>`}
           </div>
+          <aside class="turns-detail-pane" id="turnsInspector" aria-label="轮次详情检查器"></aside>
         </div>`;
+
+      renderTurnsInspector(list);
+
+      const nextListPane = elTurnsBody.querySelector('.turns-list-pane');
+      const nextAnchorEl = effAnchor ? findByData(nextListPane, effAnchor.attr, effAnchor.val) : null;
+      restorePaneScroll(nextListPane, listSnap, nextAnchorEl);
+      const nextInspPane = $('turnsInspector');
+      if (nextInspPane && prevInspScrollTop > 0 && !anchorSpec) nextInspPane.scrollTop = prevInspScrollTop;
 
       elTurnsBody.querySelectorAll('[data-turn-num]').forEach((el) => {
         el.addEventListener('click', () => {
           const n = Number(el.dataset.turnNum);
+          state.selectedTurnNum = n;
+          state.selectedSubKey = null;
           if (state.openTurns.has(n)) state.openTurns.delete(n); else state.openTurns.add(n);
-          renderTurns(state.lastData, true);
+          renderTurns(state.lastData, true, { attr: 'data-turn-card', val: n });
         });
       });
       elTurnsBody.querySelectorAll('[data-subkey]').forEach((el) => {
-        el.addEventListener('click', () => {
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
           const k = el.dataset.subkey;
+          const parentTurn = Number(el.dataset.turnParent);
+          if (Number.isFinite(parentTurn)) state.selectedTurnNum = parentTurn;
+          state.selectedSubKey = k;
+          if (document.documentElement.classList.contains('layout-wide')) {
+            renderTurnsInspector(list);
+            return;
+          }
           if (state.openSubsteps.has(k)) state.openSubsteps.delete(k); else state.openSubsteps.add(k);
-          renderTurns(state.lastData, true);
+          renderTurns(state.lastData, true, { attr: 'data-subkey', val: k });
         });
       });
     }
 
-    function renderContext(data, force = false) {
+    function renderContext(data, force = false, anchorSpec = null) {
       const ctx = data?.context;
       const turns = ctx?.turns || [];
       const activeTurnIdx = (state.pinnedTurnIdx !== null && state.pinnedTurnIdx < turns.length)
@@ -1620,6 +2307,7 @@
       if (!force && ctxSig === state.lastCtxSig) return;
       state.lastCtxSig = ctxSig;
       if (!data?.active || !ctx) {
+        elCtxBody.classList.remove('has-cockpit');
         elCtxBody.innerHTML = `<div class="empty-state"><div class="empty-icon">◔</div><div class="empty-title">暂无统计与上下文数据</div></div>`;
         return;
       }
@@ -1650,7 +2338,7 @@
       const fTotals = data.files?.totals || {};
       const skillsLoaded = ctx.skills_loaded || [];
       const skillsHtml = skillsLoaded.length
-        ? `<div class="card">
+        ? `<div class="card" style="order:7">
             <div class="card-hdr"><span class="card-title">技能加载 (SKILL.md)</span><span class="card-sub">${skillsLoaded.length} 个技能</span></div>
             <div style="display:flex;flex-wrap:wrap;gap:5px">${skillsLoaded.map(([sk, cnt]) => `<span class="badge" style="color:var(--purple);background:var(--purple-bg)">${esc(sk)} ×${cnt}</span>`).join('')}</div>
           </div>`
@@ -1680,7 +2368,7 @@
 
       const compEvents = ctx.compaction_events || [];
       const compHtml = compEvents.length
-        ? `<div class="card">
+        ? `<div class="card" style="order:8">
             <div class="card-hdr"><span class="card-title">上下文压缩事件</span><span class="card-sub">${compEvents.length} 次</span></div>
             <div class="row-list">${compEvents.slice(-5).reverse().map((c) => `
               <div class="list-item">
@@ -1802,146 +2490,163 @@
           <div class="cb-acc ${isFocused ? 'focused' : ''}" style="border-left-color:${b.color}">
             <div class="cb-acc-hdr" data-cb-key="${esc(b.key)}">
               <span>${open ? '▾' : '▸'}</span>
-              <span style="display:inline-flex;align-items:center;gap:5px">
+              <span class="cb-acc-left">
                 <span class="dot" style="background:${b.color}"></span>
-                <span>${esc(b.label)}</span>
+                <span class="cb-acc-name" title="${esc(b.label)}">${esc(b.label)}</span>
                 <span class="badge-meta">${b.count} 项</span>
-                ${dTok !== 0 ? `<span style="color:${dTok > 0 ? 'var(--green)' : 'var(--cyan)'};font-family:var(--mono);font-size:9.5px">${dTok > 0 ? '+' : ''}${fmtNum(dTok)}</span>` : ''}
+                ${dTok !== 0 ? `<span style="color:${dTok > 0 ? 'var(--green)' : 'var(--cyan)'};font-family:var(--mono);font-size:9.5px;flex:0 0 auto">${dTok > 0 ? '+' : ''}${fmtNum(dTok)}</span>` : ''}
               </span>
-              <span class="mono" style="margin-left:auto;font-family:var(--mono)">${state.browserMode === 'delta' && catTok > 0 ? '+' : '≈'}${fmtNum(catTok)} <span style="color:var(--text-dim)">${catPct}%</span></span>
+              <span class="cb-acc-val">${state.browserMode === 'delta' && catTok > 0 ? '+' : '≈'}${fmtNum(catTok)} <span style="color:var(--text-dim)">${catPct}%</span></span>
             </div>
             ${bodyHtml}
           </div>`;
       }).join('');
 
+      const isWideNow = document.documentElement.classList.contains('layout-wide');
+      const ctxBrowserCardsHtml = `
+        ${cbHtml ? `
+        <div class="card" id="ctxBrowserCard">
+          <div class="tl-toolbar">
+            <div style="display:flex;align-items:center;gap:6px">
+              <span class="card-title">上下文浏览器</span>
+              <span class="badge-meta">${state.pinnedTurnIdx !== null && activeTurn ? `第 ${activeTurn.turn_num || activeTurnIdx + 1} 轮 · #${activeTurn.step_index}` : '当前 · 下一次请求'}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+              <span class="card-sub" style="font-family:var(--mono)">估算 ≈${fmtNum(estTotal)} / 实际 ${fmtNum(activeTurn?.total || ctx.active_context_tokens)}</span>
+              <div class="tl-seg">
+                <button class="${state.browserCompare === 'step' ? 'active' : ''}" data-cb-cmp="step">比前步</button>
+                <button class="${state.browserCompare === 'turn' ? 'active' : ''}" data-cb-cmp="turn">比前轮</button>
+              </div>
+              <div class="tl-seg">
+                <button class="${state.browserMode === 'full' ? 'active' : ''}" data-cb-mode="full">全量</button>
+                <button class="${state.browserMode === 'delta' ? 'active' : ''}" data-cb-mode="delta">增量</button>
+              </div>
+            </div>
+          </div>
+          <div class="cb-prop-bar">${propBarHtml}</div>
+          <div class="row-list">${cbHtml}</div>
+        </div>` : ''}
+
+        <div class="card" id="ctxHeavyCard">
+          <div class="card-hdr"><span class="card-title">最占上下文步骤 (Top 8)</span><span class="card-sub">按估算 Token</span></div>
+          <div class="row-list">${heavyHtml}</div>
+        </div>
+      `;
+
+      const prevCtxLeft = elCtxBody.querySelector('.ctx-col-left');
+      const prevCtxRight = elCtxBody.querySelector('.ctx-col-right');
+      const prevAccBody = elCtxBody.querySelector('.cb-acc-body');
+      const prevCtxAnchor = anchorSpec
+        ? (anchorSpec.id ? $(anchorSpec.id) : findByData(elCtxBody, anchorSpec.attr, anchorSpec.val))
+        : null;
+      const ctxLeftSnap = capturePaneScroll(prevCtxLeft, prevCtxAnchor);
+      const ctxRightSnap = capturePaneScroll(prevCtxRight, prevCtxAnchor);
+      const ctxAccSnap = capturePaneScroll(prevAccBody, prevCtxAnchor);
+
+      elCtxBody.classList.add('has-cockpit');
       elCtxBody.innerHTML = `
-        <div class="wide-row-2">
-          <div class="card">
-            <div class="card-hdr">
-              <span class="card-title">Token & 耗时双环总览</span>
-              <span class="card-sub">速度 ${ctx.avg_tps || 0} tok/s</span>
-            </div>
-            <div class="grid-2">
-              <div class="donut-row">
-                ${tokDonut}
-                <div style="display:flex;flex-direction:column;gap:3px;font-size:10.5px;font-family:var(--mono)">
-                  <span style="color:var(--green)">缓存 ${fmtPct(ctx.avg_cache_hit_rate)}</span>
-                  <span>输出 ${fmtNum(ctx.total_output_tokens)}</span>
-                  <span style="color:var(--text-muted)">${fmtCost(ctx.estimated_cost_usd)}</span>
+        <div class="ctx-cockpit">
+          <div class="ctx-col-left">
+            <div class="card">
+              <div class="card-hdr">
+                <span class="card-title">Token & 耗时双环总览</span>
+                <span class="card-sub">速度 ${ctx.avg_tps || 0} tok/s</span>
+              </div>
+              <div class="donut-grid">
+                <div class="donut-row">
+                  ${tokDonut}
+                  <div style="display:flex;flex-direction:column;gap:3px;font-size:10.5px;font-family:var(--mono)">
+                    <span style="color:var(--green)">缓存 ${fmtPct(ctx.avg_cache_hit_rate)}</span>
+                    <span>输出 ${fmtNum(ctx.total_output_tokens)}</span>
+                    <span style="color:var(--text-muted)">${fmtCost(ctx.estimated_cost_usd)}</span>
+                  </div>
+                </div>
+                <div class="donut-row">
+                  ${timeDonut}
+                  <div style="display:flex;flex-direction:column;gap:2px;font-size:10px;font-family:var(--mono)">
+                    <span style="color:#60a5fa">等待 ${fmtDuration(tsum.wait_s)}</span>
+                    <span style="color:#c084fc">生成 ${fmtDuration(tsum.gen_s)}</span>
+                    <span style="color:#4ade80">工具 ${fmtDuration(tsum.tool_s)}</span>
+                    <span style="color:#f87171">重试 ${fmtDuration(tsum.retry_s)}</span>
+                  </div>
                 </div>
               </div>
-              <div class="donut-row">
-                ${timeDonut}
-                <div style="display:flex;flex-direction:column;gap:2px;font-size:10px;font-family:var(--mono)">
-                  <span style="color:#60a5fa">等待 ${fmtDuration(tsum.wait_s)}</span>
-                  <span style="color:#c084fc">生成 ${fmtDuration(tsum.gen_s)}</span>
-                  <span style="color:#4ade80">工具 ${fmtDuration(tsum.tool_s)}</span>
-                  <span style="color:#f87171">重试 ${fmtDuration(tsum.retry_s)}</span>
-                </div>
-              </div>
+              ${execStripHtml ? `<div class="exec-strip">${execStripHtml}</div>` : ''}
             </div>
-            ${execStripHtml ? `<div class="exec-strip">${execStripHtml}</div>` : ''}
-          </div>
 
-          <div class="card">
-            <div class="card-hdr">
-              <span class="card-title">当前上下文与缓存</span>
-              <span class="card-sub">${esc(ctx.model || '未识别模型')}</span>
+            <div class="card">
+              <div class="card-hdr">
+                <span class="card-title">当前上下文与缓存</span>
+                <span class="card-sub">${esc(ctx.model || '未识别模型')}</span>
+              </div>
+              <div class="ctx-kpi-2">
+                <div class="stat-box">
+                  <span class="k">上下文窗口 (${fmtNum(ctx.target_limit)})</span>
+                  <span class="v" style="color:${pctColor}">${pct}% <span style="font-size:11px;font-weight:500">(${fmtNum(ctx.active_context_tokens)})</span></span>
+                  <span class="sub">${esc(remTxt)} · 均值 +${fmtNum(ctx.avg_delta_per_turn)}/轮</span>
+                </div>
+                <div class="stat-box">
+                  <span class="k">缓存命中率 (最新 / 平均)</span>
+                  <span class="v" style="color:var(--green)">${fmtPct(ctx.latest_cache_hit_rate)} <span style="font-size:11px;color:var(--text-muted)">/ ${fmtPct(ctx.avg_cache_hit_rate)}</span></span>
+                  <span class="sub">缓存跌落 ${ctx.cache_drop_count} 次 · 压缩 ${ctx.compaction_count} 次</span>
+                </div>
+              </div>
+              <div class="grid-3">
+                <div class="stat-box">
+                  <span class="k">累计 Token</span>
+                  <span class="v">${fmtNum(ctx.cumulative_tokens)}</span>
+                  <span class="sub">输出 ${fmtNum(ctx.total_output_tokens)}</span>
+                </div>
+                <div class="stat-box">
+                  <span class="k">吐字速度 TPS</span>
+                  <span class="v">${ctx.avg_tps || 0}</span>
+                  <span class="sub">峰值 ${ctx.peak_tps || 0} t/s</span>
+                </div>
+                <div class="stat-box">
+                  <span class="k">估算费用 (参考)</span>
+                  <span class="v">${fmtCost(ctx.estimated_cost_usd)}</span>
+                  <span class="sub">按模型分阶梯估算</span>
+                </div>
+              </div>
+              <div>
+                <div class="stack-bar">${segs}</div>
+                <div class="legend" style="margin-top:6px">${legends}</div>
+              </div>
             </div>
-            <div class="grid-2">
-              <div class="stat-box">
-                <span class="k">上下文窗口 (${fmtNum(ctx.target_limit)})</span>
-                <span class="v" style="color:${pctColor}">${pct}% <span style="font-size:11px;font-weight:500">(${fmtNum(ctx.active_context_tokens)})</span></span>
-                <span class="sub">${esc(remTxt)} · 均值 +${fmtNum(ctx.avg_delta_per_turn)}/轮</span>
-              </div>
-              <div class="stat-box">
-                <span class="k">缓存命中率 (最新 / 平均)</span>
-                <span class="v" style="color:var(--green)">${fmtPct(ctx.latest_cache_hit_rate)} <span style="font-size:11px;color:var(--text-muted)">/ ${fmtPct(ctx.avg_cache_hit_rate)}</span></span>
-                <span class="sub">缓存跌落 ${ctx.cache_drop_count} 次 · 压缩 ${ctx.compaction_count} 次</span>
-              </div>
-            </div>
-            <div class="grid-3">
-              <div class="stat-box">
-                <span class="k">累计 Token</span>
-                <span class="v">${fmtNum(ctx.cumulative_tokens)}</span>
-                <span class="sub">输出 ${fmtNum(ctx.total_output_tokens)}</span>
-              </div>
-              <div class="stat-box">
-                <span class="k">吐字速度 TPS</span>
-                <span class="v">${ctx.avg_tps || 0}</span>
-                <span class="sub">峰值 ${ctx.peak_tps || 0} t/s</span>
-              </div>
-              <div class="stat-box">
-                <span class="k">估算费用 (参考)</span>
-                <span class="v">${fmtCost(ctx.estimated_cost_usd)}</span>
-                <span class="sub">按模型分阶梯估算</span>
-              </div>
-            </div>
-            <div>
-              <div class="stack-bar">${segs}</div>
-              <div class="legend" style="margin-top:6px">${legends}</div>
-            </div>
-          </div>
-        </div>
 
-        <div class="wide-row-2">
-          <div class="card">
-            <div class="tl-toolbar">
-              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
-                <span class="card-title">上下文时间线</span>
-                <button class="chip ${!state.focusedCat ? 'active' : ''}" id="btnTlOverview">总览</button>
-                ${focusedCatObj ? `<span class="tl-focus-pill" id="btnClrFocus" style="border-color:${focusedCatObj.color};color:${focusedCatObj.color}" title="点击返回总览">● ${esc(focusedCatObj.label)} · ${focusedCatObj.pct}% ×</span>` : ''}
+            <div class="card">
+              <div class="tl-toolbar">
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+                  <span class="card-title">上下文时间线</span>
+                  <button class="chip ${!state.focusedCat ? 'active' : ''}" id="btnTlOverview">总览</button>
+                  ${focusedCatObj ? `<span class="tl-focus-pill" id="btnClrFocus" style="border-color:${focusedCatObj.color};color:${focusedCatObj.color}" title="点击返回总览">● ${esc(focusedCatObj.label)} · ${focusedCatObj.pct}% ×</span>` : ''}
+                </div>
+                <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
+                  <div class="tl-seg">
+                    <button class="${state.timelineOverlay === 'dur' ? 'active' : ''}" data-tl-ov="dur">耗时</button>
+                    <button class="${state.timelineOverlay === 'tps' ? 'active' : ''}" data-tl-ov="tps">吞吐率</button>
+                    <button class="${state.timelineOverlay === 'cache' ? 'active' : ''}" data-tl-ov="cache">缓存</button>
+                  </div>
+                  <div class="tl-seg">
+                    <button class="${state.timelineGran === 'step' ? 'active' : ''}" data-tl-gran="step">步骤</button>
+                    <button class="${state.timelineGran === 'turn' ? 'active' : ''}" data-tl-gran="turn">轮次</button>
+                  </div>
+                  <div class="tl-seg">
+                    <button class="${state.timelineMode === 'total' ? 'active' : ''}" data-tl-mode="total">全量</button>
+                    <button class="${state.timelineMode === 'delta' ? 'active' : ''}" data-tl-mode="delta">增量</button>
+                  </div>
+                </div>
               </div>
-              <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
-                <div class="tl-seg">
-                  <button class="${state.timelineOverlay === 'dur' ? 'active' : ''}" data-tl-ov="dur">耗时</button>
-                  <button class="${state.timelineOverlay === 'tps' ? 'active' : ''}" data-tl-ov="tps">吞吐率</button>
-                  <button class="${state.timelineOverlay === 'cache' ? 'active' : ''}" data-tl-ov="cache">缓存</button>
-                </div>
-                <div class="tl-seg">
-                  <button class="${state.timelineGran === 'step' ? 'active' : ''}" data-tl-gran="step">步骤</button>
-                  <button class="${state.timelineGran === 'turn' ? 'active' : ''}" data-tl-gran="turn">轮次</button>
-                </div>
-                <div class="tl-seg">
-                  <button class="${state.timelineMode === 'total' ? 'active' : ''}" data-tl-mode="total">全量</button>
-                  <button class="${state.timelineMode === 'delta' ? 'active' : ''}" data-tl-mode="delta">增量</button>
-                </div>
+              <div class="chart-wrap" id="tlWrap" style="overflow:hidden">${renderTimelineSvg(turns, state.timelineMode, activeTurnIdx, state.focusedCat, state.timelineGran, state.timelineOverlay)}</div>
+              <div class="chart-tooltip" id="tlTip">
+                <span>${esc(defaultTip)}</span>
+                <span class="tl-tip-hint" style="color:var(--text-dim)">点击右侧/下方分类可联动聚焦曲线</span>
               </div>
+              <div id="tlBrief">${renderTurnBriefHtml(activeTurn, activeTurnIdx ?? 0, turns.length)}</div>
             </div>
-            <div class="chart-wrap" id="tlWrap" style="overflow:hidden">${renderTimelineSvg(turns, state.timelineMode, activeTurnIdx, state.focusedCat, state.timelineGran, state.timelineOverlay)}</div>
-            <div class="chart-tooltip" id="tlTip">
-              <span>${esc(defaultTip)}</span>
-              <span style="color:var(--text-dim)">点击右侧/下方分类可联动聚焦曲线</span>
-            </div>
-            <div id="tlBrief">${renderTurnBriefHtml(activeTurn, activeTurnIdx ?? 0, turns.length)}</div>
-          </div>
 
-          ${cbHtml ? `
-          <div class="card">
-            <div class="tl-toolbar">
-              <div style="display:flex;align-items:center;gap:6px">
-                <span class="card-title">上下文浏览器</span>
-                <span class="badge-meta">${state.pinnedTurnIdx !== null && activeTurn ? `第 ${activeTurn.turn_num || activeTurnIdx + 1} 轮 · #${activeTurn.step_index}` : '当前 · 下一次请求'}</span>
-              </div>
-              <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
-                <span class="card-sub" style="font-family:var(--mono)">估算 ≈${fmtNum(estTotal)} / 实际 ${fmtNum(activeTurn?.total || ctx.active_context_tokens)}</span>
-                <div class="tl-seg">
-                  <button class="${state.browserCompare === 'step' ? 'active' : ''}" data-cb-cmp="step">比前步</button>
-                  <button class="${state.browserCompare === 'turn' ? 'active' : ''}" data-cb-cmp="turn">比前轮</button>
-                </div>
-                <div class="tl-seg">
-                  <button class="${state.browserMode === 'full' ? 'active' : ''}" data-cb-mode="full">全量</button>
-                  <button class="${state.browserMode === 'delta' ? 'active' : ''}" data-cb-mode="delta">增量</button>
-                </div>
-              </div>
-            </div>
-            <div class="cb-prop-bar">${propBarHtml}</div>
-            <div class="row-list">${cbHtml}</div>
-          </div>` : ''}
-        </div>
+            <div class="ctx-narrow-slot" id="ctxNarrowSlot">${isWideNow ? '' : ctxBrowserCardsHtml}</div>
 
-        <div class="wide-row-2">
-          <div class="wide-col">
             <div class="card">
               <div class="card-hdr">
                 <span class="card-title">会话统计总览</span>
@@ -1972,18 +2677,15 @@
             </div>
             ${skillsHtml}
             ${compHtml}
-          </div>
-
-          <div class="wide-col">
-            <div class="card">
-              <div class="card-hdr"><span class="card-title">最占上下文步骤 (Top 8)</span><span class="card-sub">按估算 Token</span></div>
-              <div class="row-list">${heavyHtml}</div>
-            </div>
 
             <div class="card">
               <div class="card-hdr"><span class="card-title">模型分布</span><span class="card-sub">按轮次</span></div>
               <div class="row-list">${modelsHtml}</div>
             </div>
+          </div>
+
+          <div class="ctx-col-right">
+            <div class="ctx-right-inner" id="ctxRightInner">${isWideNow ? ctxBrowserCardsHtml : ''}</div>
           </div>
         </div>
       `;
@@ -1994,46 +2696,56 @@
         tlWrap.scrollLeft = tlWrap.scrollWidth;
       }
 
+      const nextCtxLeft = elCtxBody.querySelector('.ctx-col-left');
+      const nextCtxRight = elCtxBody.querySelector('.ctx-col-right');
+      const nextAccBody = elCtxBody.querySelector('.cb-acc-body');
+      const nextCtxAnchor = anchorSpec
+        ? (anchorSpec.id ? $(anchorSpec.id) : findByData(elCtxBody, anchorSpec.attr, anchorSpec.val))
+        : null;
+      restorePaneScroll(nextCtxLeft, ctxLeftSnap, nextCtxAnchor);
+      restorePaneScroll(nextCtxRight, ctxRightSnap, nextCtxAnchor);
+      restorePaneScroll(nextAccBody, ctxAccSnap, nextCtxAnchor);
+
       elCtxBody.querySelectorAll('[data-tl-mode]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.timelineMode = btn.dataset.tlMode;
-          renderContext(state.lastData, true);
+          renderContext(state.lastData, true, { id: 'tlWrap' });
         });
       });
       elCtxBody.querySelectorAll('[data-tl-gran]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.timelineGran = btn.dataset.tlGran;
-          renderContext(state.lastData, true);
+          renderContext(state.lastData, true, { id: 'tlWrap' });
         });
       });
       elCtxBody.querySelectorAll('[data-tl-ov]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.timelineOverlay = state.timelineOverlay === btn.dataset.tlOv ? 'none' : btn.dataset.tlOv;
-          renderContext(state.lastData, true);
+          renderContext(state.lastData, true, { id: 'tlWrap' });
         });
       });
       const btnOverview = $('btnTlOverview');
-      if (btnOverview) btnOverview.addEventListener('click', () => { state.focusedCat = null; renderContext(state.lastData, true); });
+      if (btnOverview) btnOverview.addEventListener('click', () => { state.focusedCat = null; renderContext(state.lastData, true, { id: 'tlWrap' }); });
       const btnClrFocus = $('btnClrFocus');
-      if (btnClrFocus) btnClrFocus.addEventListener('click', () => { state.focusedCat = null; renderContext(state.lastData, true); });
+      if (btnClrFocus) btnClrFocus.addEventListener('click', () => { state.focusedCat = null; renderContext(state.lastData, true, { id: 'tlWrap' }); });
       elCtxBody.querySelectorAll('[data-focus-cat]').forEach((seg) => {
         seg.addEventListener('click', () => {
           const k = seg.dataset.focusCat;
           if (state.focusedCat === k) { state.focusedCat = null; }
           else { state.focusedCat = k; state.openBrowserKeys.clear(); state.openBrowserKeys.add(k); }
-          renderContext(state.lastData, true);
+          renderContext(state.lastData, true, { id: 'ctxBrowserCard' });
         });
       });
       elCtxBody.querySelectorAll('[data-cb-mode]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.browserMode = btn.dataset.cbMode;
-          renderContext(state.lastData, true);
+          renderContext(state.lastData, true, { id: 'ctxBrowserCard' });
         });
       });
       elCtxBody.querySelectorAll('[data-cb-cmp]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.browserCompare = btn.dataset.cbCmp;
-          renderContext(state.lastData, true);
+          renderContext(state.lastData, true, { id: 'ctxBrowserCard' });
         });
       });
 
@@ -2053,7 +2765,7 @@
         });
         bar.addEventListener('click', () => {
           state.pinnedTurnIdx = state.pinnedTurnIdx === ti ? null : ti;
-          renderContext(state.lastData, true);
+          renderContext(state.lastData, true, { id: 'tlWrap' });
         });
       });
       elCtxBody.querySelectorAll('[data-cb-key]').forEach((h) => {
@@ -2070,28 +2782,28 @@
             state.browserQuery = '';
           }
           state.lastCtxSig = '';
-          renderContext(state.lastData, true);
+          renderContext(state.lastData, true, { attr: 'data-cb-key', val: k });
         });
       });
       elCtxBody.querySelectorAll('[data-cb-item]').forEach((row) => {
         row.addEventListener('click', () => {
           const iid = row.dataset.cbItem;
           state.openBrowserItemId = state.openBrowserItemId === iid ? null : iid;
-          renderContext(state.lastData, true);
+          renderContext(state.lastData, true, { attr: 'data-cb-item', val: iid });
         });
       });
       elCtxBody.querySelectorAll('[data-cb-rmode]').forEach((btn) => {
         btn.addEventListener('click', (ev) => {
           ev.stopPropagation();
           state.browserRenderMode = btn.dataset.cbRmode;
-          renderContext(state.lastData, true);
+          renderContext(state.lastData, true, { id: 'ctxBrowserCard' });
         });
       });
       elCtxBody.querySelectorAll('[data-cb-sort]').forEach((btn) => {
         btn.addEventListener('click', (ev) => {
           ev.stopPropagation();
           state.browserSort = btn.dataset.cbSort;
-          renderContext(state.lastData, true);
+          renderContext(state.lastData, true, { id: 'ctxBrowserCard' });
         });
       });
       elCtxBody.querySelectorAll('[data-cb-copy]').forEach((btn) => {
@@ -2113,7 +2825,7 @@
         cbSearch.addEventListener('input', () => {
           state.browserQuery = cbSearch.value;
           const pos = cbSearch.selectionStart;
-          renderContext(state.lastData, true);
+          renderContext(state.lastData, true, { id: 'cbSearchInput' });
           const nextIn = $('cbSearchInput');
           if (nextIn) { nextIn.focus(); nextIn.setSelectionRange(pos, pos); }
         });
@@ -2121,7 +2833,7 @@
     }
 
     // ---------- TAB 4: FLEET (dsh-context Multi-Agent Fleet Style) ----------
-    function renderFleet(data, force = false) {
+    function renderFleet(data, force = false, anchorSpec = null) {
       const fleet = data?.fleet || { parent: null, children: [], events: [], tasks: [] };
       const events = fleet.events || [];
       const tasks = fleet.tasks || [];
@@ -2130,6 +2842,7 @@
       state.lastFleetSig = fSig;
 
       if (!data?.active || !data.session) {
+        elFleetBody.classList.remove('has-cockpit');
         elFleetBody.innerHTML = `<div class="empty-state"><div class="empty-icon">◈</div><div class="empty-title">暂无编队数据</div></div>`;
         return;
       }
@@ -2197,6 +2910,42 @@
         return `<span class="badge badge-tool">后台任务</span>`;
       };
 
+      const fleetWideNow = document.documentElement.classList.contains('layout-wide');
+      const fleetInspectorCardHtml = `
+        <div class="card" id="fleetInspectorCard">
+          <div class="card-hdr">
+            <span class="card-title">事件检查</span>
+            <span class="card-sub">显示 ${filteredEvents.length}/${events.length}</span>
+          </div>
+          <div class="inspector-split">
+            <div class="row-list" style="max-height:240px;overflow-y:auto">
+              ${filteredEvents.length ? filteredEvents.map((e) => `
+                <div class="list-item clickable" data-fev="${e.idx}" style="${selEv && selEv.idx === e.idx ? 'border-color:var(--cyan);background:#0f182a' : ''}">
+                  <div class="list-top">
+                    <span class="step-idx">#${e.idx}</span>
+                    ${kindBadge(e.kind)}
+                    <span class="list-name" style="font-size:11px">${esc(e.actor)}</span>
+                    <span class="step-time">${fmtTime(e.created_ts)}</span>
+                  </div>
+                  <div class="step-summary" style="font-size:11px">${esc(e.summary)}</div>
+                </div>`).join('') : `<div style="font-size:11px;color:var(--text-dim);text-align:center;padding:16px">这个编队还没有跨 Agent 事件</div>`}
+            </div>
+            <div class="substep-pre" style="min-height:110px">
+              ${selEv ? `#${selEv.idx} [${selEv.tool}] ${selEv.actor} (${fmtTime(selEv.created_ts)})\n\n${selEv.summary}` : '选择时间线节点或事件，查看完整记录。'}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const prevFleetLeft = elFleetBody.querySelector('.fleet-col-left');
+      const prevFleetRight = elFleetBody.querySelector('.fleet-col-right');
+      const prevEvList = elFleetBody.querySelector('#fleetInspectorCard .row-list');
+      const prevFleetAnchor = anchorSpec ? findByData(elFleetBody, anchorSpec.attr, anchorSpec.val) : null;
+      const fleetLeftSnap = capturePaneScroll(prevFleetLeft, prevFleetAnchor);
+      const fleetRightSnap = capturePaneScroll(prevFleetRight, prevFleetAnchor);
+      const fleetEvSnap = capturePaneScroll(prevEvList, prevFleetAnchor);
+
+      elFleetBody.classList.add('has-cockpit');
       elFleetBody.innerHTML = `
         <div class="fleet-hero">
           <div class="fleet-hero-top">
@@ -2214,28 +2963,28 @@
           </div>
         </div>
 
-        <div class="wide-row-fleet">
-          <div class="card">
-            <div class="card-hdr">
-              <span class="card-title">Agent 网络</span>
-              <span class="card-sub">${membersCount} 个 Agent · 上下文 ${fmtNum(curCtx.active_context_tokens || 0)}</span>
+        <div class="fleet-split">
+          <div class="fleet-col-left">
+            <div class="card">
+              <div class="card-hdr">
+                <span class="card-title">Agent 网络</span>
+                <span class="card-sub">${membersCount} 个 Agent · 上下文 ${fmtNum(curCtx.active_context_tokens || 0)}</span>
+              </div>
+              <div class="legend" style="font-size:10px">
+                <span class="legend-item"><span class="dot" style="background:#38bdf8"></span>工具</span>
+                <span class="legend-item"><span class="dot" style="background:#4ade80"></span>回复</span>
+                <span class="legend-item"><span class="dot" style="background:#a78bfa"></span>思考</span>
+                <span class="legend-item"><span class="dot" style="background:#facc15"></span>用户</span>
+                <span class="legend-item"><span class="dot" style="background:#f97316"></span>系统</span>
+              </div>
+              <div class="agent-net-canvas">
+                ${fleet.parent ? renderNodeCard(fleet.parent, false, '父') : ''}
+                ${renderNodeCard(selfNode, true, '主')}
+                ${children.map((ch, idx) => renderNodeCard(ch, false, `子${idx + 1}`)).join('')}
+                ${!fleet.parent && !children.length ? `<div style="font-size:11px;color:var(--text-dim);text-align:center">还没有子 Agent — 当 Agent 通过 subagent 工具委派任务时，协作网络会在这里展开</div>` : ''}
+              </div>
             </div>
-            <div class="legend" style="font-size:10px">
-              <span class="legend-item"><span class="dot" style="background:#38bdf8"></span>工具</span>
-              <span class="legend-item"><span class="dot" style="background:#4ade80"></span>回复</span>
-              <span class="legend-item"><span class="dot" style="background:#a78bfa"></span>思考</span>
-              <span class="legend-item"><span class="dot" style="background:#facc15"></span>用户</span>
-              <span class="legend-item"><span class="dot" style="background:#f97316"></span>系统</span>
-            </div>
-            <div class="agent-net-canvas">
-              ${fleet.parent ? renderNodeCard(fleet.parent, false, '父') : ''}
-              ${renderNodeCard(selfNode, true, '主')}
-              ${children.map((ch, idx) => renderNodeCard(ch, false, `子${idx + 1}`)).join('')}
-              ${!fleet.parent && !children.length ? `<div style="font-size:11px;color:var(--text-dim);text-align:center">还没有子 Agent — 当 Agent 通过 subagent 工具委派任务时，协作网络会在这里展开</div>` : ''}
-            </div>
-          </div>
 
-          <div class="wide-col">
             <div class="card">
               <div class="card-hdr">
                 <span class="card-title">跨 Agent 协作</span>
@@ -2278,33 +3027,23 @@
                 }).join('') : `<div style="font-size:11px;color:var(--text-dim);text-align:center;padding:10px">暂无工作项 — 团队任务与步骤清单会在这里出现</div>`}
               </div>
             </div>
-          </div>
-        </div>
 
-        <div class="card">
-          <div class="card-hdr">
-            <span class="card-title">事件检查</span>
-            <span class="card-sub">显示 ${filteredEvents.length}/${events.length}</span>
+            <div class="fleet-narrow-slot" id="fleetNarrowSlot">${fleetWideNow ? '' : fleetInspectorCardHtml}</div>
           </div>
-          <div class="inspector-split">
-            <div class="row-list" style="max-height:220px;overflow-y:auto">
-              ${filteredEvents.length ? filteredEvents.map((e) => `
-                <div class="list-item clickable" data-fev="${e.idx}" style="${selEv && selEv.idx === e.idx ? 'border-color:var(--cyan);background:#0f182a' : ''}">
-                  <div class="list-top">
-                    <span class="step-idx">#${e.idx}</span>
-                    ${kindBadge(e.kind)}
-                    <span class="list-name" style="font-size:11px">${esc(e.actor)}</span>
-                    <span class="step-time">${fmtTime(e.created_ts)}</span>
-                  </div>
-                  <div class="step-summary" style="font-size:11px">${esc(e.summary)}</div>
-                </div>`).join('') : `<div style="font-size:11px;color:var(--text-dim);text-align:center;padding:16px">这个编队还没有跨 Agent 事件</div>`}
-            </div>
-            <div class="substep-pre" style="min-height:110px">
-              ${selEv ? `#${selEv.idx} [${selEv.tool}] ${selEv.actor} (${fmtTime(selEv.created_ts)})\n\n${selEv.summary}` : '选择时间线节点或事件，查看完整记录。'}
-            </div>
+
+          <div class="fleet-col-right">
+            <div class="fleet-right-inner" id="fleetRightInner">${fleetWideNow ? fleetInspectorCardHtml : ''}</div>
           </div>
         </div>
       `;
+
+      const nextFleetLeft = elFleetBody.querySelector('.fleet-col-left');
+      const nextFleetRight = elFleetBody.querySelector('.fleet-col-right');
+      const nextEvList = elFleetBody.querySelector('#fleetInspectorCard .row-list');
+      const nextFleetAnchor = anchorSpec ? findByData(elFleetBody, anchorSpec.attr, anchorSpec.val) : null;
+      restorePaneScroll(nextFleetLeft, fleetLeftSnap, nextFleetAnchor);
+      restorePaneScroll(nextFleetRight, fleetRightSnap, nextFleetAnchor);
+      restorePaneScroll(nextEvList, fleetEvSnap, nextFleetAnchor);
 
       elFleetBody.querySelectorAll('[data-fleet-cid]').forEach((el) => {
         el.addEventListener('click', () => openConversationInHost(el.dataset.fleetCid));
@@ -2312,13 +3051,13 @@
       elFleetBody.querySelectorAll('[data-ftask]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.fleetTaskFilter = btn.dataset.ftask;
-          renderFleet(state.lastData, true);
+          renderFleet(state.lastData, true, { attr: 'data-ftask', val: btn.dataset.ftask });
         });
       });
       elFleetBody.querySelectorAll('[data-fev]').forEach((el) => {
         el.addEventListener('click', () => {
           state.fleetSelectedEvIdx = Number(el.dataset.fev);
-          renderFleet(state.lastData, true);
+          renderFleet(state.lastData, true, { attr: 'data-fev', val: el.dataset.fev });
         });
       });
     }
@@ -2329,11 +3068,117 @@
     }
 
     // ---------- TAB 3: COMMANDS & FILES ----------
+    function renderCmdInspector(list) {
+      const pane = $('cmdInspector');
+      if (!pane) return;
+      const items = Array.isArray(list) ? list : [];
+      if (!items.length) {
+        pane.innerHTML = `
+          <div class="insp-inner">
+            <div class="empty-state">
+              <div class="empty-icon">⌘</div>
+              <div class="empty-title">命令检查器</div>
+              <div class="empty-desc">选择左侧任意命令查看完整脚本、退出状态与耗时。</div>
+            </div>
+          </div>`;
+        return;
+      }
+      let pos = items.findIndex((c) => c.idx === state.selectedCmdIdx);
+      if (pos < 0) pos = 0;
+      const c = items[pos];
+      state.selectedCmdIdx = c.idx;
+
+      elActBody.querySelectorAll('.cmd-card.selected').forEach((el) => el.classList.remove('selected'));
+      const activeCard = elActBody.querySelector(`.cmd-card[data-cmd-idx="${c.idx}"]`);
+      if (activeCard) activeCard.classList.add('selected');
+
+      const exitBadge = c.exit_code === null || c.exit_code === undefined
+        ? `<span class="badge-meta">运行中 / 未知</span>`
+        : (c.exit_code === 0 ? `<span class="badge badge-exit-ok">exit 0</span>` : `<span class="badge badge-exit-err">exit ${c.exit_code}</span>`);
+      const cmdLines = String(c.command || '').split(/\r?\n/).length;
+
+      pane.innerHTML = `
+        <div class="insp-inner">
+        <div class="insp-hdr">
+          <span class="step-idx" style="font-size:13px;color:var(--text)">#${c.idx}</span>
+          <span class="badge badge-tool">${esc(c.program)}</span>
+          ${exitBadge}
+          <span class="step-time" style="margin-left:0">${fmtTime(c.created_ts)}</span>
+          <div class="insp-nav">
+            <button class="icon-btn" id="cmdInspJump" title="在实时流中查看该步骤">定位步骤 ↗</button>
+            <button class="icon-btn" id="cmdInspPrev" ${pos <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↑ 上一条</button>
+            <button class="icon-btn" id="cmdInspNext" ${pos >= items.length - 1 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↓ 下一条</button>
+          </div>
+        </div>
+
+        <div class="insp-meta-grid">
+          <div class="insp-kv"><span class="k">主程序</span><span class="v">${esc(c.program)}</span></div>
+          <div class="insp-kv"><span class="k">执行耗时</span><span class="v">${c.duration_s ? fmtPreciseDur(c.duration_s) : '—'}</span></div>
+          <div class="insp-kv"><span class="k">退出码</span><span class="v" style="${c.exit_code && c.exit_code !== 0 ? 'color:var(--red)' : (c.exit_code === 0 ? 'color:var(--green)' : '')}">${c.exit_code ?? '—'}</span></div>
+          <div class="insp-kv"><span class="k">命令总行数</span><span class="v">${cmdLines} 行</span></div>
+        </div>
+
+        ${c.summary ? `
+        <div class="insp-section">
+          <div class="insp-sec-hdr"><span>执行意图 / 摘要</span></div>
+          <div class="step-summary" style="font-size:12.5px;user-select:text">${esc(c.summary)}</div>
+        </div>` : ''}
+
+        <div class="insp-section">
+          <div class="insp-sec-hdr">
+            <span>完整命令</span>
+            <button class="chip" id="cmdInspCopy">复制命令</button>
+          </div>
+          <div class="insp-code">$ ${esc(c.command)}</div>
+        </div>
+        </div>
+      `;
+
+      const btnJump = $('cmdInspJump');
+      if (btnJump) {
+        btnJump.addEventListener('click', () => {
+          state.selectedLiveIdx = c.idx;
+          state.filterCat = 'all';
+          document.querySelectorAll('#view-live .chip').forEach((ch) => ch.classList.toggle('active', ch.dataset.cat === 'all'));
+          switchTab('live');
+          const row = elFeed.querySelector(`.step[data-idx="${c.idx}"]`);
+          if (row) row.scrollIntoView({ block: 'center' });
+        });
+      }
+      const btnPrev = $('cmdInspPrev');
+      if (btnPrev && pos > 0) {
+        btnPrev.addEventListener('click', () => {
+          state.selectedCmdIdx = items[pos - 1].idx;
+          renderCmdInspector(items);
+          const row = elActBody.querySelector(`.cmd-card[data-cmd-idx="${state.selectedCmdIdx}"]`);
+          if (row) row.scrollIntoView({ block: 'nearest' });
+        });
+      }
+      const btnNext = $('cmdInspNext');
+      if (btnNext && pos < items.length - 1) {
+        btnNext.addEventListener('click', () => {
+          state.selectedCmdIdx = items[pos + 1].idx;
+          renderCmdInspector(items);
+          const row = elActBody.querySelector(`.cmd-card[data-cmd-idx="${state.selectedCmdIdx}"]`);
+          if (row) row.scrollIntoView({ block: 'nearest' });
+        });
+      }
+      const btnCopy = $('cmdInspCopy');
+      if (btnCopy) {
+        btnCopy.addEventListener('click', () => {
+          if (c.command && navigator.clipboard) {
+            navigator.clipboard.writeText(c.command).then(() => showToast('已复制命令')).catch(() => {});
+          }
+        });
+      }
+    }
+
     function renderActivity(data, force = false) {
       const actSig = makeActSig(data);
       if (!force && actSig === state.lastActSig) return;
       state.lastActSig = actSig;
       if (!data?.active) {
+        elActBody.classList.remove('has-split');
         elActBody.innerHTML = `<div class="empty-state"><div class="empty-icon">⌘</div><div class="empty-title">暂无活动记录</div></div>`;
         return;
       }
@@ -2356,45 +3201,66 @@
           return true;
         });
 
+        state.cmdListCache = list;
+        if (list.length && (state.selectedCmdIdx === null || !list.some((c) => c.idx === state.selectedCmdIdx))) {
+          state.selectedCmdIdx = list[0].idx;
+        }
         const cmdByIdx = new Map(list.map((c) => [c.idx, c]));
+        const prevActList = elActBody.querySelector('.act-list-pane');
+        const prevActListTop = prevActList ? prevActList.scrollTop : 0;
+        const prevCmdInsp = $('cmdInspector');
+        const prevCmdInspTop = prevCmdInsp ? prevCmdInsp.scrollTop : 0;
+        elActBody.classList.add('has-split');
 
         elActBody.innerHTML = `
-          <div class="card">
-            <div class="grid-3">
-              <div class="stat-box"><span class="k">命令总数</span><span class="v">${cmds.total}</span></div>
-              <div class="stat-box"><span class="k">成功 / 失败</span><span class="v"><span style="color:var(--green)">${cmds.succeeded}</span> / <span style="color:${cmds.failed > 0 ? 'var(--red)' : 'var(--text-muted)'}">${cmds.failed}</span></span></div>
-              <div class="stat-box"><span class="k">累计耗时</span><span class="v">${fmtDuration(cmds.total_duration_s)}</span></div>
+          <div class="act-split">
+            <div class="act-list-pane">
+              <div class="card">
+                <div class="grid-3">
+                  <div class="stat-box"><span class="k">命令总数</span><span class="v">${cmds.total}</span></div>
+                  <div class="stat-box"><span class="k">成功 / 失败</span><span class="v"><span style="color:var(--green)">${cmds.succeeded}</span> / <span style="color:${cmds.failed > 0 ? 'var(--red)' : 'var(--text-muted)'}">${cmds.failed}</span></span></div>
+                  <div class="stat-box"><span class="k">累计耗时</span><span class="v">${fmtDuration(cmds.total_duration_s)}</span></div>
+                </div>
+                ${progsHtml ? `<div style="display:flex;flex-wrap:wrap;gap:4px">${progsHtml}</div>` : ''}
+              </div>
+              <div class="act-grid">
+                ${list.length ? list.map((c) => {
+                  const isOpen = state.openCmdIdx.has(c.idx);
+                  const isSel = c.idx === state.selectedCmdIdx;
+                  const exitTag = c.exit_code === null || c.exit_code === undefined
+                    ? ''
+                    : (c.exit_code === 0 ? `<span class="badge badge-exit-ok">exit 0</span>` : `<span class="badge badge-exit-err">exit ${c.exit_code}</span>`);
+                  const firstLine = String(c.command || '').split(/\r?\n/).find((l) => l.trim()) || '';
+                  return `
+                    <div class="list-item clickable cmd-card${isOpen ? ' expanded' : ''}${isSel ? ' selected' : ''}" data-cmd-idx="${c.idx}">
+                      <div class="list-top">
+                        <span class="cmd-chevron">${isOpen ? '▾' : '▸'}</span>
+                        <span class="step-idx">#${c.idx}</span>
+                        <span class="badge badge-tool">${esc(c.program)}</span>
+                        ${exitTag}
+                        ${c.duration_s ? `<span class="badge-meta">${fmtDuration(c.duration_s)}</span>` : ''}
+                        <span class="step-time">${fmtTime(c.created_ts)}</span>
+                      </div>
+                      ${c.summary
+                        ? `<div class="cmd-summary">${esc(c.summary)}</div>`
+                        : (firstLine ? `<div class="cmd-preview">$ ${esc(firstLine)}</div>` : '')}
+                      <div class="cmd-code-wrap">
+                        <div class="step-cmd">$ ${esc(c.command)}</div>
+                        <button class="cmd-copy-btn" type="button" data-cmd-copy="${c.idx}">复制</button>
+                      </div>
+                    </div>`;
+                }).join('') : `<div class="empty-state"><div class="empty-title">暂无匹配的命令记录</div></div>`}
+              </div>
             </div>
-            ${progsHtml ? `<div style="display:flex;flex-wrap:wrap;gap:4px">${progsHtml}</div>` : ''}
-          </div>
-          <div class="act-grid">
-            ${list.length ? list.map((c) => {
-              const isOpen = state.openCmdIdx.has(c.idx);
-              const exitTag = c.exit_code === null || c.exit_code === undefined
-                ? ''
-                : (c.exit_code === 0 ? `<span class="badge badge-exit-ok">exit 0</span>` : `<span class="badge badge-exit-err">exit ${c.exit_code}</span>`);
-              const firstLine = String(c.command || '').split(/\r?\n/).find((l) => l.trim()) || '';
-              return `
-                <div class="list-item clickable cmd-card${isOpen ? ' expanded' : ''}" data-cmd-idx="${c.idx}">
-                  <div class="list-top">
-                    <span class="cmd-chevron">${isOpen ? '▾' : '▸'}</span>
-                    <span class="step-idx">#${c.idx}</span>
-                    <span class="badge badge-tool">${esc(c.program)}</span>
-                    ${exitTag}
-                    ${c.duration_s ? `<span class="badge-meta">${fmtDuration(c.duration_s)}</span>` : ''}
-                    <span class="step-time">${fmtTime(c.created_ts)}</span>
-                  </div>
-                  ${c.summary
-                    ? `<div class="cmd-summary">${esc(c.summary)}</div>`
-                    : (firstLine ? `<div class="cmd-preview">$ ${esc(firstLine)}</div>` : '')}
-                  <div class="cmd-code-wrap">
-                    <div class="step-cmd">$ ${esc(c.command)}</div>
-                    <button class="cmd-copy-btn" type="button" data-cmd-copy="${c.idx}">复制</button>
-                  </div>
-                </div>`;
-            }).join('') : `<div class="empty-state"><div class="empty-title">暂无匹配的命令记录</div></div>`}
+            <aside class="act-detail-pane" id="cmdInspector" aria-label="命令详情检查器"></aside>
           </div>
         `;
+
+        renderCmdInspector(list);
+        const nextActList = elActBody.querySelector('.act-list-pane');
+        if (nextActList && prevActListTop > 0) nextActList.scrollTop = prevActListTop;
+        const nextCmdInsp = $('cmdInspector');
+        if (nextCmdInsp && prevCmdInspTop > 0) nextCmdInsp.scrollTop = prevCmdInspTop;
 
         elActBody.querySelectorAll('[data-prog]').forEach((b) => {
           b.addEventListener('click', () => {
@@ -2406,6 +3272,11 @@
         elActBody.querySelectorAll('.cmd-card').forEach((card) => {
           card.addEventListener('click', () => {
             const idx = Number(card.dataset.cmdIdx);
+            state.selectedCmdIdx = idx;
+            if (document.documentElement.classList.contains('layout-wide')) {
+              renderCmdInspector(list);
+              return;
+            }
             const willOpen = !state.openCmdIdx.has(idx);
             if (willOpen) state.openCmdIdx.add(idx);
             else state.openCmdIdx.delete(idx);
@@ -2430,6 +3301,7 @@
           });
         });
       } else {
+        elActBody.classList.remove('has-split');
         const files = data.files || { totals: { read: 0, edit: 0, write: 0, search: 0, added_lines: 0, removed_lines: 0 }, unique_files: 0, items: [] };
         const t = files.totals || {};
         const opBtns = [
@@ -2446,6 +3318,13 @@
           return true;
         });
 
+        const fileBadges = (f) => [
+          f.edit ? `<span class="badge badge-user">改 ${f.edit}</span>` : '',
+          f.write ? `<span class="badge badge-model">写 ${f.write}</span>` : '',
+          f.read ? `<span class="badge badge-tool">读 ${f.read}</span>` : '',
+          f.search ? `<span class="badge badge-system">搜 ${f.search}</span>` : '',
+        ].filter(Boolean).join(' ');
+
         elActBody.innerHTML = `
           <div class="card">
             <div class="grid-3">
@@ -2455,19 +3334,38 @@
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:4px">${opBtns}</div>
           </div>
-          <div class="act-grid files-grid">
+          <div class="file-narrow-wrap">
             ${list.length ? list.map((f) => `
               <div class="list-item">
                 <div class="list-top">
                   <span class="list-name" title="${esc(f.path)}">${esc(f.basename)}</span>
-                  ${f.edit ? `<span class="badge badge-user">改 ${f.edit}</span>` : ''}
-                  ${f.write ? `<span class="badge badge-model">写 ${f.write}</span>` : ''}
-                  ${f.read ? `<span class="badge badge-tool">读 ${f.read}</span>` : ''}
-                  ${f.search ? `<span class="badge badge-system">搜 ${f.search}</span>` : ''}
+                  ${fileBadges(f)}
                   ${(f.added_lines || f.removed_lines) ? `<span class="diff-add">+${f.added_lines}</span><span class="diff-del">-${f.removed_lines}</span>` : ''}
                 </div>
                 <div class="list-path">${esc(f.short_path)} · 最近 #${f.last_idx}</div>
               </div>`).join('') : `<div class="empty-state"><div class="empty-title">暂无匹配的文件活动</div></div>`}
+          </div>
+          <div class="file-wide-wrap">
+            ${list.length ? `
+              <div class="wturn-wrap">
+                <table class="wturn-tbl">
+                  <thead>
+                    <tr>
+                      <th>文件名</th><th>路径</th><th>操作分布</th><th>行数变更</th><th>最近步骤</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${list.map((f) => `
+                      <tr class="wturn-row" data-file-step="${f.last_idx}" title="点击定位到实时流 #${f.last_idx}">
+                        <td style="font-weight:600;color:var(--text);white-space:nowrap">${esc(f.basename)}</td>
+                        <td style="font-family:var(--mono);font-size:10.5px;color:var(--text-dim);word-break:break-all">${esc(f.short_path)}</td>
+                        <td style="white-space:nowrap"><div style="display:flex;gap:4px;align-items:center">${fileBadges(f)}</div></td>
+                        <td style="white-space:nowrap">${(f.added_lines || f.removed_lines) ? `<span class="diff-add">+${f.added_lines}</span> <span class="diff-del">-${f.removed_lines}</span>` : `<span style="color:var(--text-dim)">—</span>`}</td>
+                        <td style="font-family:var(--mono);color:var(--cyan);white-space:nowrap">#${f.last_idx} ↗</td>
+                      </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>` : `<div class="empty-state"><div class="empty-title">暂无匹配的文件活动</div></div>`}
           </div>
         `;
 
@@ -2477,11 +3375,36 @@
             renderActivity(state.lastData);
           });
         });
+        elActBody.querySelectorAll('[data-file-step]').forEach((tr) => {
+          tr.addEventListener('click', () => {
+            const stepIdx = Number(tr.dataset.fileStep);
+            if (!Number.isFinite(stepIdx)) return;
+            state.selectedLiveIdx = stepIdx;
+            state.filterCat = 'all';
+            document.querySelectorAll('#view-live .chip').forEach((ch) => ch.classList.toggle('active', ch.dataset.cat === 'all'));
+            switchTab('live');
+            const row = elFeed.querySelector(`.step[data-idx="${stepIdx}"]`);
+            if (row) row.scrollIntoView({ block: 'center' });
+          });
+        });
       }
     }
 
     // ---------- MAIN RENDER ----------
     function render(data) {
+      if (state.lastData && state.layoutTransitionUntil && Date.now() < state.layoutTransitionUntil) {
+        state.deferredRenderData = data;
+        if (!state.deferredRenderTimer) {
+          const waitMs = Math.max(30, state.layoutTransitionUntil - Date.now() + 16);
+          state.deferredRenderTimer = setTimeout(() => {
+            state.deferredRenderTimer = null;
+            const pending = state.deferredRenderData;
+            state.deferredRenderData = null;
+            if (pending) render(pending);
+          }, waitMs);
+        }
+        return;
+      }
       const sessions = data.sessions || [];
       const currentRunningIds = new Set(sessions.filter((s) => s.is_running).map((s) => s.conversation_id));
 
@@ -2631,6 +3554,11 @@
       const card = e.target.closest('.step');
       if (!card) return;
       const idx = Number(card.dataset.idx);
+      state.selectedLiveIdx = idx;
+      if (document.documentElement.classList.contains('layout-wide')) {
+        renderLiveInspector(state.liveOrdered);
+        return;
+      }
       if (state.expandedIdx.has(idx)) { state.expandedIdx.delete(idx); card.classList.remove('expanded'); }
       else { state.expandedIdx.add(idx); card.classList.add('expanded'); }
     });
@@ -2791,6 +3719,256 @@
         showToast(state.currency === 'CNY' ? '费用显示已切换为人民币 (¥)' : '费用显示已切换为美元 ($)');
       });
     }
+
+    // ===== Responsive Dual-Mode Transition Controller (Zero-Flash GPU FLIP + Smooth Split Drawers) =====
+    (function initResponsiveTransitions() {
+      const root = document.documentElement;
+      const appEl = document.querySelector('.app');
+      const headerEl = document.querySelector('.header');
+      const mainEl = document.querySelector('.main');
+      const WIDE_BREAKPOINT = 960;
+      const TRANS_MS = 340;
+      const TRANS_EASE = 'cubic-bezier(0.25, 0.8, 0.25, 1)';
+
+      let curWide = root.classList.contains('layout-wide');
+      let lastWidth = (appEl ? appEl.clientWidth : 0) || root.clientWidth || window.innerWidth || 0;
+      let resizeEndTimer = null;
+      let flipCleanTimer = null;
+      let reparentTimer = null;
+      let resizeRaf = 0;
+      let activeFlipEls = [];
+
+      function moveDrawerCards(toWide) {
+        const ctxRight = $('ctxRightInner');
+        const ctxSlot = $('ctxNarrowSlot');
+        const ctxTarget = toWide ? ctxRight : ctxSlot;
+        if (ctxTarget) {
+          const bCard = $('ctxBrowserCard');
+          const hCard = $('ctxHeavyCard');
+          if (bCard && bCard.parentElement !== ctxTarget) ctxTarget.appendChild(bCard);
+          if (hCard && hCard.parentElement !== ctxTarget) ctxTarget.appendChild(hCard);
+        }
+        const flRight = $('fleetRightInner');
+        const flSlot = $('fleetNarrowSlot');
+        const flTarget = toWide ? flRight : flSlot;
+        if (flTarget) {
+          const iCard = $('fleetInspectorCard');
+          if (iCard && iCard.parentElement !== flTarget) flTarget.appendChild(iCard);
+        }
+      }
+
+      function reducedMotion() {
+        return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      }
+
+      function clearFlipStyles(els) {
+        for (const el of els) {
+          el.classList.remove('flip-anim');
+          el.style.transition = '';
+          el.style.transform = '';
+          el.style.opacity = '';
+          el.style.willChange = '';
+        }
+      }
+
+      function pulseCls(el, cls, ms = 340) {
+        if (!el || reducedMotion()) return;
+        el.classList.remove('pane-fade-up', 'pane-right-in');
+        void el.offsetWidth;
+        el.classList.add(cls);
+        clearTimeout(el._paneAnimTimer);
+        el._paneAnimTimer = setTimeout(() => el.classList.remove(cls), ms);
+      }
+
+      function captureLiveAnchor() {
+        if (state.tab !== 'live' || !elFeed) return null;
+        const feedRect = elFeed.getBoundingClientRect();
+        const rows = elFeed.querySelectorAll('.step[data-idx]');
+        for (const row of rows) {
+          const r = row.getBoundingClientRect();
+          if (r.bottom > feedRect.top + 4) {
+            return { idx: row.dataset.idx, offset: r.top - feedRect.top };
+          }
+        }
+        return null;
+      }
+
+      function restoreLiveAnchor(anchor) {
+        if (state.tab !== 'live' || !elFeed || !anchor?.idx) return;
+        const target = elFeed.querySelector(`.step[data-idx="${anchor.idx}"]`);
+        if (!target) return;
+        const feedRect = elFeed.getBoundingClientRect();
+        const r = target.getBoundingClientRect();
+        elFeed.scrollTop += (r.top - feedRect.top) - anchor.offset;
+      }
+
+      function captureTurnsAnchor() {
+        if (state.tab !== 'turns' || !elTurnsBody) return null;
+        const pane = elTurnsBody.querySelector('.turns-list-pane');
+        if (!pane || pane.scrollTop <= 4) return null;
+        const paneRect = pane.getBoundingClientRect();
+        const cards = pane.querySelectorAll('.tcard[data-turn-card]');
+        for (const card of cards) {
+          const r = card.getBoundingClientRect();
+          if (r.bottom > paneRect.top + 4) {
+            return { turnNum: card.dataset.turnCard, offset: r.top - paneRect.top };
+          }
+        }
+        return null;
+      }
+
+      function restoreTurnsAnchor(anchor) {
+        if (state.tab !== 'turns' || !elTurnsBody || !anchor?.turnNum) return;
+        const pane = elTurnsBody.querySelector('.turns-list-pane');
+        if (!pane) return;
+        const target = pane.querySelector(`.tcard[data-turn-card="${anchor.turnNum}"]`);
+        if (!target) return;
+        const paneRect = pane.getBoundingClientRect();
+        const r = target.getBoundingClientRect();
+        pane.scrollTop += (r.top - paneRect.top) - anchor.offset;
+      }
+
+      function applyWide(nextWide, animate) {
+        if (nextWide === curWide) return;
+        const doAnim = animate && !reducedMotion();
+        const turnsAnchor = captureTurnsAnchor();
+        const liveAnchor = captureLiveAnchor();
+
+        clearTimeout(reparentTimer);
+
+        // When opening wide drawer, move Context/Fleet right-pane cards into right drawer immediately so they glide in smoothly
+        if (nextWide || !doAnim) {
+          moveDrawerCards(nextWide);
+        }
+
+        let headerH0 = 0;
+        const hdrTargets = [];
+        const firstRects = new Map();
+
+        if (doAnim) {
+          headerH0 = headerEl ? headerEl.getBoundingClientRect().height : 0;
+          document.querySelectorAll('.header .metric, .header .tab-btn').forEach((el) => {
+            if (el.offsetParent !== null) {
+              hdrTargets.push(el);
+              firstRects.set(el, el.getBoundingClientRect());
+            }
+          });
+          clearTimeout(flipCleanTimer);
+          clearFlipStyles(activeFlipEls);
+          activeFlipEls = [];
+        }
+
+        curWide = nextWide;
+        root.classList.toggle('layout-wide', nextWide);
+
+        // When closing wide drawer, let right drawer fade out (180ms) while smoothly collapsing 0.46fr -> 0fr,
+        // then seamlessly relocate cards back into the narrow slot below the fold with zero jump
+        if (!nextWide && doAnim) {
+          reparentTimer = setTimeout(() => {
+            if (!curWide) moveDrawerCards(false);
+          }, 210);
+        }
+
+        if (nextWide) {
+          if (state.tab === 'live' && state.liveOrdered.length) renderLiveInspector(state.liveOrdered);
+          if (state.tab === 'turns' && state.turnsListCache.length) renderTurnsInspector(state.turnsListCache);
+          if (state.tab === 'activity' && state.actSub === 'commands' && state.cmdListCache.length) {
+            renderCmdInspector(state.cmdListCache);
+          }
+        }
+        restoreLiveAnchor(liveAnchor);
+        restoreTurnsAnchor(turnsAnchor);
+
+        if (!doAnim) return;
+
+        const activeView = document.querySelector('.view.active');
+        if (activeView) {
+          const swapSel = nextWide ? '.file-wide-wrap' : '.file-narrow-wrap';
+          activeView.querySelectorAll(swapSel).forEach((el) => pulseCls(el, 'pane-fade-up', 320));
+        }
+
+        // Pure GPU vertical compensation on .main + Header FLIP (matching Commands' exact smoothness!)
+        const headerH1 = headerEl ? headerEl.getBoundingClientRect().height : headerH0;
+        const dh = Math.max(-44, Math.min(44, headerH0 - headerH1));
+        const moved = [];
+
+        if (mainEl && Math.abs(dh) >= 1) {
+          mainEl.classList.add('flip-anim');
+          mainEl.style.transition = 'none';
+          mainEl.style.transform = `translate3d(0px, ${dh.toFixed(1)}px, 0)`;
+          mainEl.style.willChange = 'transform';
+          moved.push(mainEl);
+        }
+
+        for (const el of hdrTargets) {
+          const first = firstRects.get(el);
+          if (!first || el.offsetParent === null) continue;
+          const last = el.getBoundingClientRect();
+          let dx = first.left - last.left;
+          let dy = first.top - last.top;
+          if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+          dx = Math.max(-420, Math.min(420, dx));
+          dy = Math.max(-64, Math.min(64, dy));
+          el.classList.add('flip-anim');
+          el.style.transition = 'none';
+          el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+          el.style.opacity = '0.78';
+          el.style.willChange = 'transform, opacity';
+          moved.push(el);
+        }
+
+        state.layoutTransitionUntil = Date.now() + TRANS_MS + 50;
+        if (!moved.length) return;
+
+        void root.offsetWidth;
+        for (const el of moved) {
+          el.style.transition = `transform ${TRANS_MS}ms ${TRANS_EASE}, opacity 260ms ease`;
+          el.style.transform = 'translate3d(0px, 0px, 0)';
+          if (el !== mainEl) el.style.opacity = '1';
+        }
+
+        activeFlipEls = moved;
+        flipCleanTimer = setTimeout(() => {
+          clearFlipStyles(activeFlipEls);
+          activeFlipEls = [];
+        }, TRANS_MS + 60);
+      }
+
+      function handleWidth(width, animate) {
+        const w = Math.round(width || (appEl ? appEl.clientWidth : 0) || root.clientWidth || window.innerWidth || 0);
+        if (w <= 0) return;
+        if (animate && w === lastWidth) return;
+        lastWidth = w;
+
+        if (animate) {
+          root.classList.add('is-resizing');
+          clearTimeout(resizeEndTimer);
+          resizeEndTimer = setTimeout(() => root.classList.remove('is-resizing'), 120);
+        }
+
+        const nextWide = w >= WIDE_BREAKPOINT;
+        applyWide(nextWide, animate);
+      }
+
+      // Sync once without animation on startup
+      handleWidth((appEl ? appEl.clientWidth : 0) || root.clientWidth || window.innerWidth, false);
+
+      if (typeof ResizeObserver === 'function') {
+        const ro = new ResizeObserver((entries) => {
+          const entry = entries[entries.length - 1];
+          const w = entry?.contentRect?.width || (appEl ? appEl.clientWidth : 0) || root.clientWidth || window.innerWidth;
+          handleWidth(w, true);
+        });
+        ro.observe(appEl || root);
+      }
+      window.addEventListener('resize', () => {
+        if (resizeRaf) return;
+        resizeRaf = requestAnimationFrame(() => {
+          resizeRaf = 0;
+          handleWidth((appEl ? appEl.clientWidth : 0) || window.innerWidth, true);
+        });
+      }, { passive: true });
+    })();
 
     // Adaptive polling (2s when active, 12s idle backoff for finished sessions) + 1s silence ticker
     async function pollLoop() {
