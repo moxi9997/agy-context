@@ -527,6 +527,53 @@
     .upd-act-btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .upd-link { font-size: 11px; color: var(--blue); text-decoration: none; margin-right: auto; }
     .upd-link:hover { text-decoration: underline; }
+
+    /* Context Timeline <-> Context Browser Linked Inspector (dsh-context style) */
+    .tl-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; justify-content: space-between; }
+    .tl-seg { display: inline-flex; background: rgba(2,6,23,0.55); border: 1px solid var(--border); border-radius: 6px; padding: 1px; gap: 1px; }
+    .tl-seg button {
+      border: 0; background: transparent; color: var(--text-muted); font-size: 10px;
+      padding: 2px 6px; border-radius: 4px; cursor: pointer; font-weight: 600;
+    }
+    .tl-seg button.active { background: rgba(56,189,248,0.2); color: #e0f2fe; }
+    .tl-focus-pill {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 600;
+      padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); background: rgba(15,23,42,0.85);
+      cursor: pointer;
+    }
+    .cb-prop-bar { display: flex; height: 6px; border-radius: 999px; overflow: hidden; background: rgba(148,163,184,0.12); gap: 1px; }
+    .cb-prop-seg { height: 100%; cursor: pointer; transition: opacity .15s; }
+    .cb-prop-seg.dim { opacity: 0.22; }
+    .cb-acc.focused { border-color: rgba(56,189,248,0.55); box-shadow: 0 0 0 1px rgba(56,189,248,0.25); }
+    .cb-tools-bar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; padding: 4px 0 6px; }
+    .cb-search {
+      flex: 1; min-width: 110px; background: rgba(2,6,23,0.65); border: 1px solid var(--border);
+      color: var(--text); border-radius: 5px; padding: 3px 7px; font-size: 10.5px; outline: none;
+    }
+    .cb-search:focus { border-color: var(--cyan); }
+    .cb-item { border: 1px solid rgba(148,163,184,0.1); border-radius: 6px; background: rgba(2,6,23,0.35); overflow: hidden; }
+    .cb-item-hdr {
+      display: flex; align-items: center; gap: 6px; padding: 5px 7px; cursor: pointer; font-size: 11px;
+    }
+    .cb-item-hdr:hover { background: rgba(148,163,184,0.08); }
+    .cb-viewer { border-top: 1px solid rgba(148,163,184,0.14); background: rgba(2,6,23,0.72); padding: 7px 8px; display: flex; flex-direction: column; gap: 6px; }
+    .cb-viewer-bar { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--text-muted); }
+    .cb-viewer-raw {
+      margin: 0; max-height: 240px; overflow: auto; font-family: var(--mono); font-size: 10.5px;
+      line-height: 1.5; white-space: pre-wrap; word-break: break-word; color: #cbd5e1;
+    }
+    .cb-viewer-md {
+      max-height: 240px; overflow: auto; font-size: 11px; line-height: 1.55; color: #e2e8f0;
+      word-break: break-word;
+    }
+    .cb-viewer-md pre {
+      background: rgba(15,23,42,0.9); border: 1px solid var(--border); border-radius: 5px;
+      padding: 6px 8px; overflow-x: auto; font-family: var(--mono); font-size: 10px; margin: 5px 0;
+    }
+    .cb-viewer-md code { font-family: var(--mono); font-size: 10.5px; background: rgba(148,163,184,0.14); padding: 0 3px; border-radius: 3px; }
+    .cb-viewer-md pre code { background: transparent; padding: 0; }
+    .cb-viewer-md h3, .cb-viewer-md h4 { margin: 6px 0 3px; font-size: 11.5px; color: #93c5fd; }
+    .cb-viewer-md mark { background: rgba(250,204,21,0.32); color: #fef08a; border-radius: 2px; padding: 0 1px; }
   </style>
 </head>
 <body>
@@ -704,8 +751,16 @@
       viewMode: 'window',
       ctxLimit: 512_000,
       timelineMode: 'total', // 'total' | 'delta'
+      timelineGran: 'step', // 'step' | 'turn'
+      timelineOverlay: 'dur', // 'dur' | 'tps' | 'cache' | 'none'
+      focusedCat: null, // null = overview, or category key
       pinnedTurnIdx: null,
-      openBrowserKeys: new Set(['tool']),
+      openBrowserKeys: new Set(),
+      openBrowserItemId: null,
+      browserRenderMode: 'md', // 'raw' | 'md'
+      browserQuery: '',
+      browserSort: 'size', // 'size' | 'count' | 'name'
+      browserMode: 'full', // 'full' | 'delta'
 
       // Turns 3-level stats tab
       turnsOrder: 'desc',
@@ -1032,70 +1087,183 @@
     }
 
     // ---------- TAB 2: STATS & CONTEXT INSIGHTS (SINGLE SESSION) ----------
-    function renderTimelineSvg(turns, mode, pinnedIdx) {
-      if (!turns || !turns.length) {
+    const CTX_CAT_META = [
+      { key: 'system', label: '系统提示与注入', color: '#6366f1' },
+      { key: 'tool_def', label: '工具调用与参数', color: '#f59e0b' },
+      { key: 'user', label: '用户消息', color: '#22c55e' },
+      { key: 'skill', label: '技能注入', color: '#a855f7' },
+      { key: 'assistant', label: '助手消息与思考', color: '#38bdf8' },
+      { key: 'tool_result', label: '工具结果', color: '#14b8a6' },
+    ];
+
+    function renderMiniMarkdown(text, query = '') {
+      let s = esc(String(text || ''));
+      // Fenced code blocks
+      s = s.replace(/```[^\n]*\n([\s\S]*?)```/g, (_, code) => `<pre><code>${code}</code></pre>`);
+      // Headings
+      s = s.replace(/^###\s+(.+)$/gm, '<h4>$1</h4>').replace(/^##\s+(.+)$/gm, '<h3>$1</h3>');
+      // Inline code & bold
+      s = s.replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+      // Line breaks outside <pre>
+      s = s.replace(/\n/g, '<br>');
+      if (query && query.trim()) {
+        try {
+          const safeRe = new RegExp(`(${query.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+          s = s.replace(/(>[^<]*<)/g, (seg) => seg.replace(safeRe, '<mark>$1</mark>'));
+        } catch {}
+      }
+      return s;
+    }
+
+    function aggregateSeries(turns, gran) {
+      if (!turns || !turns.length) return [];
+      if (gran !== 'turn') return turns.map((t, origIdx) => ({ ...t, _origIdx: origIdx }));
+      const byTurn = new Map();
+      turns.forEach((t, origIdx) => {
+        const tn = t.turn_num || (origIdx + 1);
+        const cur = byTurn.get(tn);
+        if (!cur) {
+          byTurn.set(tn, {
+            ...t,
+            _origIdx: origIdx,
+            dur_s: Number(t.dur_s || 0),
+            delta_cats: { ...(t.delta_cats || {}) },
+          });
+        } else {
+          cur.step_index = t.step_index;
+          cur._origIdx = origIdx;
+          cur.total = t.total;
+          cur.cats = t.cats || cur.cats;
+          cur.dur_s = Math.round((cur.dur_s + Number(t.dur_s || 0)) * 10) / 10;
+          cur.tps = t.tps || cur.tps;
+          cur.cache_hit_rate = t.cache_hit_rate;
+          cur.compacted = cur.compacted || t.compacted;
+          cur.had_error = cur.had_error || t.had_error;
+          if (t.delta_cats) {
+            for (const c of CTX_CAT_META) {
+              cur.delta_cats[c.key] = (cur.delta_cats[c.key] || 0) + (t.delta_cats[c.key] || 0);
+            }
+          }
+        }
+      });
+      return Array.from(byTurn.values());
+    }
+
+    function renderTimelineSvg(turns, mode, pinnedIdx, focusedCat, gran, overlay) {
+      const series = aggregateSeries(turns, gran);
+      if (!series.length) {
         return `<div style="color:var(--text-dim);font-size:11px;padding:12px 0;text-align:center">暂无逐轮 Token 记录</div>`;
       }
-      const W = Math.max(280, turns.length * 10);
-      const H = 104;
-      const padT = 16, padB = 12;
-      const usableH = H - padT - padB;
-      const barW = Math.max(4, Math.min(12, Math.floor((W - 8) / turns.length) - 2));
-      const gap = Math.max(2, Math.floor((W - turns.length * barW) / Math.max(1, turns.length)));
+      const W = 440, H = 138;
+      const padL = 42, padR = overlay !== 'none' ? 36 : 10, padT = 16, padB = 18;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const n = series.length;
+      const xOf = (i) => padL + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
 
-      const drawFlags = (t, cx) => {
-        let out = '';
-        if (t.compacted) out += `<circle cx="${cx}" cy="6" r="3" fill="#facc15" />`;
-        else if (t.had_error) out += `<circle cx="${cx}" cy="6" r="2.8" fill="#ef4444" />`;
-        else if (t.model_switched) out += `<circle cx="${cx}" cy="6" r="2.6" fill="#a78bfa" />`;
-        return out;
+      const activeCats = focusedCat
+        ? CTX_CAT_META.filter((c) => c.key === focusedCat)
+        : CTX_CAT_META;
+
+      const getVal = (pt, key) => {
+        const src = mode === 'delta' ? pt.delta_cats : pt.cats;
+        if (src && typeof src[key] === 'number') return Math.max(0, src[key]);
+        if (!focusedCat && key === 'tool_result') return Math.max(0, mode === 'delta' ? Math.abs(pt.delta || 0) : (pt.total || 0));
+        return 0;
       };
 
-      if (mode === 'delta') {
-        const maxAbs = Math.max(1000, ...turns.map((t) => Math.abs(t.delta || 0)));
-        const midY = padT + usableH / 2;
-        const bars = turns.map((t, i) => {
-          const d = t.delta || 0;
-          const x = 4 + i * (barW + gap);
-          const h = Math.max(2, Math.round((Math.abs(d) / maxAbs) * (usableH / 2 - 2)));
-          const y = d >= 0 ? midY - h : midY;
-          const fill = t.compacted ? '#facc15' : (d >= 0 ? '#38bdf8' : '#4ade80');
-          const selStroke = i === pinnedIdx ? `stroke="#ffffff" stroke-width="1.5"` : '';
-          return `
-            <g class="tl-bar" data-ti="${i}" style="cursor:pointer">
-              <rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="1.5" fill="${fill}" opacity="${i === pinnedIdx ? '1' : '0.86'}" ${selStroke} />
-              ${drawFlags(t, x + barW / 2)}
-            </g>`;
-        }).join('');
-        return `
-          <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block">
-            <line x1="0" y1="${midY}" x2="${W}" y2="${midY}" stroke="rgba(148,163,184,0.28)" stroke-dasharray="3,3"/>
-            ${bars}
-          </svg>`;
+      const totals = series.map((pt) => activeCats.reduce((sum, c) => sum + getVal(pt, c.key), 0));
+      const maxY = Math.max(100, ...totals);
+      const yOf = (v) => padT + plotH - (Math.max(0, v) / maxY) * plotH;
+
+      // Grid + Left Y ticks
+      let gridHtml = '';
+      for (let g = 0; g <= 3; g++) {
+        const v = (maxY * g) / 3;
+        const y = yOf(v);
+        gridHtml += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.12)" stroke-dasharray="${g === 0 ? '0' : '2,3'}"/>`;
+        gridHtml += `<text x="${padL - 4}" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="8.5" font-family="ui-monospace,monospace">${fmtNum(Math.round(v))}</text>`;
       }
 
-      const maxVal = Math.max(1000, ...turns.map((t) => t.total || 0));
-      const bars = turns.map((t, i) => {
-        const x = 4 + i * (barW + gap);
-        const totalH = Math.max(2, Math.round(((t.total || 0) / maxVal) * usableH));
-        const cacheH = t.total > 0 ? Math.round(totalH * (t.cache_read_tokens / t.total)) : 0;
-        const newH = Math.max(0, totalH - cacheH);
-        const yTop = padT + (usableH - totalH);
-        const yCache = yTop + newH;
-        const selRect = i === pinnedIdx
-          ? `<rect x="${x - 1}" y="${yTop - 1}" width="${barW + 2}" height="${totalH + 2}" rx="2" fill="none" stroke="#ffffff" stroke-width="1.4" />`
-          : '';
-        return `
-          <g class="tl-bar" data-ti="${i}" style="cursor:pointer">
-            <rect x="${x}" y="${yTop}" width="${barW}" height="${newH}" rx="1" fill="#60a5fa" opacity="0.92" />
-            <rect x="${x}" y="${yCache}" width="${barW}" height="${cacheH}" rx="1" fill="#22c55e" opacity="0.82" />
-            ${selRect}
-            ${drawFlags(t, x + barW / 2)}
-          </g>`;
-      }).join('');
+      // Stacked area polygons
+      const runningBase = new Array(n).fill(0);
+      let areasHtml = '';
+      for (const cat of activeCats) {
+        const topPts = [];
+        const botPts = [];
+        for (let i = 0; i < n; i++) {
+          const x = xOf(i).toFixed(1);
+          const bVal = runningBase[i];
+          const tVal = bVal + getVal(series[i], cat.key);
+          runningBase[i] = tVal;
+          topPts.push(`${x},${yOf(tVal).toFixed(1)}`);
+          botPts.push(`${x},${yOf(bVal).toFixed(1)}`);
+        }
+        if (n === 1) {
+          const x0 = padL + 8, x1 = W - padR - 8;
+          const yT = yOf(runningBase[0]).toFixed(1);
+          const yB = yOf(runningBase[0] - getVal(series[0], cat.key)).toFixed(1);
+          areasHtml += `<rect x="${x0}" y="${yT}" width="${Math.max(6, x1 - x0)}" height="${Math.max(1, Number(yB) - Number(yT))}" fill="${cat.color}" opacity="0.82" />`;
+        } else {
+          const d = `M ${topPts.join(' L ')} L ${botPts.reverse().join(' L ')} Z`;
+          areasHtml += `<path d="${d}" fill="${cat.color}" opacity="${focusedCat ? '0.86' : '0.78'}" />`;
+        }
+      }
+
+      // Overlay curve (dur / tps / cache) on Right Y-axis
+      let overlayHtml = '';
+      if (overlay !== 'none' && n >= 2) {
+        const ovVals = series.map((pt) => {
+          if (overlay === 'tps') return Number(pt.tps || 0);
+          if (overlay === 'cache') return Math.round(Number(pt.cache_hit_rate || 0) * 100);
+          return Number(pt.dur_s || 0);
+        });
+        const ovMax = overlay === 'cache' ? 100 : Math.max(1, ...ovVals);
+        const ovColor = overlay === 'tps' ? '#fbbf24' : (overlay === 'cache' ? '#4ade80' : '#93c5fd');
+        const ovPts = ovVals.map((v, i) => `${xOf(i).toFixed(1)},${(padT + plotH - (v / ovMax) * plotH).toFixed(1)}`).join(' ');
+        overlayHtml += `<polyline points="${ovPts}" fill="none" stroke="${ovColor}" stroke-width="1.35" opacity="0.92" />`;
+        const fmtOv = (v) => overlay === 'cache' ? `${Math.round(v)}%` : (overlay === 'tps' ? `${Math.round(v)}` : `${v.toFixed(0)}s`);
+        for (let g = 1; g <= 3; g++) {
+          const v = (ovMax * g) / 3;
+          const y = padT + plotH - (g / 3) * plotH;
+          overlayHtml += `<text x="${W - padR + 4}" y="${(y + 3).toFixed(1)}" text-anchor="start" fill="${ovColor}" opacity="0.8" font-size="8" font-family="ui-monospace,monospace">${fmtOv(v)}</text>`;
+        }
+      }
+
+      // Flags + X labels + interactive hit columns
+      let flagsHtml = '';
+      let hitsHtml = '';
+      const stepHitW = n > 1 ? plotW / (n - 1) : plotW;
+      series.forEach((pt, i) => {
+        const cx = xOf(i);
+        const isSel = pt._origIdx === pinnedIdx;
+        if (pt.compacted) flagsHtml += `<circle cx="${cx.toFixed(1)}" cy="7" r="3" fill="#facc15" />`;
+        else if (pt.had_error) flagsHtml += `<circle cx="${cx.toFixed(1)}" cy="7" r="2.7" fill="#ef4444" />`;
+        if (isSel) {
+          flagsHtml += `<line x1="${cx.toFixed(1)}" y1="${padT}" x2="${cx.toFixed(1)}" y2="${H - padB}" stroke="#ffffff" stroke-width="1.2" stroke-dasharray="2,2" opacity="0.85"/>`;
+          flagsHtml += `<circle cx="${cx.toFixed(1)}" cy="${yOf(totals[i]).toFixed(1)}" r="3.4" fill="#ffffff" stroke="#0f172a" stroke-width="1.2"/>`;
+        }
+        const hx = Math.max(padL, cx - stepHitW / 2);
+        const hw = Math.max(4, Math.min(W - padR - hx, stepHitW));
+        hitsHtml += `<rect class="tl-bar" data-ti="${pt._origIdx}" x="${hx.toFixed(1)}" y="${padT}" width="${hw.toFixed(1)}" height="${plotH}" fill="transparent" style="cursor:pointer"/>`;
+      });
+
+      const xTickIdxs = n <= 4 ? series.map((_, i) => i) : [0, Math.floor(n / 3), Math.floor((2 * n) / 3), n - 1];
+      let xTicksHtml = '';
+      for (const idx of new Set(xTickIdxs)) {
+        const pt = series[idx];
+        const lbl = gran === 'turn' ? `T${pt.turn_num || idx + 1}` : `#${pt.step_index}`;
+        xTicksHtml += `<text x="${xOf(idx).toFixed(1)}" y="${H - 4}" text-anchor="middle" fill="#64748b" font-size="8.5" font-family="ui-monospace,monospace">${lbl}</text>`;
+      }
+
       return `
-        <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block">
-          ${bars}
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+          ${gridHtml}
+          ${areasHtml}
+          ${overlayHtml}
+          ${flagsHtml}
+          ${xTicksHtml}
+          ${hitsHtml}
         </svg>`;
     }
 
@@ -1291,7 +1459,7 @@
       const activeTurnIdx = (state.pinnedTurnIdx !== null && state.pinnedTurnIdx < turns.length)
         ? state.pinnedTurnIdx
         : (turns.length ? turns.length - 1 : null);
-      const ctxSig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${ctx?.active_context_tokens ?? 0}|${turns.length}|${state.viewMode}|${state.ctxLimit}|${state.timelineMode}|${activeTurnIdx}`;
+      const ctxSig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${ctx?.active_context_tokens ?? 0}|${turns.length}|${state.viewMode}|${state.ctxLimit}|${state.timelineMode}|${state.timelineGran}|${state.timelineOverlay}|${state.focusedCat || ''}|${activeTurnIdx}|${Array.from(state.openBrowserKeys).join(',')}|${state.openBrowserItemId || ''}|${state.browserRenderMode}|${state.browserSort}|${state.browserMode}|${state.browserQuery}`;
       if (!force && ctxSig === state.lastCtxSig) return;
       state.lastCtxSig = ctxSig;
       if (!data?.active || !ctx) {
@@ -1389,21 +1557,101 @@
       const segColorMap = { wait: '#3b82f6', gen: '#a855f7', tool: '#22c55e', retry: '#ef4444' };
       const execStripHtml = (tsum.segments || []).map(([k, v]) => `<div style="flex:${Math.max(0.2, v)};background:${segColorMap[k]||'#64748b'}" title="${k}: ${v}s"></div>`).join('');
 
-      const cbHtml = (ctx.context_browser || []).map((b) => {
+      const browserCats = (ctx.browser_categories && ctx.browser_categories.length) ? ctx.browser_categories : (ctx.context_browser || []);
+      const focusedCatObj = state.focusedCat ? browserCats.find((b) => b.key === state.focusedCat) : null;
+      const activeCatsSnap = activeTurn?.cats || null;
+      const activeDeltaSnap = activeTurn?.delta_cats || null;
+      const estTotal = browserCats.reduce((sum, b) => sum + (activeCatsSnap ? Number(activeCatsSnap[b.key] || 0) : Number(b.approx_tokens || 0)), 0);
+      const propBarHtml = browserCats.map((b) => {
+        const val = activeCatsSnap ? Number(activeCatsSnap[b.key] || 0) : Number(b.approx_tokens || 0);
+        const w = estTotal > 0 ? Math.max(0.6, (val / estTotal) * 100) : 0;
+        const dim = state.focusedCat && state.focusedCat !== b.key ? 'dim' : '';
+        return `<div class="cb-prop-seg ${dim}" data-focus-cat="${esc(b.key)}" style="width:${w.toFixed(2)}%;background:${b.color}" title="${esc(b.label)}: ≈${fmtNum(val)}"></div>`;
+      }).join('');
+
+      const cbHtml = browserCats.map((b) => {
         const open = state.openBrowserKeys.has(b.key);
+        const isFocused = state.focusedCat === b.key;
+        const catTok = state.browserMode === 'delta'
+          ? (activeDeltaSnap ? Number(activeDeltaSnap[b.key] || 0) : Number(b.delta_tokens || 0))
+          : (activeCatsSnap ? Number(activeCatsSnap[b.key] || 0) : Number(b.approx_tokens || 0));
+        const catPct = activeTurn?.total > 0 ? Math.round((catTok / activeTurn.total) * 1000) / 10 : b.pct;
+        const dTok = activeDeltaSnap ? Number(activeDeltaSnap[b.key] || 0) : Number(b.delta_tokens || 0);
+
+        let bodyHtml = '';
+        if (open) {
+          let items = (b.items || []).slice();
+          if (activeTurn && state.pinnedTurnIdx !== null && b.key !== 'tool_def') {
+            items = items.filter((it) => !it.step_idx || it.step_idx <= activeTurn.step_index);
+          }
+          const q = (state.browserQuery || '').trim().toLowerCase();
+          if (q) {
+            items = items.filter((it) =>
+              `${it.title || ''} ${it.meta || ''} ${it.content || it.preview || ''}`.toLowerCase().includes(q)
+            );
+          }
+          if (state.browserSort === 'size') items.sort((x, y) => (y.tokens || 0) - (x.tokens || 0));
+          else if (state.browserSort === 'count') items.sort((x, y) => (y.count || 1) - (x.count || 1) || (y.tokens || 0) - (x.tokens || 0));
+          else if (state.browserSort === 'name') items.sort((x, y) => String(x.title || '').localeCompare(String(y.title || '')));
+
+          const itemsHtml = items.map((it) => {
+            const iid = it.id || `${b.key}-${it.step_idx || it.idx}`;
+            const itemOpen = state.openBrowserItemId === iid;
+            const rawText = it.content || it.preview || '';
+            const lineCnt = it.lines || (rawText ? rawText.split('\n').length : 0);
+            return `
+              <div class="cb-item">
+                <div class="cb-item-hdr" data-cb-item="${esc(iid)}">
+                  <span style="color:var(--text-dim)">${itemOpen ? '▾' : '▸'}</span>
+                  <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)">${esc(it.title || it.preview || '')}</span>
+                  ${it.meta ? `<span class="badge-meta" style="font-size:9.5px">${esc(it.meta)}</span>` : ''}
+                  <span style="font-family:var(--mono);font-size:10px;color:var(--yellow)">≈${fmtNum(it.tokens || 0)}</span>
+                </div>
+                ${itemOpen ? `
+                  <div class="cb-viewer">
+                    <div class="cb-viewer-bar">
+                      <span style="color:${b.color};font-weight:700">${esc(b.label)}</span>
+                      <span>· ${lineCnt} 行</span>
+                      <div class="tl-seg" style="margin-left:auto">
+                        <button class="${state.browserRenderMode === 'raw' ? 'active' : ''}" data-cb-rmode="raw">原文</button>
+                        <button class="${state.browserRenderMode === 'md' ? 'active' : ''}" data-cb-rmode="md">Markdown</button>
+                      </div>
+                      <button class="chip" data-cb-copy="${esc(iid)}" style="padding:1px 6px">复制</button>
+                    </div>
+                    ${state.browserRenderMode === 'raw'
+                      ? `<pre class="cb-viewer-raw">${esc(rawText)}</pre>`
+                      : `<div class="cb-viewer-md">${renderMiniMarkdown(rawText, state.browserQuery)}</div>`}
+                  </div>` : ''}
+              </div>`;
+          }).join('') || `<div style="color:var(--text-dim);font-size:11px;padding:6px 2px">无匹配条目</div>`;
+
+          bodyHtml = `
+            <div class="cb-acc-body" style="gap:5px">
+              <div class="cb-tools-bar">
+                <input class="cb-search" id="cbSearchInput" placeholder="按名称、参数或内容过滤…" value="${esc(state.browserQuery)}" />
+                <div class="tl-seg">
+                  <button class="${state.browserSort === 'size' ? 'active' : ''}" data-cb-sort="size">按大小</button>
+                  <button class="${state.browserSort === 'count' ? 'active' : ''}" data-cb-sort="count">按次数</button>
+                  <button class="${state.browserSort === 'name' ? 'active' : ''}" data-cb-sort="name">按名称</button>
+                </div>
+              </div>
+              ${itemsHtml}
+            </div>`;
+        }
+
         return `
-          <div class="cb-acc" style="border-left-color:${b.color}">
+          <div class="cb-acc ${isFocused ? 'focused' : ''}" style="border-left-color:${b.color}">
             <div class="cb-acc-hdr" data-cb-key="${esc(b.key)}">
               <span>${open ? '▾' : '▸'}</span>
-              <span>${esc(b.label)} <span class="badge-meta">${b.count} 项</span></span>
-              <span class="mono" style="margin-left:auto;font-family:var(--mono)">≈${fmtNum(b.approx_tokens)} <span style="color:var(--text-dim)">${b.pct}%</span></span>
+              <span style="display:inline-flex;align-items:center;gap:5px">
+                <span class="dot" style="background:${b.color}"></span>
+                <span>${esc(b.label)}</span>
+                <span class="badge-meta">${b.count} 项</span>
+                ${dTok > 0 ? `<span style="color:var(--green);font-family:var(--mono);font-size:9.5px">+${fmtNum(dTok)}</span>` : ''}
+              </span>
+              <span class="mono" style="margin-left:auto;font-family:var(--mono)">≈${fmtNum(catTok)} <span style="color:var(--text-dim)">${catPct}%</span></span>
             </div>
-            ${open ? `<div class="cb-acc-body">${(b.items || []).map((it) => `
-              <div style="display:flex;gap:6px;font-size:11px;border-bottom:1px solid rgba(148,163,184,0.06);padding-bottom:3px">
-                <span class="step-idx">#${it.idx}</span>
-                <span style="flex:1;word-break:break-word;color:var(--text-muted)">${esc(it.preview)}</span>
-                <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">≈${fmtNum(it.tokens)}</span>
-              </div>`).join('') || '<span style="color:var(--text-dim)">空</span>'}</div>` : ''}
+            ${bodyHtml}
           </div>`;
       }).join('');
 
@@ -1488,20 +1736,54 @@
         </div>
 
         <div class="card">
-          <div class="card-hdr">
-            <span class="card-title">逐轮时间线 · 点击柱条联动明细</span>
-            <div style="display:flex;gap:4px">
-              <button class="chip ${state.timelineMode === 'total' ? 'active' : ''}" data-tl-mode="total">Total</button>
-              <button class="chip ${state.timelineMode === 'delta' ? 'active' : ''}" data-tl-mode="delta">Delta</button>
+          <div class="tl-toolbar">
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+              <span class="card-title">上下文时间线</span>
+              <button class="chip ${!state.focusedCat ? 'active' : ''}" id="btnTlOverview">总览</button>
+              ${focusedCatObj ? `<span class="tl-focus-pill" id="btnClrFocus" style="border-color:${focusedCatObj.color};color:${focusedCatObj.color}" title="点击返回总览">● ${esc(focusedCatObj.label)} · ${focusedCatObj.pct}% ×</span>` : ''}
+            </div>
+            <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
+              <div class="tl-seg">
+                <button class="${state.timelineOverlay === 'dur' ? 'active' : ''}" data-tl-ov="dur">耗时</button>
+                <button class="${state.timelineOverlay === 'tps' ? 'active' : ''}" data-tl-ov="tps">吞吐率</button>
+                <button class="${state.timelineOverlay === 'cache' ? 'active' : ''}" data-tl-ov="cache">缓存</button>
+              </div>
+              <div class="tl-seg">
+                <button class="${state.timelineGran === 'step' ? 'active' : ''}" data-tl-gran="step">步骤</button>
+                <button class="${state.timelineGran === 'turn' ? 'active' : ''}" data-tl-gran="turn">轮次</button>
+              </div>
+              <div class="tl-seg">
+                <button class="${state.timelineMode === 'total' ? 'active' : ''}" data-tl-mode="total">全量</button>
+                <button class="${state.timelineMode === 'delta' ? 'active' : ''}" data-tl-mode="delta">增量</button>
+              </div>
             </div>
           </div>
-          <div class="chart-wrap" id="tlWrap">${renderTimelineSvg(turns, state.timelineMode, activeTurnIdx)}</div>
+          <div class="chart-wrap" id="tlWrap" style="overflow:hidden">${renderTimelineSvg(turns, state.timelineMode, activeTurnIdx, state.focusedCat, state.timelineGran, state.timelineOverlay)}</div>
           <div class="chart-tooltip" id="tlTip">
             <span>${esc(defaultTip)}</span>
-            <span style="color:var(--text-dim)">黄=压缩 红=重试 紫=切模型</span>
+            <span style="color:var(--text-dim)">点击下方分类可联动聚焦曲线</span>
           </div>
           <div id="tlBrief">${renderTurnBriefHtml(activeTurn, activeTurnIdx ?? 0, turns.length)}</div>
         </div>
+
+        ${cbHtml ? `
+        <div class="card">
+          <div class="tl-toolbar">
+            <div style="display:flex;align-items:center;gap:6px">
+              <span class="card-title">上下文浏览器</span>
+              <span class="badge-meta">${state.pinnedTurnIdx !== null && activeTurn ? `第 ${activeTurn.turn_num || activeTurnIdx + 1} 轮 · #${activeTurn.step_index}` : '当前 · 下一次请求'}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <span class="card-sub" style="font-family:var(--mono)">估算 ≈${fmtNum(estTotal)} / 实际 ${fmtNum(activeTurn?.total || ctx.active_context_tokens)}</span>
+              <div class="tl-seg">
+                <button class="${state.browserMode === 'full' ? 'active' : ''}" data-cb-mode="full">全量</button>
+                <button class="${state.browserMode === 'delta' ? 'active' : ''}" data-cb-mode="delta">增量</button>
+              </div>
+            </div>
+          </div>
+          <div class="cb-prop-bar">${propBarHtml}</div>
+          <div class="row-list">${cbHtml}</div>
+        </div>` : ''}
 
         <div class="card">
           <div class="card-hdr">
@@ -1521,7 +1803,6 @@
         </div>
 
         ${skillsHtml}
-        ${cbHtml ? `<div class="card"><div class="card-hdr"><span class="card-title">上下文浏览器</span><span class="card-sub">点击展开明细</span></div><div class="row-list">${cbHtml}</div></div>` : ''}
         ${compHtml}
 
         <div class="card">
@@ -1544,6 +1825,36 @@
       elCtxBody.querySelectorAll('[data-tl-mode]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.timelineMode = btn.dataset.tlMode;
+          renderContext(state.lastData, true);
+        });
+      });
+      elCtxBody.querySelectorAll('[data-tl-gran]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.timelineGran = btn.dataset.tlGran;
+          renderContext(state.lastData, true);
+        });
+      });
+      elCtxBody.querySelectorAll('[data-tl-ov]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.timelineOverlay = state.timelineOverlay === btn.dataset.tlOv ? 'none' : btn.dataset.tlOv;
+          renderContext(state.lastData, true);
+        });
+      });
+      const btnOverview = $('btnTlOverview');
+      if (btnOverview) btnOverview.addEventListener('click', () => { state.focusedCat = null; renderContext(state.lastData, true); });
+      const btnClrFocus = $('btnClrFocus');
+      if (btnClrFocus) btnClrFocus.addEventListener('click', () => { state.focusedCat = null; renderContext(state.lastData, true); });
+      elCtxBody.querySelectorAll('[data-focus-cat]').forEach((seg) => {
+        seg.addEventListener('click', () => {
+          const k = seg.dataset.focusCat;
+          if (state.focusedCat === k) { state.focusedCat = null; }
+          else { state.focusedCat = k; state.openBrowserKeys.clear(); state.openBrowserKeys.add(k); }
+          renderContext(state.lastData, true);
+        });
+      });
+      elCtxBody.querySelectorAll('[data-cb-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.browserMode = btn.dataset.cbMode;
           renderContext(state.lastData, true);
         });
       });
@@ -1570,11 +1881,65 @@
       elCtxBody.querySelectorAll('[data-cb-key]').forEach((h) => {
         h.addEventListener('click', () => {
           const k = h.dataset.cbKey;
-          if (state.openBrowserKeys.has(k)) state.openBrowserKeys.delete(k); else state.openBrowserKeys.add(k);
+          if (state.openBrowserKeys.has(k)) {
+            state.openBrowserKeys.delete(k);
+            if (state.focusedCat === k) state.focusedCat = null;
+          } else {
+            state.openBrowserKeys.clear();
+            state.openBrowserKeys.add(k);
+            state.focusedCat = k; // Linked highlight on Context Timeline!
+            state.openBrowserItemId = null;
+            state.browserQuery = '';
+          }
           state.lastCtxSig = '';
           renderContext(state.lastData, true);
         });
       });
+      elCtxBody.querySelectorAll('[data-cb-item]').forEach((row) => {
+        row.addEventListener('click', () => {
+          const iid = row.dataset.cbItem;
+          state.openBrowserItemId = state.openBrowserItemId === iid ? null : iid;
+          renderContext(state.lastData, true);
+        });
+      });
+      elCtxBody.querySelectorAll('[data-cb-rmode]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          state.browserRenderMode = btn.dataset.cbRmode;
+          renderContext(state.lastData, true);
+        });
+      });
+      elCtxBody.querySelectorAll('[data-cb-sort]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          state.browserSort = btn.dataset.cbSort;
+          renderContext(state.lastData, true);
+        });
+      });
+      elCtxBody.querySelectorAll('[data-cb-copy]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const iid = btn.dataset.cbCopy;
+          let txt = '';
+          for (const b of browserCats) {
+            const found = (b.items || []).find((it) => (it.id || `${b.key}-${it.step_idx || it.idx}`) === iid);
+            if (found) { txt = found.content || found.preview || ''; break; }
+          }
+          if (txt && navigator.clipboard) {
+            navigator.clipboard.writeText(txt).then(() => showToast('已复制内容到剪贴板')).catch(() => {});
+          }
+        });
+      });
+      const cbSearch = $('cbSearchInput');
+      if (cbSearch) {
+        cbSearch.addEventListener('input', () => {
+          state.browserQuery = cbSearch.value;
+          const pos = cbSearch.selectionStart;
+          renderContext(state.lastData, true);
+          const nextIn = $('cbSearchInput');
+          if (nextIn) { nextIn.focus(); nextIn.setSelectionRange(pos, pos); }
+        });
+      }
     }
 
     // ---------- TAB 4: FLEET (dsh-context Multi-Agent Fleet Style) ----------
@@ -2496,7 +2861,8 @@
         syncBtn();
         setStatus('正在下载更新包并校验 SHA-256 完整性…');
         try {
-          const r = await fetch('/api/update/apply', {
+          const safeFetch = window.sidecar?.fetch ? window.sidecar.fetch : fetch;
+          const r = await safeFetch('/api/update/apply', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({}),

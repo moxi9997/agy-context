@@ -728,6 +728,28 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
   let modelDurSec = 0;
   let toolDurSec = 0;
   let userChars = 0, modelChars = 0, toolChars = 0, sysChars = 0, thinkChars = 0;
+  let skillChars = 0, toolCallChars = 0;
+  let curUserTurnNum = 0;
+  let stepInTurn = 0;
+  let baseSystemTokens = null;
+  let prevCats = { system: 0, tool_def: 0, user: 0, skill: 0, assistant: 0, tool_result: 0 };
+  const pendingSkillReads = [];
+
+  const browserCats = {
+    system: { key: 'system', label: '系统提示与注入', color: '#6366f1', count: 0, chars: 0, items: [] },
+    tool_def: { key: 'tool_def', label: '工具调用与参数', color: '#f59e0b', count: 0, chars: 0, items: [] },
+    user: { key: 'user', label: '用户消息', color: '#22c55e', count: 0, chars: 0, items: [] },
+    skill: { key: 'skill', label: '技能注入', color: '#a855f7', count: 0, chars: 0, items: [] },
+    assistant: { key: 'assistant', label: '助手消息与思考', color: '#38bdf8', count: 0, chars: 0, items: [] },
+    tool_result: { key: 'tool_result', label: '工具结果', color: '#14b8a6', count: 0, chars: 0, items: [] },
+  };
+  const toolDefAgg = new Map();
+
+  const pushBrowserItem = (catKey, item) => {
+    const arr = browserCats[catKey].items;
+    arr.push(item);
+    if (arr.length > 60) arr.shift();
+  };
 
   for (const rawLine of raw.split(/\r?\n/)) {
     const line = rawLine.trim();
@@ -743,19 +765,6 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
     const stepType = String(v.type || 'STEP');
     if (typeof v.model === 'string' && v.model) lastModel = v.model;
 
-    const calledThisStep = [];
-    if (Array.isArray(v.tool_calls)) {
-      for (const tc of v.tool_calls) {
-        if (tc && tc.name) {
-          lastToolName = tc.name;
-          lastToolCall = tc;
-          toolCounts.set(tc.name, (toolCounts.get(tc.name) || 0) + 1);
-          toolCallTotal++;
-          calledThisStep.push(tc.name);
-        }
-      }
-    }
-
     const ts = parseIsoTs(v.created_at);
     let stepDur = 0;
     if (ts !== null && prevTs !== null) {
@@ -768,25 +777,163 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
     }
     if (ts !== null) prevTs = ts;
 
+    const calledThisStep = [];
+    if (Array.isArray(v.tool_calls)) {
+      for (const tc of v.tool_calls) {
+        if (tc && tc.name) {
+          lastToolName = tc.name;
+          lastToolCall = tc;
+          toolCounts.set(tc.name, (toolCounts.get(tc.name) || 0) + 1);
+          toolCallTotal++;
+          calledThisStep.push(tc.name);
+
+          let argsStr = '';
+          try {
+            argsStr = typeof tc.args === 'string' ? tc.args : JSON.stringify(tc.args || tc.arguments || {}, null, 2);
+          } catch {}
+          const callLen = tc.name.length + argsStr.length;
+          toolCallChars += callLen;
+
+          const rawPathCand = String(tc?.args?.Path || tc?.args?.AbsolutePath || tc?.arguments?.Path || '').replace(/^"+|"+$/g, '');
+          const skName = extractSkillName(rawPathCand);
+          if (skName) pendingSkillReads.push(skName);
+
+          let td = toolDefAgg.get(tc.name);
+          if (!td) {
+            td = {
+              id: `tool-${tc.name}`,
+              title: tc.name,
+              count: 0,
+              chars: 0,
+              lastStep: stepIndex,
+              lastTurn: Math.max(1, curUserTurnNum),
+              samples: [],
+              ts,
+            };
+            toolDefAgg.set(tc.name, td);
+          }
+          td.count++;
+          td.chars += callLen;
+          td.lastStep = stepIndex;
+          td.lastTurn = Math.max(1, curUserTurnNum);
+          td.ts = ts;
+          if (td.samples.length < 8) {
+            td.samples.push(`# Step ${stepIndex} (T${Math.max(1, curUserTurnNum)})\n${argsStr.slice(0, 900)}`);
+          } else {
+            td.samples.shift();
+            td.samples.push(`# Step ${stepIndex} (T${Math.max(1, curUserTurnNum)})\n${argsStr.slice(0, 900)}`);
+          }
+        }
+      }
+    }
+
     const contentStr = typeof v.content === 'string' ? v.content : '';
     const clen = contentStr.length;
     const thinkStr = typeof v.thinking === 'string' ? v.thinking : '';
     const tlen = thinkStr.length;
 
     if (stepType === 'USER_INPUT') {
+      curUserTurnNum++;
+      stepInTurn = 0;
       userChars += clen;
       userInputCount++;
       const cu = cleanUserText(contentStr);
       if (cu) lastUserPrompt = cu;
+      browserCats.user.count++;
+      browserCats.user.chars += clen;
+      const body = cu || contentStr;
+      pushBrowserItem('user', {
+        id: `u-${stepIndex}`,
+        title: collapseWs(body, 96) || '用户输入',
+        meta: `T${curUserTurnNum} S${stepIndex}`,
+        turn_num: curUserTurnNum,
+        step_idx: stepIndex,
+        tokens: Math.max(1, Math.round(clen / 4)),
+        lines: countLines(body),
+        count: 1,
+        content: body.slice(0, 8000),
+        ts,
+      });
     } else if (stepType === 'PLANNER_RESPONSE') {
+      if (curUserTurnNum === 0) curUserTurnNum = 1;
+      stepInTurn++;
       modelChars += clen;
-    } else if (stepType === 'SYSTEM_MESSAGE') {
+      const fullA = [thinkStr ? `### 思考过程\n${thinkStr}` : '', contentStr ? `### 模型回复\n${contentStr}` : '']
+        .filter(Boolean)
+        .join('\n\n');
+      browserCats.assistant.count++;
+      browserCats.assistant.chars += clen + tlen;
+      if (fullA) {
+        pushBrowserItem('assistant', {
+          id: `a-${stepIndex}`,
+          title: collapseWs(contentStr || thinkStr, 96) || `模型响应 #${stepIndex}`,
+          meta: `T${curUserTurnNum} S${stepIndex}${calledThisStep.length ? ' · ' + calledThisStep.slice(0, 2).join(', ') : ''}`,
+          turn_num: curUserTurnNum,
+          step_idx: stepIndex,
+          tokens: Math.max(1, Math.round((clen + tlen) / 4)),
+          lines: countLines(fullA),
+          count: 1,
+          content: fullA.slice(0, 8000),
+          ts,
+        });
+      }
+    } else if (stepType === 'SYSTEM_MESSAGE' || stepType === 'CHECKPOINT') {
       sysChars += clen;
+      browserCats.system.count++;
+      browserCats.system.chars += clen;
+      pushBrowserItem('system', {
+        id: `sys-${stepIndex}`,
+        title: stepType === 'CHECKPOINT' ? `上下文压缩摘要 #${stepIndex}` : (collapseWs(contentStr, 90) || `系统注入 #${stepIndex}`),
+        meta: `T${Math.max(1, curUserTurnNum)} S${stepIndex} · ${stepType}`,
+        turn_num: Math.max(1, curUserTurnNum),
+        step_idx: stepIndex,
+        tokens: Math.max(1, Math.round(clen / 4)),
+        lines: countLines(contentStr),
+        count: 1,
+        content: contentStr.slice(0, 8000),
+        ts,
+      });
     } else if (stepType === 'ERROR_MESSAGE') {
       pendingError = true;
     } else {
-      toolChars += clen;
-      if (lastToolName) pendingInTools.push(lastToolName);
+      const cleanedRes = stripToolHeader(contentStr, lastToolCall) || contentStr;
+      if (pendingSkillReads.length > 0 && /SKILL|name:|description:/i.test(cleanedRes.slice(0, 600))) {
+        const skTitle = pendingSkillReads.shift();
+        skillChars += clen;
+        browserCats.skill.count++;
+        browserCats.skill.chars += clen;
+        pushBrowserItem('skill', {
+          id: `sk-${stepIndex}`,
+          title: `SKILL · ${skTitle}`,
+          meta: `T${Math.max(1, curUserTurnNum)} S${stepIndex}`,
+          turn_num: Math.max(1, curUserTurnNum),
+          step_idx: stepIndex,
+          tokens: Math.max(1, Math.round(clen / 4)),
+          lines: countLines(cleanedRes),
+          count: 1,
+          content: cleanedRes.slice(0, 8000),
+          ts,
+        });
+      } else {
+        toolChars += clen;
+        if (lastToolName) pendingInTools.push(lastToolName);
+        browserCats.tool_result.count++;
+        browserCats.tool_result.chars += clen;
+        if (clen > 0) {
+          pushBrowserItem('tool_result', {
+            id: `tr-${stepIndex}`,
+            title: `${lastToolName || 'tool'} · ${collapseWs(cleanedRes, 72) || '工具返回'}`,
+            meta: `T${Math.max(1, curUserTurnNum)} S${stepIndex}`,
+            turn_num: Math.max(1, curUserTurnNum),
+            step_idx: stepIndex,
+            tokens: Math.max(1, Math.round(clen / 4)),
+            lines: countLines(cleanedRes),
+            count: 1,
+            content: cleanedRes.slice(0, 8000),
+            ts,
+          });
+        }
+      }
     }
     thinkChars += tlen;
 
@@ -822,13 +969,60 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
       ms.out += out;
       if (tps > 0) { ms.tpsSum += tps; ms.tpsCnt++; }
 
+      // Compute accurate per-category cumulative & delta token vectors summing to exact `ctx`
+      const visRaw = {
+        system: Math.round(sysChars / 4),
+        tool_def: Math.round(toolCallChars / 4),
+        user: Math.round(userChars / 4),
+        skill: Math.round(skillChars / 4),
+        assistant: Math.round((modelChars + thinkChars) / 4),
+        tool_result: Math.round(toolChars / 4),
+      };
+      const visSum = visRaw.system + visRaw.tool_def + visRaw.user + visRaw.skill + visRaw.assistant + visRaw.tool_result;
+      if (baseSystemTokens === null) {
+        baseSystemTokens = Math.max(0, ctx - visSum);
+      }
+      const rawEst = {
+        system: baseSystemTokens + visRaw.system,
+        tool_def: visRaw.tool_def,
+        user: visRaw.user,
+        skill: visRaw.skill,
+        assistant: visRaw.assistant,
+        tool_result: visRaw.tool_result,
+      };
+      const rawSum = Math.max(1, rawEst.system + rawEst.tool_def + rawEst.user + rawEst.skill + rawEst.assistant + rawEst.tool_result);
+      const scale = ctx / rawSum;
+      const cats = {
+        system: Math.round(rawEst.system * scale),
+        tool_def: Math.round(rawEst.tool_def * scale),
+        user: Math.round(rawEst.user * scale),
+        skill: Math.round(rawEst.skill * scale),
+        assistant: Math.round(rawEst.assistant * scale),
+        tool_result: 0,
+      };
+      cats.tool_result = Math.max(0, ctx - cats.system - cats.tool_def - cats.user - cats.skill - cats.assistant);
+      const deltaCats = {
+        system: Math.max(0, cats.system - prevCats.system),
+        tool_def: Math.max(0, cats.tool_def - prevCats.tool_def),
+        user: Math.max(0, cats.user - prevCats.user),
+        skill: Math.max(0, cats.skill - prevCats.skill),
+        assistant: Math.max(0, cats.assistant - prevCats.assistant),
+        tool_result: Math.max(0, cats.tool_result - prevCats.tool_result),
+      };
+      prevCats = cats;
+
       allTurns.push({
         step_index: stepIndex,
+        turn_num: Math.max(1, curUserTurnNum),
+        step_in_turn: Math.max(1, stepInTurn),
+        dur_s: Math.round(stepDur * 10) / 10,
         input_tokens: inp,
         cache_read_tokens: cache,
         output_tokens: out,
         total: ctx,
         delta,
+        cats,
+        delta_cats: deltaCats,
         cache_hit_rate: Math.round(hitRate * 10000) / 10000,
         tps: Math.round(tps * 10) / 10,
         compacted: isCompact,
@@ -931,6 +1125,67 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
   const toolList = Array.from(toolCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 10);
   const heaviest = scopedSteps.slice().sort((a, b) => b.approx_tokens - a.approx_tokens).slice(0, 8);
 
+  // Assemble rich categorized context browser (system baseline + tools + skills + user + assistant + tool_result)
+  const latestCats = latestTurn?.cats || { system: 0, tool_def: 0, user: 0, skill: 0, assistant: 0, tool_result: 0 };
+  const latestDeltaCats = latestTurn?.delta_cats || { system: 0, tool_def: 0, user: 0, skill: 0, assistant: 0, tool_result: 0 };
+
+  // Prepend baseline system prompt item into `system` bucket
+  if ((baseSystemTokens || 0) > 0) {
+    browserCats.system.count += 1;
+    browserCats.system.items.unshift({
+      id: 'sys-baseline',
+      title: 'Antigravity 系统提示词与内置工具声明（宿主基线）',
+      meta: `T1 S1 · 宿主隐式基线`,
+      turn_num: 1,
+      step_idx: 1,
+      tokens: baseSystemTokens,
+      lines: 1,
+      count: 1,
+      content: `Antigravity 宿主在首轮请求中自动注入的系统提示词、安全规则与内置工具 Schema 基线。\n\n估算基线体积：约 ${baseSystemTokens.toLocaleString()} tokens（由首轮 API 实际 input+cache 总量扣除可见对话与工具内容推算）。\n注：Antigravity 本地日志不落盘原始系统提示词明文，显式 SYSTEM_MESSAGE 与上下文压缩摘要将列于下方。`,
+      ts: allTurns[0]?.ts || null,
+    });
+  }
+
+  // Populate `tool_def` items grouped by tool name (supports sort by size / count / name)
+  const toolDefItems = Array.from(toolDefAgg.values())
+    .sort((a, b) => b.chars - a.chars)
+    .map((td) => {
+      const joined = td.samples.slice().reverse().join('\n\n---\n\n');
+      return {
+        id: td.id,
+        title: td.title,
+        meta: `×${td.count} 次 · T${td.lastTurn} S${td.lastStep}`,
+        turn_num: td.lastTurn,
+        step_idx: td.lastStep,
+        tokens: Math.max(1, Math.round(td.chars / 4)),
+        lines: countLines(joined),
+        count: td.count,
+        content: joined.slice(0, 8000),
+        ts: td.ts,
+      };
+    });
+  browserCats.tool_def.count = toolDefItems.length;
+  browserCats.tool_def.items = toolDefItems;
+
+  const browserOrder = ['system', 'tool_def', 'user', 'skill', 'assistant', 'tool_result'];
+  const browserCategories = browserOrder.map((k) => {
+    const b = browserCats[k];
+    const tok = Number(latestCats[k] || 0);
+    const dTok = Number(latestDeltaCats[k] || 0);
+    const pct = activeCtx > 0 ? Math.round((tok / activeCtx) * 1000) / 10 : 0;
+    const items = k === 'tool_def' ? b.items : b.items.slice().reverse();
+    return {
+      key: b.key,
+      label: b.label,
+      color: b.color,
+      count: b.count,
+      approx_tokens: tok,
+      delta_tokens: dTok,
+      pct,
+      items,
+    };
+  });
+
   return {
     available: true,
     view_mode: viewMode,
@@ -964,6 +1219,7 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
     breakdown,
     turns: scopedTurns,
     heaviest_steps: heaviest,
+    browser_categories: browserCategories,
   };
 }
 

@@ -257,6 +257,16 @@ async function handleRequest(req) {
             }
           }
         }
+        if (Array.isArray(data?.context?.browser_categories)) {
+          for (const cat of data.context.browser_categories) {
+            if (Array.isArray(cat.items)) {
+              if (cat.items.length > 30) cat.items = cat.items.slice(0, 30);
+              for (const it of cat.items) {
+                if (it.content && it.content.length > 2000) it.content = it.content.slice(0, 2000) + '\n…';
+              }
+            }
+          }
+        }
         if (Buffer.byteLength(JSON.stringify(data), 'utf8') > 820_000) {
           // Compact older turns' verbose prose while preserving all metrics & recent 12 turns' full text
           const uts = data?.user_turns || [];
@@ -266,6 +276,16 @@ async function handleRequest(req) {
               if (sb.reply_text && sb.reply_text.length > 180) sb.reply_text = sb.reply_text.slice(0, 180) + '…';
               sb.thought_text = '';
               if (Array.isArray(sb.tools) && sb.tools.length > 8) sb.tools = sb.tools.slice(0, 8);
+            }
+          }
+          if (Array.isArray(data?.context?.browser_categories)) {
+            for (const cat of data.context.browser_categories) {
+              if (Array.isArray(cat.items)) {
+                if (cat.items.length > 15) cat.items = cat.items.slice(0, 15);
+                for (const it of cat.items) {
+                  if (it.content && it.content.length > 600) it.content = it.content.slice(0, 600) + '…';
+                }
+              }
             }
           }
           if (Array.isArray(data?.context?.turns) && data.context.turns.length > 200) {
@@ -278,6 +298,13 @@ async function handleRequest(req) {
           for (const ut of data?.user_turns || []) {
             if (Array.isArray(ut.substeps) && ut.substeps.length > 15) {
               ut.substeps = ut.substeps.slice(-15);
+            }
+          }
+          if (Array.isArray(data?.context?.browser_categories)) {
+            for (const cat of data.context.browser_categories) {
+              if (Array.isArray(cat.items)) {
+                cat.items = cat.items.slice(0, 8).map((it) => ({ ...it, content: (it.content || '').slice(0, 260) }));
+              }
             }
           }
         }
