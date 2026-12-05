@@ -1,0 +1,15 @@
+{
+  "name": "agy-context",
+  "displayName": "AGY Context",
+  "version": "1.0.0",
+  "author": "moxi9997",
+  "homepage": "https://github.com/moxi9997/agy-context",
+  "repository": "https://github.com/moxi9997/agy-context",
+  "logo": "assets/logo.svg",
+  "description": "Pure read-only context insights & live activity monitor for Antigravity: real-time step tail, actual commands, retry diagnostics, context composition & timeline, cache hit rate, file/command activity, and cross-session analytics.",
+  "suggestedPrompts": [
+    "Open AGY Context panel",
+    "Check my current session's context window, cache hit rate, and live commands",
+    "Diagnose why the current session is stalled or retrying"
+  ]
+}

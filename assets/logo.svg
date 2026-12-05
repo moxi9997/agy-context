@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <rect x="12" y="12" width="104" height="104" rx="24" fill="#0B1120" stroke="#38BDF8" stroke-width="4"/>
+  <!-- Context ring arc -->
+  <circle cx="64" cy="60" r="28" stroke="#1E293B" stroke-width="8"/>
+  <path d="M64 32 A28 28 0 1 1 38.6 71.8" stroke="#38BDF8" stroke-width="8" stroke-linecap="round"/>
+  <path d="M38.6 71.8 A28 28 0 0 1 50 35.6" stroke="#22C55E" stroke-width="8" stroke-linecap="round"/>
+  <!-- Live pulse wave inside -->
+  <path d="M46 60 H54 L59 48 L66 72 L72 54 L76 60 H82" stroke="#F8FAFC" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Bottom bar -->
+  <rect x="34" y="96" width="22" height="6" rx="3" fill="#38BDF8"/>
+  <rect x="60" y="96" width="18" height="6" rx="3" fill="#22C55E"/>
+  <rect x="82" y="96" width="12" height="6" rx="3" fill="#F59E0B"/>
+</svg>
