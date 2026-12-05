@@ -11,9 +11,13 @@
  * - Never touches Antigravity databases or `config.json`.
  */
 
+import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
+import https from 'node:https';
 import path from 'node:path';
+import tls from 'node:tls';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 
@@ -87,50 +91,210 @@ function assertTrustedUrl(urlStr) {
   return u.toString();
 }
 
+function parseHttpProxyUrl(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  let s = raw.trim();
+  if (!s) return null;
+  if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(s)) s = `http://${s}`;
+  try {
+    const u = new URL(s);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+    if (!u.hostname) return null;
+    return {
+      host: u.hostname,
+      port: Number(u.port) || (u.protocol === 'https:' ? 443 : 80),
+      auth: u.username ? `${decodeURIComponent(u.username)}:${decodeURIComponent(u.password)}` : '',
+    };
+  } catch {
+    return null;
+  }
+}
+
+function detectSystemHttpProxy() {
+  // 1. Standard proxy environment variables (works across Windows/macOS/Linux)
+  const envCand =
+    process.env.HTTPS_PROXY ||
+    process.env.https_proxy ||
+    process.env.HTTP_PROXY ||
+    process.env.http_proxy ||
+    process.env.ALL_PROXY ||
+    process.env.all_proxy ||
+    '';
+  const fromEnv = parseHttpProxyUrl(envCand);
+  if (fromEnv) return fromEnv;
+
+  // 2. macOS system proxy (GUI-launched Antigravity sidecar often lacks shell env)
+  if (process.platform === 'darwin') {
+    try {
+      const out = execFileSync('scutil', ['--proxy'], { timeout: 1500, encoding: 'utf8' });
+      const httpsOn = /HTTPSEnable\s*:\s*1/.test(out);
+      const httpOn = /HTTPEnable\s*:\s*1/.test(out);
+      const hostM = httpsOn ? /HTTPSProxy\s*:\s*(\S+)/.exec(out) : httpOn ? /HTTPProxy\s*:\s*(\S+)/.exec(out) : null;
+      const portM = httpsOn ? /HTTPSPort\s*:\s*(\d+)/.exec(out) : httpOn ? /HTTPPort\s*:\s*(\d+)/.exec(out) : null;
+      if (hostM && portM) return { host: hostM[1], port: Number(portM[1]), auth: '' };
+    } catch {}
+  }
+
+  // 3. Windows system proxy (Registry Internet Settings)
+  if (process.platform === 'win32') {
+    try {
+      const key = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings';
+      const out = execFileSync('reg', ['query', key], { timeout: 1500, encoding: 'utf8' });
+      if (/ProxyEnable\s+REG_DWORD\s+0x1/i.test(out)) {
+        const m = /ProxyServer\s+REG_SZ\s+([^\r\n]+)/i.exec(out);
+        if (m) {
+          let srv = m[1].trim();
+          if (srv.includes('=')) {
+            const httpsPart = /https=([^;]+)/i.exec(srv) || /http=([^;]+)/i.exec(srv);
+            srv = httpsPart ? httpsPart[1].trim() : '';
+          }
+          const parsed = parseHttpProxyUrl(srv);
+          if (parsed) return parsed;
+        }
+      }
+    } catch {}
+  }
+
+  return null;
+}
+
+function httpsGetOnce(targetUrl, { accept, timeoutMs, maxBytes, proxy }) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(targetUrl);
+    const reqHeaders = {
+      Host: u.host,
+      Accept: accept,
+      'User-Agent': `agy-context/${getLocalVersion()}`,
+      Connection: 'close',
+    };
+
+    let settled = false;
+    const done = (err, val) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (err) reject(err);
+      else resolve(val);
+    };
+
+    const timer = setTimeout(() => {
+      done(new Error(`请求超时 (${Math.round(timeoutMs / 1000)}s)`));
+    }, timeoutMs);
+
+    const handleResponse = (res) => {
+      const status = res.statusCode || 0;
+      const location = res.headers.location || '';
+      if (status >= 300 && status < 400) {
+        res.resume();
+        done(null, { status, location, body: Buffer.alloc(0) });
+        return;
+      }
+      const contentLen = Number(res.headers['content-length'] || 0);
+      if (contentLen > maxBytes) {
+        res.destroy();
+        done(new Error(`远程文件体积超出安全上限 (${contentLen} > ${maxBytes})`));
+        return;
+      }
+      const chunks = [];
+      let total = 0;
+      res.on('data', (chunk) => {
+        total += chunk.length;
+        if (total > maxBytes) {
+          res.destroy();
+          done(new Error(`远程文件体积超出安全上限 (${total} > ${maxBytes})`));
+          return;
+        }
+        chunks.push(chunk);
+      });
+      res.on('end', () => done(null, { status, location, body: Buffer.concat(chunks) }));
+      res.on('error', (err) => done(err));
+    };
+
+    if (!proxy) {
+      const req = https.request(
+        {
+          hostname: u.hostname,
+          port: Number(u.port) || 443,
+          path: `${u.pathname}${u.search}`,
+          method: 'GET',
+          headers: reqHeaders,
+        },
+        handleResponse,
+      );
+      req.on('error', (err) => done(err));
+      req.end();
+      return;
+    }
+
+    // Standard HTTP CONNECT tunnel through local/corporate HTTP proxy
+    const targetPort = Number(u.port) || 443;
+    const connectHeaders = { Host: `${u.hostname}:${targetPort}` };
+    if (proxy.auth) {
+      connectHeaders['Proxy-Authorization'] = `Basic ${Buffer.from(proxy.auth).toString('base64')}`;
+    }
+    const connectReq = http.request({
+      host: proxy.host,
+      port: proxy.port,
+      method: 'CONNECT',
+      path: `${u.hostname}:${targetPort}`,
+      headers: connectHeaders,
+    });
+    connectReq.on('connect', (proxyRes, socket) => {
+      if (proxyRes.statusCode !== 200) {
+        socket.destroy();
+        done(new Error(`代理 CONNECT 失败 (HTTP ${proxyRes.statusCode})`));
+        return;
+      }
+      const tlsSocket = tls.connect({ socket, servername: u.hostname });
+      tlsSocket.on('error', (err) => done(err));
+      const req = https.request(
+        {
+          hostname: u.hostname,
+          port: targetPort,
+          path: `${u.pathname}${u.search}`,
+          method: 'GET',
+          headers: reqHeaders,
+          createConnection: () => tlsSocket,
+        },
+        handleResponse,
+      );
+      req.on('error', (err) => done(err));
+      req.end();
+    });
+    connectReq.on('error', (err) => done(err));
+    connectReq.end();
+  });
+}
+
 async function fetchTrustedBuffer(urlStr, { accept = '*/*', timeoutMs = FETCH_TIMEOUT_MS, maxBytes = MAX_BUNDLE_BYTES } = {}) {
+  const proxy = detectSystemHttpProxy();
   let currentUrl = assertTrustedUrl(urlStr);
   for (let hop = 0; hop < 6; hop++) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     let res;
     try {
-      res = await fetch(currentUrl, {
-        method: 'GET',
-        redirect: 'manual',
-        signal: ctrl.signal,
-        headers: {
-          Accept: accept,
-          'User-Agent': `agy-context/${getLocalVersion()}`,
-        },
-      });
-    } finally {
-      clearTimeout(timer);
+      res = await httpsGetOnce(currentUrl, { accept, timeoutMs, maxBytes, proxy });
+    } catch (proxyErr) {
+      // If proxy failed, try direct connection once as fallback
+      if (proxy) {
+        res = await httpsGetOnce(currentUrl, { accept, timeoutMs, maxBytes, proxy: null });
+      } else {
+        throw proxyErr;
+      }
     }
 
     if (res.status >= 300 && res.status < 400) {
-      const loc = res.headers.get('location');
-      if (!loc) throw new Error(`重定向缺少 Location 头 (HTTP ${res.status})`);
-      currentUrl = assertTrustedUrl(new URL(loc, currentUrl).toString());
+      if (!res.location) throw new Error(`重定向缺少 Location 头 (HTTP ${res.status})`);
+      currentUrl = assertTrustedUrl(new URL(res.location, currentUrl).toString());
       continue;
     }
 
-    if (!res.ok) {
+    if (res.status < 200 || res.status >= 300) {
       const err = new Error(`HTTP ${res.status} (${currentUrl})`);
       err.status = res.status;
       throw err;
     }
 
-    const contentLen = Number(res.headers.get('content-length') || 0);
-    if (contentLen > maxBytes) {
-      throw new Error(`远程文件体积超出安全上限 (${contentLen} > ${maxBytes})`);
-    }
-
-    const arrBuf = await res.arrayBuffer();
-    const buf = Buffer.from(arrBuf);
-    if (buf.length > maxBytes) {
-      throw new Error(`远程文件体积超出安全上限 (${buf.length} > ${maxBytes})`);
-    }
-    return buf;
+    return res.body;
   }
   throw new Error('重定向次数过多');
 }
