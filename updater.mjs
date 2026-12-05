@@ -135,11 +135,11 @@ function detectSystemHttpProxy() {
     } catch {}
   }
 
-  // 3. Windows system proxy (Registry Internet Settings)
+  // 3. Windows system proxy (Registry Internet Settings, hidden console to avoid cmd flash)
   if (process.platform === 'win32') {
     try {
       const key = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings';
-      const out = execFileSync('reg', ['query', key], { timeout: 1500, encoding: 'utf8' });
+      const out = execFileSync('reg', ['query', key], { timeout: 1500, encoding: 'utf8', windowsHide: true });
       if (/ProxyEnable\s+REG_DWORD\s+0x1/i.test(out)) {
         const m = /ProxyServer\s+REG_SZ\s+([^\r\n]+)/i.exec(out);
         if (m) {
@@ -383,17 +383,33 @@ function sanitizeRelPath(relPath) {
   return { rel: norm, abs };
 }
 
+const WRITE_SLEEP_SAB = new Int32Array(new SharedArrayBuffer(4));
+
 function writeAtomic(targetAbs, buf) {
   fs.mkdirSync(path.dirname(targetAbs), { recursive: true });
   const tmpPath = `${targetAbs}.updating-${process.pid}-${Date.now()}`;
   fs.writeFileSync(tmpPath, buf);
-  try {
-    fs.renameSync(tmpPath, targetAbs);
-  } catch {
-    // Windows fallback if rename over existing open file hits EPERM/EBUSY
-    fs.copyFileSync(tmpPath, targetAbs);
-    try { fs.unlinkSync(tmpPath); } catch {}
+  let lastErr = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      fs.renameSync(tmpPath, targetAbs);
+      return;
+    } catch {
+      try {
+        // Windows fallback if rename over existing open file / AV scan hits EPERM/EBUSY
+        fs.copyFileSync(tmpPath, targetAbs);
+        try { fs.unlinkSync(tmpPath); } catch {}
+        return;
+      } catch (copyErr) {
+        lastErr = copyErr;
+        if (attempt < 2) {
+          try { Atomics.wait(WRITE_SLEEP_SAB, 0, 0, 60 * (attempt + 1)); } catch {}
+        }
+      }
+    }
   }
+  try { fs.unlinkSync(tmpPath); } catch {}
+  throw lastErr || new Error(`无法写入文件: ${targetAbs}`);
 }
 
 export async function checkUpdate() {

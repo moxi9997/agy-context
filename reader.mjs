@@ -82,15 +82,85 @@ const SHELL_SKIP_CMDS = new Set([
   'if', 'then', 'else', 'fi', 'for', 'do', 'done', 'while', 'case', 'esac',
   'trap', 'source', '.', 'exec', 'wait', 'sleep', 'env', 'nohup', 'sudo', 'time',
   'cmd', 'powershell', 'pwsh', 'call', 'rem',
+  'set-location', 'sl', 'push-location', 'pushd', 'pop-location', 'popd', 'chcp', 'cls', 'start',
 ]);
 
 const UTF8_DECODER = new TextDecoder('utf-8', { fatal: true });
+const SLEEP_SAB = new Int32Array(new SharedArrayBuffer(4));
+
+function sleepSync(ms) {
+  if (ms <= 0) return;
+  try {
+    Atomics.wait(SLEEP_SAB, 0, 0, ms);
+  } catch {}
+}
+
+function isTransientLockErr(err) {
+  const code = String(err?.code || '');
+  const msg = String(err?.message || err || '');
+  return /EBUSY|EPERM|EAGAIN|SQLITE_BUSY|SQLITE_LOCKED/i.test(code) || /busy|locked|EBUSY|EPERM/i.test(msg);
+}
+
+function readTextRetry(filePath, attempts = 3) {
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return fs.readFileSync(filePath, 'utf8');
+    } catch (err) {
+      if (i < attempts - 1 && isTransientLockErr(err)) {
+        sleepSync(35 * (i + 1));
+        continue;
+      }
+      throw err;
+    }
+  }
+  return '';
+}
 
 export function openRo(dbPath) {
-  const db = new DatabaseSync(dbPath, { readOnly: true, timeout: 1500 });
-  db.exec('PRAGMA query_only = ON;');
-  db.exec('PRAGMA busy_timeout = 1500;');
-  return db;
+  let lastErr;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let db = null;
+    try {
+      db = new DatabaseSync(dbPath, { readOnly: true, timeout: 2500 });
+      db.exec('PRAGMA query_only = ON;');
+      db.exec('PRAGMA busy_timeout = 2500;');
+      return db;
+    } catch (err) {
+      if (db) {
+        try { db.close(); } catch {}
+      }
+      lastErr = err;
+      if (attempt < 2 && isTransientLockErr(err)) {
+        sleepSync(45 * (attempt + 1));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr;
+}
+
+function withRoDb(dbPath, fn) {
+  let lastErr;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let db = null;
+    try {
+      db = openRo(dbPath);
+      return fn(db);
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 2 && isTransientLockErr(err)) {
+        sleepSync(50 * (attempt + 1));
+        continue;
+      }
+      throw err;
+    } finally {
+      if (db) {
+        try { db.close(); } catch {}
+      }
+    }
+  }
+  throw lastErr;
 }
 
 // ---------- Lightweight Protobuf Wire Decoder (BigInt-safe) ----------
@@ -230,7 +300,11 @@ function collapseWs(text, maxLen = 240) {
 
 function shortPath(p) {
   if (!p) return '';
-  let norm = String(p).replace(/\\/g, '/');
+  let norm = String(p);
+  if (/^file:\/\//i.test(norm)) {
+    try { norm = decodeURIComponent(norm.replace(/^file:\/\/\/?([a-zA-Z]:)/, '$1').replace(/^file:\/\//i, '')); } catch {}
+  }
+  norm = norm.replace(/\\/g, '/');
   if (HOME_NORM && norm.toLowerCase().startsWith(HOME_NORM.toLowerCase())) {
     norm = '~' + norm.slice(HOME_NORM.length);
   }
@@ -275,9 +349,9 @@ function extractProgramName(cmdLine) {
     let cmd = null;
     for (const tok of tokens) {
       const t = tok.replace(/^["'()]+|["'()]+$/g, '');
-      if (!t) continue;
-      if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(t)) continue;
-      cmd = baseNameCross(t).replace(/\.exe$/i, '');
+      if (!t || t === '&') continue;
+      if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(t) || /^\$env:/i.test(t)) continue;
+      cmd = baseNameCross(t).replace(/\.(?:exe|cmd|bat|ps1|com)$/i, '');
       break;
     }
     if (!cmd) continue;
@@ -297,11 +371,12 @@ function countLines(s) {
 function extractSkillName(pathStr) {
   if (!pathStr) return null;
   const norm = String(pathStr).replace(/\\/g, '/');
-  if (!norm.endsWith('/SKILL.md') && norm !== 'SKILL.md') return null;
+  const normLower = norm.toLowerCase();
+  if (!normLower.endsWith('/skill.md') && normLower !== 'skill.md') return null;
   const parts = norm.split('/').filter(Boolean);
   if (parts.length >= 2) {
     const parent = parts[parts.length - 2];
-    if (parent === 'skills' && parts.length >= 3) return parts[parts.length - 3];
+    if (parent.toLowerCase() === 'skills' && parts.length >= 3) return parts[parts.length - 3];
     return parent;
   }
   return 'skill';
@@ -749,7 +824,7 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
 
   let raw;
   try {
-    raw = fs.readFileSync(filePath, 'utf8');
+    raw = readTextRetry(filePath);
   } catch {
     return empty;
   }
@@ -1798,12 +1873,7 @@ function queryFleet(conn, conversationId) {
     let failC = 0;
     if (fs.existsSync(dbp)) {
       try {
-        const sc = openRo(dbp);
-        try {
-          failC = Number(sc.prepare('SELECT COUNT(*) AS c FROM steps WHERE step_type = 17').get()?.c || 0);
-        } finally {
-          sc.close();
-        }
+        failC = withRoDb(dbp, (sc) => Number(sc.prepare('SELECT COUNT(*) AS c FROM steps WHERE step_type = 17').get()?.c || 0));
       } catch {}
     }
     item.failure_count = failC;
@@ -1899,8 +1969,7 @@ export function readActivity({
   let fleetInfo = { parent: null, children: [], events: [], tasks: [] };
 
   try {
-    const conn = openRo(SUMMARIES_DB);
-    try {
+    withRoDb(SUMMARIES_DB, (conn) => {
       runningSessions = conn
         .prepare(
           `SELECT conversation_id, title, preview, step_count, last_modified_time, status, workspace_uris
@@ -1942,9 +2011,7 @@ export function readActivity({
         target = runningSessions[0] || allSessions[0] || null;
       }
       if (target) fleetInfo = queryFleet(conn, target.conversation_id);
-    } finally {
-      conn.close();
-    }
+    });
   } catch (err) {
     result.ok = false;
     result.warning = `读取 conversation_summaries.db 失败: ${err.message}`;
@@ -2047,8 +2114,7 @@ export function readActivity({
   } else {
     let stepRows = [];
     try {
-      const sconn = openRo(dbPath);
-      try {
+      withRoDb(dbPath, (sconn) => {
         const stRow = sconn
           .prepare('SELECT COALESCE(MAX(idx), 0) AS mx, COUNT(*) AS cnt, SUM(CASE WHEN step_type = 17 THEN 1 ELSE 0 END) AS fails FROM steps')
           .get();
@@ -2066,9 +2132,7 @@ export function readActivity({
             .all();
         }
         agg = analyzeSessionDb(sconn, ctxReport);
-      } finally {
-        sconn.close();
-      }
+      });
     } catch (err) {
       result.warning = `只读打开会话数据库时遇到短暂竞争，将在下次刷新重试: ${err.message}`;
       result.stats = {
@@ -2245,17 +2309,14 @@ export function readAnalytics(rangeName = '7d') {
 
   let rows = [];
   try {
-    const conn = openRo(SUMMARIES_DB);
-    try {
-      rows = conn
+    rows = withRoDb(SUMMARIES_DB, (conn) =>
+      conn
         .prepare(
           `SELECT conversation_id, title, preview, step_count, last_modified_time, status, workspace_uris
            FROM conversation_summaries ORDER BY last_modified_time DESC LIMIT 500`,
         )
-        .all();
-    } finally {
-      conn.close();
-    }
+        .all(),
+    );
   } catch (err) {
     out.ok = false;
     out.warning = `读取 conversation_summaries.db 失败: ${err.message}`;
@@ -2297,8 +2358,7 @@ export function readAnalytics(rangeName = '7d') {
     let sRetrySec = 0;
     if (fs.existsSync(dbPath)) {
       try {
-        const sc = openRo(dbPath);
-        try {
+        withRoDb(dbPath, (sc) => {
           failCnt = Number(sc.prepare('SELECT COUNT(*) AS c FROM steps WHERE step_type = 17').get()?.c || 0);
           sRetrySec = failCnt * 18;
           for (const plRow of sc.prepare('SELECT step_payload FROM steps WHERE step_type = 132').iterate()) {
@@ -2313,16 +2373,14 @@ export function readAnalytics(rangeName = '7d') {
                   progTotals.set(prog, (progTotals.get(prog) || 0) + 1);
                 }
                 const fp = String(ad.Path || ad.AbsolutePath || '');
-                if (fp && fp.includes('SKILL.md')) {
+                if (fp && fp.toLowerCase().includes('skill.md')) {
                   const sk = extractSkillName(fp);
                   if (sk) skillTotals.set(sk, (skillTotals.get(sk) || 0) + 1);
                 }
               }
             }
           }
-        } finally {
-          sc.close();
-        }
+        });
       } catch {}
     }
 

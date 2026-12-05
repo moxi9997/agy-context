@@ -2,6 +2,11 @@
 # Usage: irm https://raw.githubusercontent.com/moxi9997/agy-context/main/scripts/install.ps1 | iex
 $ErrorActionPreference = 'Stop'
 
+# Ensure TLS 1.2 is enabled on Windows PowerShell 5.1 (GitHub requires TLS 1.2+)
+try {
+  [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+} catch {}
+
 $Repo = 'moxi9997/agy-context'
 $PluginsDir = Join-Path $env:USERPROFILE '.gemini\config\plugins'
 $TargetDir = Join-Path $PluginsDir 'agy-context'
@@ -32,18 +37,28 @@ try {
 
   Write-Host "4/4 Installing to $TargetDir..."
   New-Item -ItemType Directory -Force -Path $PluginsDir | Out-Null
-  Expand-Archive -Path $ZipPath -DestinationPath $PluginsDir -Force
+  try {
+    Expand-Archive -Path $ZipPath -DestinationPath $PluginsDir -Force
+  } catch {
+    throw "Failed to extract into $TargetDir (a file may be locked by a running Antigravity session). Disable 'AGY Context' in Plugins or close the sidecar panel, then retry. Details: $($_.Exception.Message)"
+  }
 
   $NodeCmd = Get-Command node -ErrorAction SilentlyContinue
-  $NodeVer = if ($NodeCmd) { (& node -v) } else { '(not found)' }
+  $NodeVer = if ($NodeCmd) { (& node -v).Trim() } else { '(not found)' }
+  $NodeOk = $false
+  if ($NodeVer -match '^v(\d+)\.(\d+)') {
+    $Maj = [int]$Matches[1]
+    $Min = [int]$Matches[2]
+    $NodeOk = ($Maj -gt 22) -or ($Maj -eq 22 -and $Min -ge 5)
+  }
 
   Write-Host ''
   Write-Host "Installed AGY Context v$Version successfully!" -ForegroundColor Green
   Write-Host "  Plugin path : $TargetDir"
   Write-Host "  System Node : $NodeVer"
-  if (-not $NodeCmd) {
+  if (-not $NodeOk) {
     Write-Host '  [Note] Sidecar panel works out of the box using Antigravity bundled Node.' -ForegroundColor Yellow
-    Write-Host '         For the left-sidebar global dashboard & /context MCP App, install Node.js >= 22.5 (Node 24 LTS recommended).' -ForegroundColor Yellow
+    Write-Host '         For the left-sidebar global dashboard (AGY Context MCP App), install Node.js >= 22.5 (Node 24 LTS recommended).' -ForegroundColor Yellow
   }
   Write-Host ''
   Write-Host "Next step: Open Antigravity -> Customizations / Plugins -> Enable (or toggle off/on) 'AGY Context'."

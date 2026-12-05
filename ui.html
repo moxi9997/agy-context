@@ -47,11 +47,20 @@
       --gray-bg: rgba(156, 163, 175, 0.14);
       --gray-border: rgba(156, 163, 175, 0.42);
 
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", Roboto, sans-serif;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box; margin: 0; padding: 0;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.24) transparent;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.38); }
+    ::-webkit-scrollbar-corner { background: transparent; }
 
     html, body {
       width: 100%;
@@ -1031,7 +1040,7 @@
           <button id="followBtn" class="icon-btn active" title="实时流新步骤自动保持在顶部">跟随</button>
           <button id="pauseBtn" class="icon-btn" title="暂停/恢复自动刷新">暂停</button>
           <button id="ccyBtn" class="icon-btn" title="切换费用显示币种 ($ / ¥)">$</button>
-          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v1.3.1</button>
+          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v1.3.2</button>
         </div>
       </div>
 

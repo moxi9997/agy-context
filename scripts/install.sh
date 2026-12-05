@@ -55,7 +55,7 @@ echo "  Plugin path : ${TARGET_DIR}"
 echo "  System Node : ${NODE_VER}"
 if [ "$NODE_VER" = "(not found)" ]; then
   echo "  [Note] Sidecar panel works out of the box using Antigravity bundled Node."
-  echo "         For the left-sidebar global dashboard & /context MCP App, install Node.js >= 22.5 (Node 24 LTS recommended)."
+  echo "         For the left-sidebar global dashboard (AGY Context MCP App), install Node.js >= 22.5 (Node 24 LTS recommended)."
 fi
 echo ""
 echo "Next step: Open Antigravity -> Customizations / Plugins -> Enable (or toggle off/on) 'AGY Context'."
