@@ -156,6 +156,81 @@ function summarizeAnalytics(data) {
   );
 }
 
+function buildGuardedSessionDetail({ selectedSession = '', limit = 120, viewMode = 'window', ctxLimit = 512_000 } = {}) {
+  const data = safeCall(() => readActivity({ selectedSession, limit, viewMode, ctxLimit }));
+  // Adaptive payload guard: keep strictly below MCP 1 MiB trajectory cap even on 3000+ step sessions
+  if (Array.isArray(data?.steps) && data.steps.length > 120) {
+    data.steps = data.steps.slice(-120);
+  }
+  if (Array.isArray(data?.commands?.items) && data.commands.items.length > 80) {
+    data.commands.items = data.commands.items.slice(0, 80);
+  }
+  if (Array.isArray(data?.files?.items) && data.files.items.length > 100) {
+    data.files.items = data.files.items.slice(0, 100);
+  }
+  if (Array.isArray(data?.user_turns)) {
+    for (const ut of data.user_turns) {
+      if (Array.isArray(ut.substeps)) {
+        for (const sb of ut.substeps) {
+          if (sb.reply_text && sb.reply_text.length > 900) sb.reply_text = sb.reply_text.slice(0, 900) + '\n…';
+          if (sb.thought_text && sb.thought_text.length > 400) sb.thought_text = sb.thought_text.slice(0, 400) + '…';
+        }
+      }
+    }
+  }
+  if (Array.isArray(data?.context?.browser_categories)) {
+    for (const cat of data.context.browser_categories) {
+      if (Array.isArray(cat.items)) {
+        if (cat.items.length > 30) cat.items = cat.items.slice(0, 30);
+        for (const it of cat.items) {
+          if (it.content && it.content.length > 2000) it.content = it.content.slice(0, 2000) + '\n…';
+        }
+      }
+    }
+  }
+  if (Buffer.byteLength(JSON.stringify(data), 'utf8') > 820_000) {
+    const uts = data?.user_turns || [];
+    const keepFullFrom = Math.max(0, uts.length - 12);
+    for (let i = 0; i < keepFullFrom; i++) {
+      for (const sb of uts[i].substeps || []) {
+        if (sb.reply_text && sb.reply_text.length > 180) sb.reply_text = sb.reply_text.slice(0, 180) + '…';
+        sb.thought_text = '';
+        if (Array.isArray(sb.tools) && sb.tools.length > 8) sb.tools = sb.tools.slice(0, 8);
+      }
+    }
+    if (Array.isArray(data?.context?.browser_categories)) {
+      for (const cat of data.context.browser_categories) {
+        if (Array.isArray(cat.items)) {
+          if (cat.items.length > 15) cat.items = cat.items.slice(0, 15);
+          for (const it of cat.items) {
+            if (it.content && it.content.length > 600) it.content = it.content.slice(0, 600) + '…';
+          }
+        }
+      }
+    }
+    if (Array.isArray(data?.context?.turns) && data.context.turns.length > 200) {
+      const step = Math.ceil(data.context.turns.length / 200);
+      data.context.turns = data.context.turns.filter((_, idx, arr) => idx % step === 0 || idx === arr.length - 1);
+    }
+  }
+  if (Buffer.byteLength(JSON.stringify(data), 'utf8') > 880_000) {
+    data.steps = (data.steps || []).slice(-60);
+    for (const ut of data?.user_turns || []) {
+      if (Array.isArray(ut.substeps) && ut.substeps.length > 15) {
+        ut.substeps = ut.substeps.slice(-15);
+      }
+    }
+    if (Array.isArray(data?.context?.browser_categories)) {
+      for (const cat of data.context.browser_categories) {
+        if (Array.isArray(cat.items)) {
+          cat.items = cat.items.slice(0, 8).map((it) => ({ ...it, content: (it.content || '').slice(0, 260) }));
+        }
+      }
+    }
+  }
+  return data;
+}
+
 async function handleRequest(req) {
   const { id, method, params } = req;
   if (id === undefined || id === null) {
@@ -259,67 +334,25 @@ async function handleRequest(req) {
         const rawSession = typeof args.session === 'string' ? args.session.trim() : '';
         const selectedSession = rawSession && /^[a-zA-Z0-9_-]{4,80}$/.test(rawSession) ? rawSession : '';
         const ctxLimit = Number.isFinite(Number(args.ctx_limit)) ? Math.max(10_000, Math.min(2_000_000, Math.floor(Number(args.ctx_limit)))) : 512_000;
-        const raw = safeCall(() => readActivity({ selectedSession, limit: 40, viewMode: 'window', ctxLimit }));
-        const ctx = raw?.context || {};
-        // Keep inline trajectory payload super snappy & strictly well under 1 MiB
-        const browserCats = (ctx.browser_categories || []).map((cat) => ({
-          ...cat,
-          items: (cat.items || []).slice(0, 35).map((it) => ({
-            ...it,
-            content: (it.content || '').length > 2400 ? it.content.slice(0, 2400) + '\n…' : (it.content || ''),
-          })),
-        }));
-        const turns = (ctx.turns || []).slice(-120).map((t) => ({
-          step_index: t.step_index,
-          turn_num: t.turn_num,
-          step_in_turn: t.step_in_turn,
-          total: t.total,
-          delta: t.delta,
-          output_tokens: t.output_tokens,
-          cache_hit_rate: t.cache_hit_rate,
-          tps: t.tps,
-          dur_s: t.dur_s,
-          cats: t.cats,
-          delta_cats: t.delta_cats,
-        }));
-        const payload = {
-          _surface: 'aux_context',
-          ok: Boolean(raw?.ok),
-          active: Boolean(raw?.active),
-          session: raw?.session || null,
-          stats: raw?.stats || null,
-          context: {
-            available: Boolean(ctx.available),
-            target_limit: ctx.target_limit || ctxLimit,
-            active_context_tokens: ctx.active_context_tokens || 0,
-            usage_pct: ctx.usage_pct || 0,
-            avg_cache_hit_rate: ctx.avg_cache_hit_rate || 0,
-            latest_cache_hit_rate: ctx.latest_cache_hit_rate || 0,
-            compaction_count: ctx.compaction_count || 0,
-            model: ctx.model || '',
-            turns,
-            browser_categories: browserCats,
-          },
-          warning: raw?.warning || null,
+        const data = buildGuardedSessionDetail({ selectedSession, limit: 120, viewMode: 'window', ctxLimit });
+        data._surface = 'aux_workbench';
+        data.default_tab = 'context';
+        data.plugin_meta = {
+          version: getLocalVersion(),
+          repo: GITHUB_REPO,
+          releases_url: RELEASES_PAGE,
         };
-        if (Buffer.byteLength(JSON.stringify(payload), 'utf8') > 650_000) {
-          for (const cat of payload.context.browser_categories) {
-            cat.items = cat.items.slice(0, 15).map((it) => ({
-              ...it,
-              content: (it.content || '').slice(0, 600),
-            }));
-          }
-        }
-        const pctStr = `${payload.context.usage_pct || 0}%`;
-        const tokStr = `${Math.round((payload.context.active_context_tokens || 0) / 100) / 10}k`;
+        const ctx = data?.context || {};
+        const pctStr = `${ctx.usage_pct || 0}%`;
+        const tokStr = `${Math.round((ctx.active_context_tokens || 0) / 100) / 10}k`;
         sendResult(id, {
           content: [
             {
               type: 'text',
-              text: `AGY Context (${payload.session?.title || selectedSession || 'current'}): ${tokStr} / ${Math.round((payload.context.target_limit || 512000) / 1000)}k (${pctStr}), cache ${((payload.context.avg_cache_hit_rate || 0) * 100).toFixed(1)}%.`,
+              text: `AGY Context (${data?.session?.title || selectedSession || 'current'}): ${tokStr} / ${Math.round((ctx.target_limit || 512000) / 1000)}k (${pctStr}), cache ${((ctx.avg_cache_hit_rate || 0) * 100).toFixed(1)}%.`,
             },
           ],
-          structuredContent: payload,
+          structuredContent: data,
         });
         return;
       }
@@ -330,78 +363,7 @@ async function handleRequest(req) {
         const limit = Number.isFinite(Number(args.limit)) ? Math.max(20, Math.min(200, Math.floor(Number(args.limit)))) : 120;
         const viewMode = args.view === 'full' ? 'full' : 'window';
         const ctxLimit = Number.isFinite(Number(args.ctx_limit)) ? Math.max(10_000, Math.min(2_000_000, Math.floor(Number(args.ctx_limit)))) : 512_000;
-        const data = safeCall(() => readActivity({ selectedSession, limit, viewMode, ctxLimit }));
-        // Adaptive payload guard: keep strictly below MCP 1 MiB trajectory cap even on 3000+ step sessions
-        if (Array.isArray(data?.steps) && data.steps.length > 120) {
-          data.steps = data.steps.slice(-120);
-        }
-        if (Array.isArray(data?.commands?.items) && data.commands.items.length > 80) {
-          data.commands.items = data.commands.items.slice(0, 80);
-        }
-        if (Array.isArray(data?.files?.items) && data.files.items.length > 100) {
-          data.files.items = data.files.items.slice(0, 100);
-        }
-        if (Array.isArray(data?.user_turns)) {
-          for (const ut of data.user_turns) {
-            if (Array.isArray(ut.substeps)) {
-              for (const sb of ut.substeps) {
-                if (sb.reply_text && sb.reply_text.length > 900) sb.reply_text = sb.reply_text.slice(0, 900) + '\n…';
-                if (sb.thought_text && sb.thought_text.length > 400) sb.thought_text = sb.thought_text.slice(0, 400) + '…';
-              }
-            }
-          }
-        }
-        if (Array.isArray(data?.context?.browser_categories)) {
-          for (const cat of data.context.browser_categories) {
-            if (Array.isArray(cat.items)) {
-              if (cat.items.length > 30) cat.items = cat.items.slice(0, 30);
-              for (const it of cat.items) {
-                if (it.content && it.content.length > 2000) it.content = it.content.slice(0, 2000) + '\n…';
-              }
-            }
-          }
-        }
-        if (Buffer.byteLength(JSON.stringify(data), 'utf8') > 820_000) {
-          // Compact older turns' verbose prose while preserving all metrics & recent 12 turns' full text
-          const uts = data?.user_turns || [];
-          const keepFullFrom = Math.max(0, uts.length - 12);
-          for (let i = 0; i < keepFullFrom; i++) {
-            for (const sb of uts[i].substeps || []) {
-              if (sb.reply_text && sb.reply_text.length > 180) sb.reply_text = sb.reply_text.slice(0, 180) + '…';
-              sb.thought_text = '';
-              if (Array.isArray(sb.tools) && sb.tools.length > 8) sb.tools = sb.tools.slice(0, 8);
-            }
-          }
-          if (Array.isArray(data?.context?.browser_categories)) {
-            for (const cat of data.context.browser_categories) {
-              if (Array.isArray(cat.items)) {
-                if (cat.items.length > 15) cat.items = cat.items.slice(0, 15);
-                for (const it of cat.items) {
-                  if (it.content && it.content.length > 600) it.content = it.content.slice(0, 600) + '…';
-                }
-              }
-            }
-          }
-          if (Array.isArray(data?.context?.turns) && data.context.turns.length > 200) {
-            const step = Math.ceil(data.context.turns.length / 200);
-            data.context.turns = data.context.turns.filter((_, idx, arr) => idx % step === 0 || idx === arr.length - 1);
-          }
-        }
-        if (Buffer.byteLength(JSON.stringify(data), 'utf8') > 880_000) {
-          data.steps = (data.steps || []).slice(-60);
-          for (const ut of data?.user_turns || []) {
-            if (Array.isArray(ut.substeps) && ut.substeps.length > 15) {
-              ut.substeps = ut.substeps.slice(-15);
-            }
-          }
-          if (Array.isArray(data?.context?.browser_categories)) {
-            for (const cat of data.context.browser_categories) {
-              if (Array.isArray(cat.items)) {
-                cat.items = cat.items.slice(0, 8).map((it) => ({ ...it, content: (it.content || '').slice(0, 260) }));
-              }
-            }
-          }
-        }
+        const data = buildGuardedSessionDetail({ selectedSession, limit, viewMode, ctxLimit });
         sendResult(id, {
           content: [{ type: 'text', text: `Loaded session ${data?.session?.title || selectedSession}` }],
           structuredContent: data,
