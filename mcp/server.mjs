@@ -53,6 +53,28 @@ const TOOLS = [
     },
   },
   {
+    name: 'show_session_context',
+    title: '上下文',
+    description:
+      'Render an interactive inline Context & Context Browser card directly inside the conversation (current context window usage bar, category breakdown, step selector, full/delta toggle, and expandable Raw/Markdown context browser). Invoke this when the user runs /context or asks to inspect the current session context.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        session: {
+          type: 'string',
+          description: 'Optional conversation ID (defaults to the currently active/running conversation).',
+        },
+        ctx_limit: {
+          type: 'number',
+          description: 'Optional context window limit in tokens (default: 512000).',
+        },
+      },
+    },
+    _meta: {
+      ui: { resourceUri: APP_URI },
+    },
+  },
+  {
     name: 'get_global_insights',
     title: 'Get Global Insights',
     description: 'App-only tool to fetch cross-session global insights for a selected time range.',
@@ -226,6 +248,75 @@ async function handleRequest(req) {
         sendResult(id, {
           content: [{ type: 'text', text: res.ok ? (res.message || '更新完成') : (res.error || '更新失败') }],
           structuredContent: res,
+        });
+        return;
+      }
+
+      if (name === 'show_session_context') {
+        const rawSession = typeof args.session === 'string' ? args.session.trim() : '';
+        const selectedSession = rawSession && /^[a-zA-Z0-9_-]{4,80}$/.test(rawSession) ? rawSession : '';
+        const ctxLimit = Number.isFinite(Number(args.ctx_limit)) ? Math.max(10_000, Math.min(2_000_000, Math.floor(Number(args.ctx_limit)))) : 512_000;
+        const raw = safeCall(() => readActivity({ selectedSession, limit: 40, viewMode: 'window', ctxLimit }));
+        const ctx = raw?.context || {};
+        // Keep inline trajectory payload super snappy & strictly well under 1 MiB
+        const browserCats = (ctx.browser_categories || []).map((cat) => ({
+          ...cat,
+          items: (cat.items || []).slice(0, 35).map((it) => ({
+            ...it,
+            content: (it.content || '').length > 2400 ? it.content.slice(0, 2400) + '\n…' : (it.content || ''),
+          })),
+        }));
+        const turns = (ctx.turns || []).slice(-120).map((t) => ({
+          step_index: t.step_index,
+          turn_num: t.turn_num,
+          step_in_turn: t.step_in_turn,
+          total: t.total,
+          delta: t.delta,
+          output_tokens: t.output_tokens,
+          cache_hit_rate: t.cache_hit_rate,
+          tps: t.tps,
+          dur_s: t.dur_s,
+          cats: t.cats,
+          delta_cats: t.delta_cats,
+        }));
+        const payload = {
+          _surface: 'inline',
+          ok: Boolean(raw?.ok),
+          active: Boolean(raw?.active),
+          session: raw?.session || null,
+          stats: raw?.stats || null,
+          context: {
+            available: Boolean(ctx.available),
+            target_limit: ctx.target_limit || ctxLimit,
+            active_context_tokens: ctx.active_context_tokens || 0,
+            usage_pct: ctx.usage_pct || 0,
+            avg_cache_hit_rate: ctx.avg_cache_hit_rate || 0,
+            latest_cache_hit_rate: ctx.latest_cache_hit_rate || 0,
+            compaction_count: ctx.compaction_count || 0,
+            model: ctx.model || '',
+            turns,
+            browser_categories: browserCats,
+          },
+          warning: raw?.warning || null,
+        };
+        if (Buffer.byteLength(JSON.stringify(payload), 'utf8') > 650_000) {
+          for (const cat of payload.context.browser_categories) {
+            cat.items = cat.items.slice(0, 15).map((it) => ({
+              ...it,
+              content: (it.content || '').slice(0, 600),
+            }));
+          }
+        }
+        const pctStr = `${payload.context.usage_pct || 0}%`;
+        const tokStr = `${Math.round((payload.context.active_context_tokens || 0) / 100) / 10}k`;
+        sendResult(id, {
+          content: [
+            {
+              type: 'text',
+              text: `AGY Context (${payload.session?.title || selectedSession || 'current'}): ${tokStr} / ${Math.round((payload.context.target_limit || 512000) / 1000)}k (${pctStr}), cache ${((payload.context.avg_cache_hit_rate || 0) * 100).toFixed(1)}%.`,
+            },
+          ],
+          structuredContent: payload,
         });
         return;
       }
