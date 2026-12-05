@@ -116,7 +116,7 @@
     .hm-sq.sel { border-color: var(--yellow); box-shadow: 0 0 0 1px var(--yellow); }
 
     /* Row 2: Dual Donut Rings */
-    .overview-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .overview-row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
     @media (max-width: 960px) { .overview-row2 { grid-template-columns: 1fr; } }
     .donut-layout { display: flex; align-items: center; gap: 18px; min-height: 112px; }
     .donut-svg-wrap { position: relative; width: 98px; height: 98px; flex: 0 0 98px; display: flex; align-items: center; justify-content: center; }
@@ -202,7 +202,7 @@
       font-size: 12px; font-weight: 600;
     }
     .cb-hdr:hover { background: var(--bg-hover); }
-    .cb-body { padding: 6px 11px 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 5px; max-height: 240px; overflow-y: auto; }
+    .cb-body { padding: 8px 11px 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; max-height: 520px; overflow-y: auto; min-width: 0; }
 
     /* Fleet Hero & Cards (Fig 3) */
     .fleet-hero {
@@ -297,16 +297,16 @@
     .cb-prop-seg { height: 100%; cursor: pointer; transition: opacity .15s; }
     .cb-prop-seg.dim { opacity: 0.22; }
     .cb-row.focused { border-color: rgba(56,189,248,0.55); box-shadow: 0 0 0 1px rgba(56,189,248,0.25); }
-    .cb-tools-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 4px 0 6px; }
+    .cb-tools-bar { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 2px 0 4px; min-width: 0; }
     .cb-search { flex: 1; min-width: 120px; background: var(--bg-sub); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 4px 8px; font-size: 11.5px; outline: none; }
     .cb-search:focus { border-color: var(--cyan); }
-    .cb-item { border: 1px solid rgba(148,163,184,0.12); border-radius: 6px; background: var(--bg-sub); overflow: hidden; }
-    .cb-item-hdr { display: flex; align-items: center; gap: 8px; padding: 6px 8px; cursor: pointer; font-size: 11.5px; }
+    .cb-item { flex: 0 0 auto; border: 1px solid rgba(148,163,184,0.14); border-radius: 6px; background: var(--bg-sub); overflow: hidden; min-width: 0; }
+    .cb-item-hdr { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 7px 9px; cursor: pointer; font-size: 11.5px; min-width: 0; }
     .cb-item-hdr:hover { background: rgba(148,163,184,0.08); }
-    .cb-viewer { border-top: 1px solid rgba(148,163,184,0.14); background: rgba(2,6,23,0.72); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
-    .cb-viewer-bar { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
-    .cb-viewer-raw { margin: 0; max-height: 280px; overflow: auto; font-family: var(--mono); font-size: 11px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; color: #cbd5e1; }
-    .cb-viewer-md { max-height: 280px; overflow: auto; font-size: 11.5px; line-height: 1.55; color: #e2e8f0; word-break: break-word; }
+    .cb-viewer { flex: 0 0 auto; border-top: 1px solid rgba(148,163,184,0.14); background: rgba(2,6,23,0.78); padding: 9px 11px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .cb-viewer-bar { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); flex-wrap: wrap; }
+    .cb-viewer-raw { flex: 0 0 auto; margin: 0; max-height: 300px; overflow: auto; font-family: var(--mono); font-size: 11.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; color: #cbd5e1; }
+    .cb-viewer-md { flex: 0 0 auto; max-height: 300px; overflow: auto; font-size: 12px; line-height: 1.6; color: #e2e8f0; word-break: break-word; }
     .cb-viewer-md pre { background: rgba(15,23,42,0.9); border: 1px solid var(--border); border-radius: 5px; padding: 6px 8px; overflow-x: auto; font-family: var(--mono); font-size: 10.5px; margin: 5px 0; }
     .cb-viewer-md code { font-family: var(--mono); font-size: 10.5px; background: rgba(148,163,184,0.14); padding: 0 3px; border-radius: 3px; }
     .cb-viewer-md pre code { background: transparent; padding: 0; }
