@@ -353,7 +353,90 @@
       background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(34,197,94,0.32);
     }
 
+    /* ===== Light Theme Adaptation (Calm Linear/GitHub-Light Hierarchy) ===== */
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f2f4f7;
+      --bg-panel: #ffffff;
+      --bg-card: #ffffff;
+      --bg-hover: #f5f7fb;
+      --bg-sub: #f4f6f9;
+      --border: rgba(15, 23, 42, 0.08);
+      --border-hi: rgba(15, 23, 42, 0.16);
+      --text: #1f2937;
+      --muted: #526071;
+      --dim: #7b8794;
+      --cyan: #0369a1;
+      --blue: #1d4ed8;
+      --green: #166534;
+      --emerald: #047857;
+      --yellow: #a16207;
+      --amber: #a16207;
+      --orange: #c2410c;
+      --purple: #6d28d9;
+      --red: #b91c1c;
+    }
+    :root[data-theme="light"] * { scrollbar-color: rgba(15, 23, 42, 0.16) transparent; }
+    :root[data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.16); }
+    :root[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: rgba(15, 23, 42, 0.30); }
+    :root[data-theme="light"] .card,
+    :root[data-theme="light"] .kpi-cell,
+    :root[data-theme="light"] .scard,
+    :root[data-theme="light"] .turn-table-wrap,
+    :root[data-theme="light"] .l-step {
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.035), 0 0 0 1px rgba(15, 23, 42, 0.015);
+    }
+    :root[data-theme="light"] .btn { background: #ffffff; border-color: rgba(15, 23, 42, 0.10); }
+    :root[data-theme="light"] .btn:hover { background: #f3f5f8; }
+    :root[data-theme="light"] .search-box { background: #ffffff; border-color: rgba(15, 23, 42, 0.11); }
+    :root[data-theme="light"] .seg-group { background: #e9edf3; }
+    :root[data-theme="light"] .seg-btn.active { background: #ffffff; color: #1f2937; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.09); }
+    :root[data-theme="light"] .sub-row { background: #f8f9fb; }
+    :root[data-theme="light"] .sub-row td { border-bottom-color: rgba(15, 23, 42, 0.06); }
+    :root[data-theme="light"] .sub-detail-row td { background: #f2f4f8; }
+    :root[data-theme="light"] .detail-pre { background: #ffffff; color: #334155; }
+    :root[data-theme="light"] .tpill.retry { background: rgba(217, 119, 6, 0.11); border-color: rgba(217, 119, 6, 0.28); color: #92400e; }
+    :root[data-theme="light"] .tpill.fail { background: rgba(220, 38, 38, 0.10); border-color: rgba(220, 38, 38, 0.28); color: #b91c1c; }
+    :root[data-theme="light"] .l-step { border-left-width: 2.5px; }
+    :root[data-theme="light"] .l-step.cat-tool { border-left-color: rgba(37, 99, 235, 0.55); }
+    :root[data-theme="light"] .l-step.cat-model { border-left-color: rgba(22, 163, 74, 0.52); }
+    :root[data-theme="light"] .l-step.cat-user { border-left-color: rgba(217, 119, 6, 0.58); }
+    :root[data-theme="light"] .l-step.cat-error { background: #fef5f5; border-left-color: rgba(220, 38, 38, 0.78); }
+    :root[data-theme="light"] .l-code { background: #f4f6f9; border-color: rgba(15, 23, 42, 0.08); color: #1e40af; }
+    :root[data-theme="light"] .fleet-hero {
+      background: linear-gradient(135deg, #f3f0ff 0%, #f8fafc 68%);
+      border-color: rgba(124, 58, 237, 0.18);
+    }
+    :root[data-theme="light"] .fh-box { background: rgba(255, 255, 255, 0.92); }
+    :root[data-theme="light"] .r-bar,
+    :root[data-theme="light"] .seg-bar,
+    :root[data-theme="light"] .dur-track,
+    :root[data-theme="light"] .cb-prop-bar,
+    :root[data-theme="light"] .ctx-meter-track,
+    :root[data-theme="light"] .hm-sq { background: rgba(15, 23, 42, 0.07); }
+    :root[data-theme="light"] .upd-backdrop { background: rgba(15, 23, 42, 0.30); }
+    :root[data-theme="light"] .upd-modal { box-shadow: 0 20px 50px rgba(15, 23, 42, 0.15); }
+    :root[data-theme="light"] .upd-status.ok { color: #166534; }
+    :root[data-theme="light"] .upd-status.err { color: #b91c1c; }
+    :root[data-theme="light"] .upd-notes { color: #334155; }
+    :root[data-theme="light"] .cb-viewer { background: #fafbfd; border-top-color: rgba(15, 23, 42, 0.08); }
+    :root[data-theme="light"] .cb-viewer-raw { color: #334155; }
+    :root[data-theme="light"] .cb-viewer-md { color: #1f2937; }
+    :root[data-theme="light"] .cb-viewer-md pre { background: #f4f6f9; }
+    :root[data-theme="light"] .cb-viewer-md h3,
+    :root[data-theme="light"] .cb-viewer-md h4 { color: #1e40af; }
+    :root[data-theme="light"] .cb-viewer-md mark { background: rgba(250, 204, 21, 0.38); color: #713f12; }
+    :root[data-theme="light"] .cb-row-tint .cb-body { background: #ffffff; }
+    :root[data-theme="light"] .delta-pill { background: rgba(22, 163, 74, 0.10); color: #166534; border-color: rgba(22, 163, 74, 0.28); }
+
   </style>
+  <script>
+    (function () {
+      if (!document.documentElement.dataset.theme && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    })();
+  </script>
 </head>
 <body>
   <div id="root"><div class="loading">正在加载 AGY Context…</div></div>
@@ -644,7 +727,7 @@ container holding the app. Specify either width or maxWidth, and either height o
           ${C.auxWorkbench?`<button class="btn ${C.upd?.has_update?"has-upd":""}" id="btnOpenUpdate">v${K(e.plugin_meta?.version||"1.2.0")}</button>`:""}
         </div>
       </header>
-      ${(e.diagnostics?.items?.length)?`<div style="display:flex;flex-direction:column;gap:6px">${e.diagnostics.items.map(di=>`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:8px;font-size:12px;background:${di.level==="critical"?"rgba(239,68,68,0.12)":"rgba(234,179,8,0.11)"};border:1px solid ${di.level==="critical"?"rgba(239,68,68,0.4)":"rgba(234,179,8,0.36)"};color:${di.level==="critical"?"#fca5a5":"#fde047"}"><span style="flex:1"><strong>\u26A0 ${K(di.title)}</strong>${di.suggestion?` \xB7 <span style="opacity:0.9">${K(di.suggestion)}</span>`:""}</span>${di.copy_cmd?`<button class="btn" data-diagcopy="${K(di.copy_cmd)}" style="padding:2px 8px;font-size:11px">\u590D\u5236 ${K(di.copy_cmd)}</button>`:""}</div>`).join("")}</div>`:""}
+      ${(e.diagnostics?.items?.length)?`<div style="display:flex;flex-direction:column;gap:6px">${e.diagnostics.items.map(di=>`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:8px;font-size:12px;background:${di.level==="critical"?"rgba(239,68,68,0.12)":"rgba(234,179,8,0.11)"};border:1px solid ${di.level==="critical"?"rgba(239,68,68,0.4)":"rgba(234,179,8,0.36)"};color:${di.level==="critical"?"var(--red)":"var(--amber)"}"><span style="flex:1"><strong>\u26A0 ${K(di.title)}</strong>${di.suggestion?` \xB7 <span style="opacity:0.9">${K(di.suggestion)}</span>`:""}</span>${di.copy_cmd?`<button class="btn" data-diagcopy="${K(di.copy_cmd)}" style="padding:2px 8px;font-size:11px">\u590D\u5236 ${K(di.copy_cmd)}</button>`:""}</div>`).join("")}</div>`:""}
 
       <nav class="sub-nav">
         ${[["live",`\u5B9E\u65F6\u6D41 (${(e.steps||[]).length})`],["context",`\u4E0A\u4E0B\u6587 (${o.usage_pct||0}%)`],["stats",`\u7EDF\u8BA1 (${r} \u8F6E)`],["fleet","\u7F16\u961F"],["activity","\u547D\u4EE4 & \u6587\u4EF6"]].map(([a,s])=>`<button class="sub-tab ${C.subTab===a?"active":""}" data-stab="${a}">${s}</button>`).join("")}
@@ -664,7 +747,7 @@ container holding the app. Specify either width or maxWidth, and either height o
           <tr class="sub-detail-row">
             <td colspan="11">
               <div class="detail-box">
-                ${l.errors?.length?`<div style="color:#fca5a5" class="mono">\u2715 \u91CD\u8BD5\u8BB0\u5F55\uFF1A${l.errors.map(K).join(" | ")}</div>`:""}
+                ${l.errors?.length?`<div style="color:var(--red)" class="mono">\u2715 \u91CD\u8BD5\u8BB0\u5F55\uFF1A${l.errors.map(K).join(" | ")}</div>`:""}
                 ${l.reply_text?`<div><div class="dim mono" style="margin-bottom:4px">\u56DE\u7B54 \xB7 ${l.reply_chars} \u5B57\u7B26</div><div class="detail-pre">${K(l.reply_text)}</div></div>`:""}
                 ${l.thought_text?`<div><div class="dim mono" style="margin-bottom:4px">\u601D\u8003\u6458\u8981</div><div class="detail-pre" style="color:var(--muted)">${K(l.thought_text)}</div></div>`:""}
                 ${l.tools?.length?`
@@ -731,7 +814,7 @@ container holding the app. Specify either width or maxWidth, and either height o
     </div>`}function fmtCostApp(u){let v=Number(u||0);return C.ccy==="CNY"?`\xA5${(v*7.2).toFixed(2)}`:`$${v.toFixed(2)}`}
 const CTX_CAT_DEF=[{key:"system",label:"\u7CFB\u7EDF\u63D0\u793A\u4E0E\u6CE8\u5165",color:"#6366f1"},{key:"tool_def",label:"\u5DE5\u5177\u8C03\u7528\u4E0E\u53C2\u6570",color:"#f59e0b"},{key:"user",label:"\u7528\u6237\u6D88\u606F",color:"#22c55e"},{key:"skill",label:"\u6280\u80FD\u6CE8\u5165",color:"#a855f7"},{key:"assistant",label:"\u52A9\u624B\u6D88\u606F\u4E0E\u601D\u8003",color:"#38bdf8"},{key:"tool_result",label:"\u5DE5\u5177\u7ED3\u679C",color:"#14b8a6"}];
 function renderMiniMdApp(txt,q=""){let s=K(String(txt||""));s=s.replace(/```[^\n]*\n([\s\S]*?)```/g,(_,c)=>`<pre><code>${c}</code></pre>`).replace(/^###\s+(.+)$/gm,"<h4>$1</h4>").replace(/^##\s+(.+)$/gm,"<h3>$1</h3>").replace(/`([^`\n]+)`/g,"<code>$1</code>").replace(/\*\*([^*\n]+)\*\*/g,"<strong>$1</strong>").replace(/\n/g,"<br>");if(q&&q.trim()){try{let r=new RegExp(`(${q.trim().replace(/[.*+?^${}()|[\]\\]/g,"\\$&")})`,"gi");s=s.replace(/(>[^<]*<)/g,seg=>seg.replace(r,"<mark>$1</mark>"))}catch{}}return s}
-function buildCtxTlSvg(turns,mode,pinnedIdx,focusedCat,gran,overlay){if(!turns||!turns.length)return'<div class="muted" style="padding:20px;text-align:center">\u6682\u65E0\u66F2\u7EBF</div>';let series=gran==="turn"?Array.from(turns.reduce((m,t,idx)=>{let tn=t.turn_num||(idx+1),cur=m.get(tn);if(!cur)m.set(tn,{...t,_origIdx:idx,dur_s:Number(t.dur_s||0),delta_cats:{...(t.delta_cats||{})}});else{cur.step_index=t.step_index,cur._origIdx=idx,cur.total=t.total,cur.cats=t.cats||cur.cats,cur.dur_s=Math.round((cur.dur_s+Number(t.dur_s||0))*10)/10,cur.tps=t.tps||cur.tps,cur.cache_hit_rate=t.cache_hit_rate,cur.compacted=cur.compacted||t.compacted,cur.had_error=cur.had_error||t.had_error;if(t.delta_cats)for(let c of CTX_CAT_DEF)cur.delta_cats[c.key]=(cur.delta_cats[c.key]||0)+(t.delta_cats[c.key]||0)}return m},new Map).values()):turns.map((t,idx)=>({...t,_origIdx:idx}));let W=540,H=168,padL=46,padR=overlay!=="none"?40:12,padT=16,padB=20,plotW=W-padL-padR,plotH=H-padT-padB,n=series.length,xOf=i=>padL+(n===1?plotW/2:i/(n-1)*plotW),cats=focusedCat?CTX_CAT_DEF.filter(c=>c.key===focusedCat):CTX_CAT_DEF,getVal=(pt,k)=>{let src=mode==="delta"?pt.delta_cats:pt.cats;if(src&&typeof src[k]=="number")return Math.max(0,src[k]);return!focusedCat&&k==="tool_result"?Math.max(0,mode==="delta"?Math.abs(pt.delta||0):(pt.total||0)):0},totals=series.map(pt=>cats.reduce((sum,c)=>sum+getVal(pt,c.key),0)),maxY=Math.max(100,...totals),yOf=v=>padT+plotH-Math.max(0,v)/maxY*plotH,grid="";for(let g=0;g<=3;g++){let v=maxY*g/3,y=yOf(v);grid+=`<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W-padR}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.12)" stroke-dasharray="${g===0?"0":"2,3"}"/>`,grid+=`<text x="${padL-5}" y="${(y+3).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="9" font-family="ui-monospace,monospace">${ve(Math.round(v))}</text>`}let base=new Array(n).fill(0),areas="";for(let cat of cats){let top=[],bot=[];for(let i=0;i<n;i++){let x=xOf(i).toFixed(1),bv=base[i],tv=bv+getVal(series[i],cat.key);base[i]=tv,top.push(`${x},${yOf(tv).toFixed(1)}`),bot.push(`${x},${yOf(bv).toFixed(1)}`)}if(n===1){let yT=yOf(base[0]).toFixed(1),yB=yOf(base[0]-getVal(series[0],cat.key)).toFixed(1);areas+=`<rect x="${padL+10}" y="${yT}" width="${Math.max(8,plotW-20)}" height="${Math.max(1,Number(yB)-Number(yT))}" fill="${cat.color}" opacity="0.84"/>`}else areas+=`<path d="M ${top.join(" L ")} L ${bot.reverse().join(" L ")} Z" fill="${cat.color}" opacity="${focusedCat?"0.88":"0.80"}"/>`}let ovHtml="";if(overlay!=="none"&&n>=2){let ovVals=series.map(pt=>overlay==="tps"?Number(pt.tps||0):overlay==="cache"?Math.round(Number(pt.cache_hit_rate||0)*100):Number(pt.dur_s||0)),ovMax=overlay==="cache"?100:Math.max(1,...ovVals),ovCol=overlay==="tps"?"#fbbf24":overlay==="cache"?"#4ade80":"#93c5fd",ovPts=ovVals.map((v,i)=>`${xOf(i).toFixed(1)},${(padT+plotH-v/ovMax*plotH).toFixed(1)}`).join(" ");ovHtml+=`<polyline points="${ovPts}" fill="none" stroke="${ovCol}" stroke-width="1.5" opacity="0.92"/>`;let fOv=v=>overlay==="cache"?`${Math.round(v)}%`:overlay==="tps"?`${Math.round(v)}`:`${v.toFixed(0)}s`;for(let g=1;g<=3;g++){let v=ovMax*g/3,y=padT+plotH-g/3*plotH;ovHtml+=`<text x="${W-padR+5}" y="${(y+3).toFixed(1)}" text-anchor="start" fill="${ovCol}" opacity="0.82" font-size="8.5" font-family="ui-monospace,monospace">${fOv(v)}</text>`}}let flags="",hits="",hitW=n>1?plotW/(n-1):plotW;series.forEach((pt,i)=>{let cx=xOf(i),sel=pt._origIdx===pinnedIdx;pt.compacted?flags+=`<circle cx="${cx.toFixed(1)}" cy="7" r="3" fill="#facc15"/>`:pt.had_error&&(flags+=`<circle cx="${cx.toFixed(1)}" cy="7" r="2.8" fill="#ef4444"/>`),sel&&(flags+=`<line x1="${cx.toFixed(1)}" y1="${padT}" x2="${cx.toFixed(1)}" y2="${H-padB}" stroke="#fff" stroke-width="1.2" stroke-dasharray="2,2" opacity="0.85"/><circle cx="${cx.toFixed(1)}" cy="${yOf(totals[i]).toFixed(1)}" r="3.6" fill="#fff" stroke="#0f172a" stroke-width="1.2"/>`);let hx=Math.max(padL,cx-hitW/2),hw=Math.max(4,Math.min(W-padR-hx,hitW));hits+=`<rect class="ctx-tl-hit" data-ti="${pt._origIdx}" x="${hx.toFixed(1)}" y="${padT}" width="${hw.toFixed(1)}" height="${plotH}" fill="transparent" style="cursor:pointer"/>`});let xIdxs=n<=5?series.map((_,i)=>i):[0,Math.floor(n/3),Math.floor(2*n/3),n-1],xTicks="";for(let i of new Set(xIdxs)){let pt=series[i],lbl=gran==="turn"?`T${pt.turn_num||i+1}`:`#${pt.step_index}`;xTicks+=`<text x="${xOf(i).toFixed(1)}" y="${H-5}" text-anchor="middle" fill="#64748b" font-size="9" font-family="ui-monospace,monospace">${lbl}</text>`}return`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block">${grid}${areas}${ovHtml}${flags}${xTicks}${hits}</svg>`}
+function buildCtxTlSvg(turns,mode,pinnedIdx,focusedCat,gran,overlay){if(!turns||!turns.length)return'<div class="muted" style="padding:20px;text-align:center">\u6682\u65E0\u66F2\u7EBF</div>';let series=gran==="turn"?Array.from(turns.reduce((m,t,idx)=>{let tn=t.turn_num||(idx+1),cur=m.get(tn);if(!cur)m.set(tn,{...t,_origIdx:idx,dur_s:Number(t.dur_s||0),delta_cats:{...(t.delta_cats||{})}});else{cur.step_index=t.step_index,cur._origIdx=idx,cur.total=t.total,cur.cats=t.cats||cur.cats,cur.dur_s=Math.round((cur.dur_s+Number(t.dur_s||0))*10)/10,cur.tps=t.tps||cur.tps,cur.cache_hit_rate=t.cache_hit_rate,cur.compacted=cur.compacted||t.compacted,cur.had_error=cur.had_error||t.had_error;if(t.delta_cats)for(let c of CTX_CAT_DEF)cur.delta_cats[c.key]=(cur.delta_cats[c.key]||0)+(t.delta_cats[c.key]||0)}return m},new Map).values()):turns.map((t,idx)=>({...t,_origIdx:idx}));let W=540,H=168,padL=46,padR=overlay!=="none"?40:12,padT=16,padB=20,plotW=W-padL-padR,plotH=H-padT-padB,n=series.length,xOf=i=>padL+(n===1?plotW/2:i/(n-1)*plotW),cats=focusedCat?CTX_CAT_DEF.filter(c=>c.key===focusedCat):CTX_CAT_DEF,getVal=(pt,k)=>{let src=mode==="delta"?pt.delta_cats:pt.cats;if(src&&typeof src[k]=="number")return Math.max(0,src[k]);return!focusedCat&&k==="tool_result"?Math.max(0,mode==="delta"?Math.abs(pt.delta||0):(pt.total||0)):0},totals=series.map(pt=>cats.reduce((sum,c)=>sum+getVal(pt,c.key),0)),maxY=Math.max(100,...totals),yOf=v=>padT+plotH-Math.max(0,v)/maxY*plotH,grid="";for(let g=0;g<=3;g++){let v=maxY*g/3,y=yOf(v);grid+=`<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W-padR}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.12)" stroke-dasharray="${g===0?"0":"2,3"}"/>`,grid+=`<text x="${padL-5}" y="${(y+3).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="9" font-family="ui-monospace,monospace">${ve(Math.round(v))}</text>`}let base=new Array(n).fill(0),areas="";for(let cat of cats){let top=[],bot=[];for(let i=0;i<n;i++){let x=xOf(i).toFixed(1),bv=base[i],tv=bv+getVal(series[i],cat.key);base[i]=tv,top.push(`${x},${yOf(tv).toFixed(1)}`),bot.push(`${x},${yOf(bv).toFixed(1)}`)}if(n===1){let yT=yOf(base[0]).toFixed(1),yB=yOf(base[0]-getVal(series[0],cat.key)).toFixed(1);areas+=`<rect x="${padL+10}" y="${yT}" width="${Math.max(8,plotW-20)}" height="${Math.max(1,Number(yB)-Number(yT))}" fill="${cat.color}" opacity="0.84"/>`}else areas+=`<path d="M ${top.join(" L ")} L ${bot.reverse().join(" L ")} Z" fill="${cat.color}" opacity="${focusedCat?"0.88":"0.80"}"/>`}let ovHtml="";if(overlay!=="none"&&n>=2){let ovVals=series.map(pt=>overlay==="tps"?Number(pt.tps||0):overlay==="cache"?Math.round(Number(pt.cache_hit_rate||0)*100):Number(pt.dur_s||0)),ovMax=overlay==="cache"?100:Math.max(1,...ovVals),ovCol=overlay==="tps"?"var(--amber)":overlay==="cache"?"var(--green)":"var(--blue)",ovPts=ovVals.map((v,i)=>`${xOf(i).toFixed(1)},${(padT+plotH-v/ovMax*plotH).toFixed(1)}`).join(" ");ovHtml+=`<polyline points="${ovPts}" fill="none" stroke="${ovCol}" stroke-width="1.5" opacity="0.92"/>`;let fOv=v=>overlay==="cache"?`${Math.round(v)}%`:overlay==="tps"?`${Math.round(v)}`:`${v.toFixed(0)}s`;for(let g=1;g<=3;g++){let v=ovMax*g/3,y=padT+plotH-g/3*plotH;ovHtml+=`<text x="${W-padR+5}" y="${(y+3).toFixed(1)}" text-anchor="start" fill="${ovCol}" opacity="0.82" font-size="8.5" font-family="ui-monospace,monospace">${fOv(v)}</text>`}}let flags="",hits="",hitW=n>1?plotW/(n-1):plotW;series.forEach((pt,i)=>{let cx=xOf(i),sel=pt._origIdx===pinnedIdx;pt.compacted?flags+=`<circle cx="${cx.toFixed(1)}" cy="7" r="3" fill="#facc15"/>`:pt.had_error&&(flags+=`<circle cx="${cx.toFixed(1)}" cy="7" r="2.8" fill="#ef4444"/>`),sel&&(flags+=`<line x1="${cx.toFixed(1)}" y1="${padT}" x2="${cx.toFixed(1)}" y2="${H-padB}" stroke="var(--text)" stroke-width="1.2" stroke-dasharray="2,2" opacity="0.85"/><circle cx="${cx.toFixed(1)}" cy="${yOf(totals[i]).toFixed(1)}" r="3.6" fill="var(--text)" stroke="var(--bg)" stroke-width="1.2"/>`);let hx=Math.max(padL,cx-hitW/2),hw=Math.max(4,Math.min(W-padR-hx,hitW));hits+=`<rect class="ctx-tl-hit" data-ti="${pt._origIdx}" x="${hx.toFixed(1)}" y="${padT}" width="${hw.toFixed(1)}" height="${plotH}" fill="transparent" style="cursor:pointer"/>`});let xIdxs=n<=5?series.map((_,i)=>i):[0,Math.floor(n/3),Math.floor(2*n/3),n-1],xTicks="";for(let i of new Set(xIdxs)){let pt=series[i],lbl=gran==="turn"?`T${pt.turn_num||i+1}`:`#${pt.step_index}`;xTicks+=`<text x="${xOf(i).toFixed(1)}" y="${H-5}" text-anchor="middle" fill="#64748b" font-size="9" font-family="ui-monospace,monospace">${lbl}</text>`}return`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block">${grid}${areas}${ovHtml}${flags}${xTicks}${hits}</svg>`}
 function V0(e){let t=e.context||{},n=t.timing_summary||{wait_s:0,gen_s:0,tool_s:0,retry_s:0,total_s:0,segments:[]},o=(t.breakdown||[]).filter(w=>w.key!=="remaining").map(w=>({...w,val:w.tokens})),r=Hd(o,94,11,ve(t.cumulative_tokens),"\u7D2F\u8BA1\u91CF"),i=[{label:"\u6A21\u578B\u7B49\u5F85 (TTFT)",color:"#3b82f6",val:n.wait_s},{label:"\u6A21\u578B\u601D\u8003\u4E0E\u56DE\u590D",color:"#a855f7",val:n.gen_s},{label:"\u5DE5\u5177\u6267\u884C",color:"#22c55e",val:n.tool_s},{label:"\u91CD\u8BD5\u635F\u8017",color:"#ef4444",val:n.retry_s}],a=Math.max(1,n.total_s||1),s=Hd(i,94,11,Re(n.total_s),"\u603B\u8017\u65F6"),c={wait:"#3b82f6",gen:"#a855f7",tool:"#22c55e",retry:"#ef4444"},l=(n.segments||[]).map(([w,L])=>`<div style="flex:${Math.max(.2,L)};background:${c[w]||"#64748b"}" title="${w}: ${L}s"></div>`).join(""),d=t.turns||[],m=C.pinnedTurnIdx!==null&&C.pinnedTurnIdx<d.length?C.pinnedTurnIdx:d.length?d.length-1:null,p=m!==null?d[m]:null,tlMode=C.tlMode||"total",tlGran=C.tlGran||"step",tlOv=C.tlOv||"dur",fCat=C.focusedCat||null,cbMode=C.cbMode||"full",cbCmp=C.cbCmp||"step",cbSort=C.cbSort||"size",cbRmode=C.cbRmode||"md",cbQ=C.cbQuery||"",bCats=(t.browser_categories&&t.browser_categories.length)?t.browser_categories:(t.context_browser||[]),fCatObj=fCat?bCats.find(w=>w.key===fCat):null,catsSnap=p?.cats||null,dSnap=cbCmp==="turn"?(p?.turn_diff_cats||p?.delta_cats||null):(p?.step_diff_cats||p?.delta_cats||null),estTot=bCats.reduce((sum,w)=>sum+(catsSnap?Number(catsSnap[w.key]||0):Number(w.approx_tokens||0)),0),propBar=bCats.map(w=>{let val=catsSnap?Number(catsSnap[w.key]||0):Number(w.approx_tokens||0),pw=estTot>0?Math.max(.6,val/estTot*100):0,dim=fCat&&fCat!==w.key?"dim":"";return`<div class="cb-prop-seg ${dim}" data-focus-cat="${K(w.key)}" style="width:${pw.toFixed(2)}%;background:${w.color}" title="${K(w.label)}: \u2248${ve(val)}"></div>`}).join(""),catLegend=bCats.map(w=>{let val=catsSnap?Number(catsSnap[w.key]||0):Number(w.approx_tokens||0),pct=p?.total>0?Math.round(val/p.total*100):Math.round(w.pct||0),dim=fCat&&fCat!==w.key?"opacity:0.45":"";return`<span data-focus-cat="${K(w.key)}" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;font-size:11px;${dim}"><span class="sq" style="background:${w.color}"></span>${K(w.label)} <strong class="mono">\u2248${ve(val)}</strong> <span class="muted">${pct}%</span></span>`}).join(""),O=buildCtxTlSvg(d,tlMode,m,fCat,tlGran,tlOv),T=bCats.map(w=>{let L=C.openBrowserKeys.has(w.key),isF=fCat===w.key,dTok=dSnap?Number(dSnap[w.key]||0):Number(w.delta_tokens||0),cTok=cbMode==="delta"?dTok:(catsSnap?Number(catsSnap[w.key]||0):Number(w.approx_tokens||0)),cPct=p?.total>0?Math.round(Math.abs(cTok)/p.total*1000)/10:(w.pct||0),body="";if(L){let items=(w.items||[]).slice();if(p&&C.pinnedTurnIdx!==null&&w.key!=="tool_def")items=items.filter(it=>!it.step_idx||it.step_idx<=p.step_index);let ql=cbQ.trim().toLowerCase();if(ql)items=items.filter(it=>`${it.title||""} ${it.meta||""} ${it.content||it.preview||""}`.toLowerCase().includes(ql));cbSort==="size"?items.sort((x,y)=>(y.tokens||0)-(x.tokens||0)):cbSort==="count"?items.sort((x,y)=>(y.count||1)-(x.count||1)||(y.tokens||0)-(x.tokens||0)):items.sort((x,y)=>String(x.title||"").localeCompare(String(y.title||"")));body=`<div class="cb-body" style="gap:6px"><div class="cb-tools-bar"><input class="cb-search" id="cbSearchApp" placeholder="\u6309\u540D\u79F0\u3001\u53C2\u6570\u6216\u5185\u5BB9\u8FC7\u6EE4\u2026" value="${K(cbQ)}"/><div class="seg-group"><button class="seg-btn ${cbSort==="size"?"active":""}" data-cbsort="size">\u6309\u5927\u5C0F</button><button class="seg-btn ${cbSort==="count"?"active":""}" data-cbsort="count">\u6309\u6B21\u6570</button><button class="seg-btn ${cbSort==="name"?"active":""}" data-cbsort="name">\u6309\u540D\u79F0</button></div></div>${items.map(it=>{let iid=it.id||`${w.key}-${it.step_idx||it.idx}`,openIt=C.openCbItemId===iid,rawT=it.content||it.preview||"",lCnt=it.lines||(rawT?rawT.split("\n").length:0);return`<div class="cb-item"><div class="cb-item-hdr" data-cbitem="${K(iid)}"><span class="dim">${openIt?"\u25BE":"\u25B8"}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${K(it.title||it.preview||"")}</span>${it.meta?`<span class="ws-tag">${K(it.meta)}</span>`:""}<span class="mono" style="color:var(--yellow)">\u2248${ve(it.tokens||0)}</span></div>${openIt?`<div class="cb-viewer"><div class="cb-viewer-bar"><span style="color:${w.color};font-weight:700">${K(w.label)}</span><span>\xB7 ${lCnt} \u884C</span><div class="seg-group" style="margin-left:auto"><button class="seg-btn ${cbRmode==="raw"?"active":""}" data-cbrm="raw">\u539F\u6587</button><button class="seg-btn ${cbRmode==="md"?"active":""}" data-cbrm="md">Markdown</button></div><button class="btn" data-cbcopy="${K(iid)}" style="padding:2px 8px;font-size:11px">\u590D\u5236</button></div>${cbRmode==="raw"?`<pre class="cb-viewer-raw">${K(rawT)}</pre>`:`<div class="cb-viewer-md">${renderMiniMdApp(rawT,cbQ)}</div>`}</div>`:""}</div>`}).join("")||'<div class="dim" style="padding:8px">\u65E0\u5339\u914D\u6761\u76EE</div>'}</div>`}return`
       <div class="cb-row ${isF?"focused":""}" style="border-left-color:${w.color}">
         <div class="cb-hdr" data-cb="${K(w.key)}">
@@ -824,7 +907,7 @@ function V0(e){let t=e.context||{},n=t.timing_summary||{wait_s:0,gen_s:0,tool_s:
     </div>`}function Z0(e){let t=e.fleet||{parent:null,children:[],events:[]},n=t.children||[],o=t.events||[],r=1+(t.parent?1:0)+n.length,i=(e.session?.is_running?1:0)+n.filter(s=>s.is_running).length,a=o.find(s=>s.idx===C.selectedEventIdx)||o[0]||null;return`
     <div class="fleet-hero">
       <div>
-        <div class="mono" style="font-size:10.5px;color:#c084fc;letter-spacing:0.08em">AGENT \u7F51\u7EDC / \u65F6\u95F4\u7EBF</div>
+        <div class="mono" style="font-size:10.5px;color:var(--purple);letter-spacing:0.08em">AGENT \u7F51\u7EDC / \u65F6\u95F4\u7EBF</div>
         <div style="font-size:17px;font-weight:700;margin-top:2px">\u591A Agent \u7F16\u961F</div>
         <div class="muted" style="font-size:11.5px">\u5728\u540C\u4E00\u65F6\u95F4\u7EBF\u4E0A\u89C2\u5BDF\u7236\u5B50 Agent \u59D4\u6D3E\u3001\u6D88\u606F\u901A\u8BAF\u4E0E\u540E\u53F0\u5F02\u6B65\u4EFB\u52A1\u3002</div>
       </div>
@@ -832,7 +915,7 @@ function V0(e){let t=e.context||{},n=t.timing_summary||{wait_s:0,gen_s:0,tool_s:
         <div class="fh-box"><div class="v">${r}</div><div class="k">Agent</div></div>
         <div class="fh-box"><div class="v" style="color:var(--green)">${i}</div><div class="k">\u8FD0\u884C\u4E2D</div></div>
         <div class="fh-box"><div class="v">${o.filter(s=>s.kind==="task").length}</div><div class="k">\u540E\u53F0\u4EFB\u52A1</div></div>
-        <div class="fh-box"><div class="v" style="color:#c084fc">${o.filter(s=>s.kind!=="task").length}</div><div class="k">\u59D4\u6D3E/\u6D88\u606F</div></div>
+        <div class="fh-box"><div class="v" style="color:var(--purple)">${o.filter(s=>s.kind!=="task").length}</div><div class="k">\u59D4\u6D3E/\u6D88\u606F</div></div>
       </div>
     </div>
 
