@@ -1,0 +1,371 @@
+    function renderTurnsInspector(list) {
+      const pane = $('turnsInspector');
+      if (!pane) return;
+      const items = Array.isArray(list) ? list : [];
+      if (!items.length) {
+        pane.innerHTML = `
+          <div class="insp-inner">
+            <div class="empty-state">
+              <div class="empty-icon">▤</div>
+              <div class="empty-title">轮次与步骤检查器</div>
+              <div class="empty-desc">选择左侧任意轮次或子步骤，查看耗时构成、回答、思考与工具调用详情。</div>
+            </div>
+          </div>`;
+        return;
+      }
+
+      let pos = items.findIndex((u) => u.turn_num === state.selectedTurnNum);
+      if (pos < 0) pos = 0;
+      const ut = items[pos];
+      state.selectedTurnNum = ut.turn_num;
+
+      const subs = Array.isArray(ut.substeps) ? ut.substeps : [];
+      let selSub = null;
+      if (state.selectedSubKey) {
+        selSub = subs.find((sb) => `${ut.turn_num}:${sb.sub_num}` === state.selectedSubKey) || null;
+      }
+
+      elTurnsBody.querySelectorAll('.tcard.selected').forEach((el) => el.classList.remove('selected'));
+      elTurnsBody.querySelectorAll('.substep-item.selected').forEach((el) => el.classList.remove('selected'));
+      const activeCard = elTurnsBody.querySelector(`.tcard[data-turn-card="${ut.turn_num}"]`);
+      if (activeCard) activeCard.classList.add('selected');
+      if (selSub) {
+        const activeSub = elTurnsBody.querySelector(`.substep-item[data-subkey="${ut.turn_num}:${selSub.sub_num}"]`);
+        if (activeSub) activeSub.classList.add('selected');
+      }
+
+      const target = selSub || ut;
+      const w = Number(target.wait_s || 0);
+      const g = Number(target.gen_s || 0);
+      const t = Number(target.tool_s || 0);
+      const r = Number(target.retry_s || 0);
+      const tot = Math.max(0.01, w + g + t + r);
+
+      const subChipsHtml = subs.length ? `
+        <div style="display:flex;flex-wrap:wrap;gap:4px">
+          <button class="chip ${!selSub ? 'active' : ''}" data-tinsp-sub="">本轮总览 (${subs.length} 步)</button>
+          ${subs.map((sb) => {
+            const sk = `${ut.turn_num}:${sb.sub_num}`;
+            const act = state.selectedSubKey === sk ? ' active' : '';
+            const hasErr = sb.errors && sb.errors.length ? ' style="border-color:var(--red-border);color:var(--red)"' : '';
+            return `<button class="chip${act}" data-tinsp-sub="${esc(sk)}"${hasErr}>第 ${sb.sub_num} 步 · ${fmtPreciseDur(sb.total_s)}</button>`;
+          }).join('')}
+        </div>` : '';
+
+      const detailSubs = selSub ? [selSub] : subs;
+      const detailBlocksHtml = detailSubs.map((sb) => {
+        const hasAny = sb.errors?.length || sb.reply_text || sb.thought_text || sb.tools?.length;
+        if (!hasAny) return '';
+        return `
+          <div class="insp-section">
+            <div class="insp-sec-hdr">
+              <span>第 ${sb.sub_num} 步 · ${esc(sb.action_summary || '模型执行')}</span>
+              <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">${fmtMsStamp(sb.ts_ms)} · ${fmtPreciseDur(sb.total_s)}</span>
+            </div>
+            ${sb.errors?.length ? `<div style="color:var(--err-fg);font-family:var(--mono);font-size:11px;background:var(--red-bg);border:1px solid var(--red-border);border-radius:5px;padding:6px 8px">✕ 重试：${sb.errors.map(esc).join(' | ')}</div>` : ''}
+            ${sb.reply_text ? `
+              <div>
+                <div class="insp-sec-hdr" style="margin-bottom:4px">
+                  <span style="font-size:10.5px;color:var(--text-dim)">模型回答 · ${sb.reply_chars || sb.reply_text.length} 字符</span>
+                  <button class="chip" data-tinsp-copy="reply:${sb.sub_num}">复制回答</button>
+                </div>
+                <pre class="insp-pre" style="max-height:240px">${esc(sb.reply_text)}</pre>
+              </div>` : ''}
+            ${sb.thought_text ? `
+              <div>
+                <div style="font-size:10.5px;color:var(--text-dim);margin-bottom:4px">思考摘要</div>
+                <pre class="insp-pre" style="max-height:180px;color:var(--text-muted)">${esc(sb.thought_text)}</pre>
+              </div>` : ''}
+            ${sb.tools?.length ? `
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <div style="font-size:10.5px;color:var(--text-dim)">工具调用 (${sb.tools.length})</div>
+                ${sb.tools.map((tl) => `
+                  <div class="insp-code" style="padding:6px 9px;font-size:11px">#${tl.idx} [${esc(tl.name)}] ${esc(tl.command || tl.summary)} ${tl.exit_code !== null && tl.exit_code !== undefined ? `(exit ${tl.exit_code})` : ''} · ${fmtPreciseDur(tl.dur_s)}</div>
+                `).join('')}
+              </div>` : ''}
+          </div>`;
+      }).filter(Boolean).join('');
+
+      pane.innerHTML = `
+        <div class="insp-inner">
+          <div class="insp-hdr">
+            <span class="step-idx" style="font-size:13px;color:var(--fg)">第 ${ut.turn_num} 轮${selSub ? ` · 第 ${selSub.sub_num} 步` : ''}</span>
+            <span style="font-family:var(--mono);font-size:11px;color:var(--cyan)">${selSub ? fmtMsStamp(selSub.ts_ms) : fmtTime(ut.created_ts)}</span>
+            ${ut.retry_count > 0 ? `<span class="badge" style="background:var(--retry-bg);color:var(--retry-fg)">重试 ${ut.retry_count} 次</span>` : ''}
+            <div class="insp-nav">
+              <button class="icon-btn" id="turnInspPrev" ${pos <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↑ 上一轮</button>
+              <button class="icon-btn" id="turnInspNext" ${pos >= items.length - 1 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↓ 下一轮</button>
+            </div>
+          </div>
+
+          <div class="insp-section">
+            <div class="insp-sec-hdr">
+              <span>耗时拆解</span>
+              <strong style="font-family:var(--mono);color:var(--fg)">总计 ${fmtPreciseDur(target.total_s)}</strong>
+            </div>
+            <div class="stack-bar" style="height:8px">
+              <div class="stack-seg" style="width:${(w / tot * 100).toFixed(1)}%;background:#3b82f6" title="首Token等待"></div>
+              <div class="stack-seg" style="width:${(g / tot * 100).toFixed(1)}%;background:#22d3ee" title="模型生成"></div>
+              <div class="stack-seg" style="width:${(t / tot * 100).toFixed(1)}%;background:#f59e0b" title="工具执行"></div>
+              <div class="stack-seg" style="width:${(r / tot * 100).toFixed(1)}%;background:#ef4444" title="重试等待"></div>
+            </div>
+            <div class="insp-meta-grid">
+              <div class="insp-kv"><span class="k" style="color:var(--blue)">首 Token 等待</span><span class="v">${fmtPreciseDur(w)}</span></div>
+              <div class="insp-kv"><span class="k" style="color:var(--cyan)">模型生成</span><span class="v">${fmtPreciseDur(g)}</span></div>
+              <div class="insp-kv"><span class="k" style="color:var(--yellow)">工具执行</span><span class="v">${fmtPreciseDur(t)}</span></div>
+              <div class="insp-kv"><span class="k" style="color:${r > 0 ? 'var(--red)' : 'var(--text-dim)'}">重试损耗</span><span class="v" style="${r > 0 ? 'color:var(--red)' : ''}">${fmtPreciseDur(r)}</span></div>
+            </div>
+          </div>
+
+          <div class="insp-meta-grid">
+            <div class="insp-kv"><span class="k">上下文 Token</span><span class="v">${target.context_tokens ? fmtNum(target.context_tokens) : '—'}</span></div>
+            <div class="insp-kv"><span class="k">输出 Token</span><span class="v">${target.output_tokens ? fmtNum(target.output_tokens) : '—'}</span></div>
+            <div class="insp-kv"><span class="k">缓存命中率</span><span class="v" style="color:var(--green)">${target.context_tokens ? fmtPct(target.cache_hit_rate) : '—'}</span></div>
+            <div class="insp-kv"><span class="k">输出速度</span><span class="v">${target.tps ? target.tps + ' tok/s' : '—'}</span></div>
+          </div>
+
+          <div class="insp-section">
+            <div class="insp-sec-hdr">
+              <span>触发提示词</span>
+              <button class="chip" id="turnInspCopyTrig">复制</button>
+            </div>
+            <div class="step-summary" style="font-size:12px;line-height:1.55;user-select:text">${esc(ut.trigger || '—')}</div>
+          </div>
+
+          ${subChipsHtml}
+          ${detailBlocksHtml || `<div class="insp-section"><div style="font-size:11.5px;color:var(--text-dim)">${esc(ut.reply_preview || '本轮无额外子步骤详情')}</div></div>`}
+        </div>
+      `;
+
+      const prevBtn = $('turnInspPrev');
+      if (prevBtn && pos > 0) {
+        prevBtn.addEventListener('click', () => {
+          state.selectedTurnNum = items[pos - 1].turn_num;
+          state.selectedSubKey = null;
+          renderTurnsInspector(items);
+          const row = elTurnsBody.querySelector(`.tcard[data-turn-card="${state.selectedTurnNum}"]`);
+          if (row) row.scrollIntoView({ block: 'nearest' });
+        });
+      }
+      const nextBtn = $('turnInspNext');
+      if (nextBtn && pos < items.length - 1) {
+        nextBtn.addEventListener('click', () => {
+          state.selectedTurnNum = items[pos + 1].turn_num;
+          state.selectedSubKey = null;
+          renderTurnsInspector(items);
+          const row = elTurnsBody.querySelector(`.tcard[data-turn-card="${state.selectedTurnNum}"]`);
+          if (row) row.scrollIntoView({ block: 'nearest' });
+        });
+      }
+      const copyTrig = $('turnInspCopyTrig');
+      if (copyTrig) {
+        copyTrig.addEventListener('click', () => navigator.clipboard?.writeText(ut.trigger || '').then(() => showToast('已复制触发提示词')).catch(() => {}));
+      }
+      pane.querySelectorAll('[data-tinsp-sub]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedSubKey = btn.dataset.tinspSub || null;
+          renderTurnsInspector(items);
+        });
+      });
+      pane.querySelectorAll('[data-tinsp-copy]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const [, subNumStr] = String(btn.dataset.tinspCopy || '').split(':');
+          const found = subs.find((s) => String(s.sub_num) === subNumStr);
+          if (found?.reply_text && navigator.clipboard) {
+            navigator.clipboard.writeText(found.reply_text).then(() => showToast('已复制模型回答')).catch(() => {});
+          }
+        });
+      });
+    }
+
+    function renderTurns(data, force = false, anchorSpec = null) {
+      const uts = data?.user_turns || [];
+      const sig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${uts.length}|${state.turnsOrder}|${state.turnsQuery}|${Array.from(state.openTurns).join(',')}|${Array.from(state.openSubsteps).join(',')}`;
+      if (!force && sig === state.lastTurnsSig) return;
+      state.lastTurnsSig = sig;
+
+      if (!data?.active || !uts.length) {
+        elTurnsBody.classList.remove('has-split');
+        state.turnsListCache = [];
+        elTurnsBody.innerHTML = `<div class="empty-state"><div class="empty-icon">▤</div><div class="empty-title">暂无轮次统计记录</div></div>`;
+        return;
+      }
+      if (!state._turnsInitDone && uts.length) {
+        state._turnsInitDone = true;
+        state.openTurns.add(uts[uts.length - 1].turn_num);
+      }
+
+      const q = state.turnsQuery.trim().toLowerCase();
+      let list = state.turnsOrder === 'desc' ? uts.slice().reverse() : uts.slice();
+      if (q) {
+        list = list.filter((u) => {
+          const tstr = (u.tools || []).map((x) => x[0]).join(' ');
+          return `${u.turn_num} ${u.trigger} ${tstr} ${u.reply_preview || ''}`.toLowerCase().includes(q);
+        });
+      }
+
+      state.turnsListCache = list;
+      if (list.length && (state.selectedTurnNum === null || !list.some((u) => u.turn_num === state.selectedTurnNum))) {
+        state.selectedTurnNum = list[0].turn_num;
+        state.selectedSubKey = null;
+      }
+
+      const avgDur = uts.reduce((a, u) => a + Number(u.total_s || 0), 0) / Math.max(1, uts.length);
+      const validCache = uts.filter((u) => u.context_tokens > 0);
+      const avgCache = validCache.length ? validCache.reduce((a, u) => a + Number(u.cache_hit_rate || 0), 0) / validCache.length : 0;
+      const validTps = uts.filter((u) => u.tps > 0);
+      const avgTps = validTps.length ? Math.round(validTps.reduce((a, u) => a + Number(u.tps || 0), 0) / validTps.length) : 0;
+      const totalRetries = uts.reduce((a, u) => a + Number(u.retry_count || 0), 0);
+
+      const toolColor = { run_command: '#3b82f6', edit_file: '#f59e0b', write_file: '#22c55e', read_file: '#38bdf8', search_web: '#a855f7' };
+      const drawSegBar = (w, g, t, r) => {
+        const tot = Math.max(0.01, (w || 0) + (g || 0) + (t || 0) + (r || 0));
+        return `<div class="dur-seg" title="首Token等待 ${fmtPreciseDur(w)} | 生成 ${fmtPreciseDur(g)} | 工具 ${fmtPreciseDur(t)} | 重试 ${fmtPreciseDur(r)}">
+          <div style="width:${((w||0)/tot*100).toFixed(1)}%;background:#3b82f6"></div>
+          <div style="width:${((g||0)/tot*100).toFixed(1)}%;background:#22d3ee"></div>
+          <div style="width:${((t||0)/tot*100).toFixed(1)}%;background:#f59e0b"></div>
+          <div style="width:${((r||0)/tot*100).toFixed(1)}%;background:#ef4444"></div>
+        </div>`;
+      };
+
+      const cardsHtml = list.map((ut) => {
+        const isOpen = state.openTurns.has(ut.turn_num);
+        const isSel = ut.turn_num === state.selectedTurnNum;
+        const pills = [
+          ut.failed_tools > 0 ? `<span class="badge badge-error">失败 ${ut.failed_tools}</span>` : '',
+          ...(ut.tools || []).map(([tn, c]) => `<span class="badge-meta"><span class="dot" style="display:inline-block;background:${toolColor[tn]||'#94a3b8'};border-radius:50%;margin-right:3px"></span>${esc(tn)} ×${c}</span>`),
+          ut.output_chars > 0 ? `<span class="badge-meta">→ ${fmtNum(ut.output_chars)} 字符</span>` : '',
+        ].join(' ');
+
+        let subsHtml = '';
+        if (isOpen && Array.isArray(ut.substeps)) {
+          subsHtml = `<div class="substep-list">${ut.substeps.map((sb) => {
+            const skey = `${ut.turn_num}:${sb.sub_num}`;
+            const dOpen = state.openSubsteps.has(skey);
+            const subSel = state.selectedSubKey === skey;
+            const detHtml = dOpen ? `
+              <div class="substep-detail">
+                ${sb.errors?.length ? `<div style="color:var(--err-fg);font-family:var(--mono);font-size:10.5px">✕ 重试：${sb.errors.map(esc).join(' | ')}</div>` : ''}
+                ${sb.reply_text ? `<div><div style="font-size:10px;color:var(--text-dim);margin-bottom:2px">回答 · ${sb.reply_chars} 字符</div><div class="substep-pre">${esc(sb.reply_text)}</div></div>` : ''}
+                ${sb.thought_text ? `<div><div style="font-size:10px;color:var(--text-dim);margin-bottom:2px">思考摘要</div><div class="substep-pre" style="color:var(--text-muted)">${esc(sb.thought_text)}</div></div>` : ''}
+                ${sb.tools?.length ? `<div style="display:flex;flex-direction:column;gap:3px">${sb.tools.map((t) => `
+                  <div class="step-cmd" style="max-height:90px">#${t.idx} [${esc(t.name)}] ${esc(t.command || t.summary)} ${t.exit_code !== null && t.exit_code !== undefined ? `(exit ${t.exit_code})` : ''} · ${fmtPreciseDur(t.dur_s)}</div>
+                `).join('')}</div>` : ''}
+              </div>` : '';
+
+            return `
+              <div class="substep-item${subSel ? ' selected' : ''}" data-subkey="${esc(skey)}" data-turn-parent="${ut.turn_num}">
+                <div class="list-top tcard-top" style="font-family:var(--mono);font-size:10.5px">
+                  <span style="color:var(--fg)">第 ${sb.sub_num} 步<span class="sub-toggle-hint"> · <span style="color:var(--cyan)">${dOpen ? '收起' : '详情'}</span></span></span>
+                  <span style="color:var(--text-dim)">${fmtMsStamp(sb.ts_ms)}</span>
+                  <span style="margin-left:auto">${drawSegBar(sb.wait_s, sb.gen_s, sb.tool_s, sb.retry_s)}</span>
+                  <strong style="color:var(--fg);white-space:nowrap;flex-shrink:0">${fmtPreciseDur(sb.total_s)}</strong>
+                </div>
+                <div style="font-size:11px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(sb.action_summary)}</div>
+                <div class="tcard-metrics" style="font-size:10px">
+                  <span>上下文 <strong>${sb.context_tokens ? fmtNum(sb.context_tokens) : '—'}</strong></span>
+                  <span>输出 <strong>${sb.output_tokens ? fmtNum(sb.output_tokens) : '—'}</strong></span>
+                  <span>缓存 <strong>${sb.context_tokens ? fmtPct(sb.cache_hit_rate) : '—'}</strong></span>
+                  <span>首tok <strong>${fmtPreciseDur(sb.ttft_s)}</strong></span>
+                  <span>模型 <strong>${fmtPreciseDur(sb.model_s)}</strong></span>
+                  <span>速度 <strong>${sb.tps ? sb.tps + ' tok/s' : '—'}</strong></span>
+                  <span>工具 <strong>${fmtPreciseDur(sb.tool_s)}</strong></span>
+                </div>
+              </div>
+              ${detHtml}`;
+          }).join('')}</div>`;
+        }
+
+        return `
+          <div class="tcard ${isOpen ? 'open' : ''}${isSel ? ' selected' : ''}" data-turn-card="${ut.turn_num}">
+            <div class="tcard-main" data-turn-num="${ut.turn_num}">
+              <div class="list-top tcard-top">
+                <span class="step-idx" style="color:var(--fg)">${isOpen ? '▾' : '▸'} 第 ${ut.turn_num} 轮</span>
+                <span style="font-family:var(--mono);font-size:10.5px;color:var(--cyan)">${fmtTime(ut.created_ts)}</span>
+                ${ut.retry_count > 0 ? `<span class="badge" style="background:var(--retry-bg);color:var(--retry-fg)">重试 ${ut.retry_count} 次</span>` : ''}
+                <span style="margin-left:auto;display:flex;align-items:center;gap:6px;flex-shrink:0">
+                  ${drawSegBar(ut.wait_s, ut.gen_s, ut.tool_s, ut.retry_s)}
+                  <strong style="font-family:var(--mono);font-size:11px;white-space:nowrap">${fmtPreciseDur(ut.total_s)}</strong>
+                </span>
+              </div>
+              <div style="font-size:12px;font-weight:600;color:var(--fg)">${esc(ut.trigger)}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:3px">${pills || `<span style="color:var(--text-muted);font-size:11px">${esc(ut.reply_preview || '直接回复')}</span>`}</div>
+              <div class="tcard-metrics">
+                <span>上下文 <strong>${fmtNum(ut.context_tokens)}</strong></span>
+                <span>输出 <strong>${fmtNum(ut.output_tokens)}</strong></span>
+                <span>缓存 <strong>${fmtPct(ut.cache_hit_rate)}</strong></span>
+                <span>首tok <strong>${fmtPreciseDur(ut.ttft_s)}</strong></span>
+                <span>模型 <strong>${fmtPreciseDur(ut.model_s)}</strong></span>
+                <span>速度 <strong>${ut.tps ? ut.tps + ' tok/s' : '—'}</strong></span>
+                <span>工具 <strong>${fmtPreciseDur(ut.tool_s)}</strong></span>
+              </div>
+            </div>
+            ${subsHtml}
+          </div>`;
+      }).join('');
+
+      const prevListPane = elTurnsBody.querySelector('.turns-list-pane');
+      const prevInspPane = $('turnsInspector');
+      const prevInspScrollTop = prevInspPane ? prevInspPane.scrollTop : 0;
+      let effAnchor = anchorSpec;
+      if (!effAnchor && prevListPane && prevListPane.scrollTop > 20) {
+        const pRect = prevListPane.getBoundingClientRect();
+        for (const card of prevListPane.querySelectorAll('.tcard[data-turn-card]')) {
+          if (card.getBoundingClientRect().bottom > pRect.top + 4) {
+            effAnchor = { attr: 'data-turn-card', val: card.dataset.turnCard };
+            break;
+          }
+        }
+      }
+      const prevAnchorEl = effAnchor ? findByData(prevListPane, effAnchor.attr, effAnchor.val) : null;
+      const listSnap = capturePaneScroll(prevListPane, prevAnchorEl);
+
+      elTurnsBody.classList.add('has-split');
+      elTurnsBody.innerHTML = `
+        <div class="turns-split">
+          <div class="turns-list-pane">
+            <div class="turns-summary">
+              <div class="stat-box"><span class="k">总轮次</span><span class="v">${uts.length}</span></div>
+              <div class="stat-box"><span class="k">平均轮耗时</span><span class="v">${fmtPreciseDur(avgDur)}</span></div>
+              <div class="stat-box"><span class="k">平均缓存命中</span><span class="v" style="color:var(--green)">${fmtPct(avgCache)}</span></div>
+              <div class="stat-box"><span class="k">均速 / 重试</span><span class="v">${avgTps ? avgTps + ' t/s' : '—'}</span><span class="sub" style="${totalRetries > 0 ? 'color:var(--red)' : ''}">重试 ${totalRetries} 次</span></div>
+            </div>
+            ${cardsHtml || `<div class="empty-state"><div class="empty-title">暂无匹配的轮次记录</div></div>`}
+          </div>
+          <aside class="turns-detail-pane" id="turnsInspector" aria-label="轮次详情检查器"></aside>
+        </div>`;
+
+      renderTurnsInspector(list);
+
+      const nextListPane = elTurnsBody.querySelector('.turns-list-pane');
+      const nextAnchorEl = effAnchor ? findByData(nextListPane, effAnchor.attr, effAnchor.val) : null;
+      restorePaneScroll(nextListPane, listSnap, nextAnchorEl);
+      const nextInspPane = $('turnsInspector');
+      if (nextInspPane && prevInspScrollTop > 0 && !anchorSpec) nextInspPane.scrollTop = prevInspScrollTop;
+
+      elTurnsBody.querySelectorAll('[data-turn-num]').forEach((el) => {
+        el.addEventListener('click', () => {
+          const n = Number(el.dataset.turnNum);
+          state.selectedTurnNum = n;
+          state.selectedSubKey = null;
+          if (state.openTurns.has(n)) state.openTurns.delete(n); else state.openTurns.add(n);
+          renderTurns(state.lastData, true, { attr: 'data-turn-card', val: n });
+        });
+      });
+      elTurnsBody.querySelectorAll('[data-subkey]').forEach((el) => {
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const k = el.dataset.subkey;
+          const parentTurn = Number(el.dataset.turnParent);
+          if (Number.isFinite(parentTurn)) state.selectedTurnNum = parentTurn;
+          state.selectedSubKey = k;
+          if (document.documentElement.classList.contains('layout-wide')) {
+            renderTurnsInspector(list);
+            return;
+          }
+          if (state.openSubsteps.has(k)) state.openSubsteps.delete(k); else state.openSubsteps.add(k);
+          renderTurns(state.lastData, true, { attr: 'data-subkey', val: k });
+        });
+      });
+    }
+

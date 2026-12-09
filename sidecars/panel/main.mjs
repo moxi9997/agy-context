@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Response, SidecarApp } from 'sidecar_sdk';
-import { readActivity, readAnalytics } from '../../reader.mjs';
+import { readActivity, readAnalytics, searchCrossSessions } from '../../reader.mjs';
 import { applyUpdate, checkUpdate, getLocalVersion, GITHUB_REPO, RELEASES_PAGE } from '../../updater.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -82,6 +82,22 @@ app.api('/api/analytics', async (data) => {
   if (payload?.ok) {
     analyticsCache.set(range, { ts: Date.now(), data: payload });
   }
+  return jsonRes(payload, 200);
+}, 'GET');
+
+// 3.5 Cross-session full-text search (read-only, cached index)
+app.api('/api/search', async (data) => {
+  const query = typeof data?.q === 'string' ? data.q.trim().slice(0, 200) : '';
+  const allowedKinds = new Set(['all', 'command', 'error', 'file', 'user']);
+  const kind = allowedKinds.has(data?.kind) ? data.kind : 'all';
+  const allowedRanges = new Set(['today', '7d', '30d', 'all']);
+  const range = allowedRanges.has(data?.range) ? data.range : '30d';
+  const rawLimit = Number(data?.limit || 60);
+  const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(200, Math.floor(rawLimit))) : 60;
+  const payload = safeCall(
+    () => searchCrossSessions({ query, kind, range, limit }),
+    { query, kind, range, scanned_sessions: 0, total_matches: 0, items: [] },
+  );
   return jsonRes(payload, 200);
 }, 'GET');
 

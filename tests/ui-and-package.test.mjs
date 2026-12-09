@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import { assembleUiHtml } from '../scripts/build-ui.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, '..');
+
+test('ui.html is freshly built and matches modular ui/ sources', () => {
+  const built = assembleUiHtml();
+  const onDisk = fs.readFileSync(path.join(REPO_ROOT, 'ui.html'), 'utf8').replace(/\r\n/g, '\n');
+  assert.equal(onDisk, built, 'Run `node scripts/build-ui.mjs` to sync ui.html with ui/ sources');
+});
+
+test('All inline <script> blocks in ui.html and mcp/insights_app.html are syntactically valid', () => {
+  for (const rel of ['ui.html', 'mcp/insights_app.html']) {
+    const html = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+    const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    assert.ok(scripts.length >= 2, `${rel} should have inline scripts`);
+    scripts.forEach((code, idx) => {
+      if (!code.trim()) return;
+      assert.doesNotThrow(() => new Function(code), `${rel} script[${idx}] failed syntax check`);
+    });
+  }
+});
+
+test('ui.html has zero colliding host theme variables and supports both Light and Dark themes', () => {
+  const ui = fs.readFileSync(path.join(REPO_ROOT, 'ui.html'), 'utf8');
+  const colliding = ui.match(/var\(--(bg|text|border)\)/g) || [];
+  assert.deepEqual(colliding, [], 'Found host-colliding CSS vars in ui.html');
+  assert.ok(ui.includes(':root[data-agy-theme="light"]'), 'Missing light theme palette in ui.html');
+  assert.ok(ui.includes('window.__agySetThemePref'), 'Missing manual theme preference API');
+
+  const app = fs.readFileSync(path.join(REPO_ROOT, 'mcp/insights_app.html'), 'utf8');
+  assert.ok(app.includes(':root[data-theme="light"]'), 'Missing light theme palette in insights_app.html');
+});
+
+test('Export privacy redaction masks usernames, emails, and API tokens', () => {
+  const exportSrc = fs.readFileSync(path.join(REPO_ROOT, 'ui/js/export.js'), 'utf8');
+  const fn = new Function(`${exportSrc}\nreturn redactSensitiveText;`)();
+  const sample = 'Read /Users/alice/app, C:/Users/Carol/doc and C:\\Users\\Bob\\key.txt with api_key=supersecretvalue99 Bearer eyJhbGciOiJIUzI1NiJ9.abc sk-proj1234567890abcdef alice@example.com';
+  const redacted = fn(sample);
+  assert.ok(!redacted.includes('alice'), 'username/email leaked');
+  assert.ok(!redacted.includes('Bob'), 'Windows username leaked');
+  assert.ok(!redacted.includes('Carol'), 'Windows forward-slash username leaked');
+  assert.ok(!redacted.includes('supersecretvalue99'), 'api_key value leaked');
+  assert.ok(!redacted.includes('sk-proj1234567890abcdef'), 'API key leaked');
+  assert.ok(!redacted.includes('eyJhbGciOiJIUzI1NiJ9'), 'Bearer token leaked');
+  assert.ok(redacted.includes('/Users/<user>'));
+  assert.ok(redacted.includes('C:\\Users\\<user>'));
+  assert.ok(redacted.includes('C:/Users/<user>'));
+  assert.ok(redacted.includes('<redacted-email>'));
+});
+
+test('Plugin manifests and config schemas are valid JSON with required keys', () => {
+  const plugin = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'plugin.json'), 'utf8'));
+  assert.equal(plugin.name, 'agy-context');
+  assert.match(plugin.version, /^\d+\.\d+\.\d+$/);
+
+  const sidecar = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'sidecars/panel/sidecar.json'), 'utf8'));
+  assert.equal(sidecar.command, 'node');
+  assert.equal(sidecar.has_web_ui, true);
+
+  const mcp = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'mcp_config.json'), 'utf8'));
+  assert.equal(mcp.mcpServers['agy-context'].command, 'node');
+});

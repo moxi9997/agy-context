@@ -1,0 +1,222 @@
+    // ---------- TAB 1: LIVE TAIL ----------
+    function renderLiveInspector(ordered) {
+      if (!elLiveInspector) return;
+      const list = Array.isArray(ordered) ? ordered : [];
+      if (!list.length) {
+        elLiveInspector.innerHTML = `
+          <div class="insp-inner">
+            <div class="empty-state">
+              <div class="empty-icon">◎</div>
+              <div class="empty-title">步骤详情检查器</div>
+              <div class="empty-desc">选择左侧任意步骤查看完整命令、参数与执行详情。</div>
+            </div>
+          </div>`;
+        return;
+      }
+      let curPos = list.findIndex((s) => s.idx === state.selectedLiveIdx);
+      if (curPos < 0) curPos = 0;
+      const st = list[curPos];
+      state.selectedLiveIdx = st.idx;
+
+      elFeed.querySelectorAll('.step.selected').forEach((el) => el.classList.remove('selected'));
+      const activeRow = elFeed.querySelector(`.step[data-idx="${st.idx}"]`);
+      if (activeRow) activeRow.classList.add('selected');
+
+      const cat = st.category || 'other';
+      const timeStr = fmtTime(st.created_ts) || '—';
+      const durStr = st.duration_s ? fmtPreciseDur(st.duration_s) : '—';
+      const exitStr = st.exit_code === null || st.exit_code === undefined ? '—' : String(st.exit_code);
+      const exitBadge = st.exit_code !== null && st.exit_code !== undefined
+        ? (st.exit_code === 0 ? `<span class="badge badge-exit-ok">exit 0</span>` : `<span class="badge badge-exit-err">exit ${st.exit_code}</span>`)
+        : '';
+      const attemptBadge = st.attempt !== null && st.attempt !== undefined
+        ? `<span class="badge badge-error">第 ${st.attempt} 次重试</span>`
+        : '';
+      const cmdPrefix = st.tool_name === 'run_command' || String(st.summary || '').startsWith('run_command') ? '$ ' : '→ ';
+      const detailText = st.detail && st.detail !== st.summary && st.detail !== st.command ? st.detail : '';
+      const detailLines = detailText ? detailText.split(/\r?\n/).length : 0;
+
+      elLiveInspector.innerHTML = `
+        <div class="insp-inner">
+        <div class="insp-hdr">
+          <span class="step-idx" style="font-size:13px;color:var(--fg)">#${st.idx}</span>
+          <span class="badge badge-${esc(cat)}">${esc(st.label)}</span>
+          ${st.tool_name ? `<span class="badge-meta">${esc(st.tool_name)}</span>` : ''}
+          ${attemptBadge}${exitBadge}
+          <span class="step-time" style="margin-left:0">${esc(timeStr)}</span>
+          <div class="insp-nav">
+            <button class="icon-btn" id="liveInspPrev" ${curPos <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''} title="更新的一步">↑ 较新</button>
+            <button class="icon-btn" id="liveInspNext" ${curPos >= list.length - 1 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''} title="更早的一步">↓ 较早</button>
+          </div>
+        </div>
+
+        <div class="insp-meta-grid">
+          <div class="insp-kv"><span class="k">步骤编号</span><span class="v">#${st.idx}</span></div>
+          <div class="insp-kv"><span class="k">工具 / 类型</span><span class="v">${esc(st.tool_name || st.label)}</span></div>
+          <div class="insp-kv"><span class="k">执行耗时</span><span class="v">${esc(durStr)}</span></div>
+          <div class="insp-kv"><span class="k">退出码</span><span class="v" style="${st.exit_code && st.exit_code !== 0 ? 'color:var(--red)' : (st.exit_code === 0 ? 'color:var(--green)' : '')}">${esc(exitStr)}</span></div>
+        </div>
+
+        <div class="insp-section">
+          <div class="insp-sec-hdr">
+            <span>步骤摘要</span>
+            <button class="chip" id="liveInspCopySum">复制摘要</button>
+          </div>
+          <div class="step-summary" style="font-size:12.5px;line-height:1.55;user-select:text">${esc(st.summary || st.label)}</div>
+        </div>
+
+        ${st.command ? `
+        <div class="insp-section">
+          <div class="insp-sec-hdr">
+            <span>执行命令 / 调用目标</span>
+            <button class="chip" id="liveInspCopyCmd">复制命令</button>
+          </div>
+          <div class="insp-code">${esc(cmdPrefix + st.command)}</div>
+        </div>` : ''}
+
+        ${detailText ? `
+        <div class="insp-section">
+          <div class="insp-sec-hdr">
+            <span>完整详情 · ${detailLines} 行</span>
+            <button class="chip" id="liveInspCopyDet">复制全文</button>
+          </div>
+          <pre class="insp-pre">${esc(detailText)}</pre>
+        </div>` : ''}
+        </div>
+      `;
+
+      const prevBtn = $('liveInspPrev');
+      if (prevBtn && curPos > 0) {
+        prevBtn.addEventListener('click', () => {
+          state.selectedLiveIdx = list[curPos - 1].idx;
+          renderLiveInspector(list);
+          const row = elFeed.querySelector(`.step[data-idx="${state.selectedLiveIdx}"]`);
+          if (row) row.scrollIntoView({ block: 'nearest' });
+        });
+      }
+      const nextBtn = $('liveInspNext');
+      if (nextBtn && curPos < list.length - 1) {
+        nextBtn.addEventListener('click', () => {
+          state.selectedLiveIdx = list[curPos + 1].idx;
+          renderLiveInspector(list);
+          const row = elFeed.querySelector(`.step[data-idx="${state.selectedLiveIdx}"]`);
+          if (row) row.scrollIntoView({ block: 'nearest' });
+        });
+      }
+      const copySum = $('liveInspCopySum');
+      if (copySum) copySum.addEventListener('click', () => navigator.clipboard?.writeText(st.summary || st.label || '').then(() => showToast('已复制步骤摘要')).catch(() => {}));
+      const copyCmd = $('liveInspCopyCmd');
+      if (copyCmd) copyCmd.addEventListener('click', () => navigator.clipboard?.writeText(st.command || '').then(() => showToast('已复制命令')).catch(() => {}));
+      const copyDet = $('liveInspCopyDet');
+      if (copyDet) copyDet.addEventListener('click', () => navigator.clipboard?.writeText(detailText).then(() => showToast('已复制步骤详情')).catch(() => {}));
+    }
+
+    function renderLive(data, force = false) {
+      const liveSig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${data?.steps?.length ?? 0}|${data?.stats?.failure_count ?? 0}|${state.filterCat}|${state.searchQuery}`;
+      if (!force && liveSig === state.lastLiveSig) return;
+      state.lastLiveSig = liveSig;
+
+      if (!data || !data.active) {
+        state.liveOrdered = [];
+        elFeed.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">◎</div>
+            <div class="empty-title">暂无会话记录</div>
+            <div class="empty-desc">已开启纯只读监听，每 2 秒自动检测会话活动。</div>
+          </div>`;
+        elJumpBtn.classList.remove('show');
+        renderLiveInspector([]);
+        return;
+      }
+
+      const steps = data.steps || [];
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = steps.filter((st) => {
+        if (state.filterCat !== 'all' && st.category !== state.filterCat) return false;
+        if (q) {
+          const hay = `#${st.idx} ${st.label} ${st.tool_name} ${st.summary} ${st.command} ${st.detail}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        state.liveOrdered = [];
+        elFeed.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-icon">⌕</div>
+            <div class="empty-title">当前筛选条件下暂无步骤</div>
+            <div class="empty-desc">可切换回“全部”或清空搜索查看最近 ${steps.length} 条步骤。</div>
+          </div>`;
+        elJumpBtn.classList.remove('show');
+        renderLiveInspector([]);
+        return;
+      }
+
+      const wasAtTop = elFeed.scrollTop <= 28;
+      const prevScrollTop = elFeed.scrollTop;
+      const ordered = filtered.slice().sort((a, b) => b.idx - a.idx);
+      state.liveOrdered = ordered;
+      if (state.selectedLiveIdx === null || !ordered.some((s) => s.idx === state.selectedLiveIdx)) {
+        state.selectedLiveIdx = ordered[0].idx;
+      }
+
+      elFeed.innerHTML = ordered.map((st) => {
+        const isExpanded = state.expandedIdx.has(st.idx);
+        const isSelected = st.idx === state.selectedLiveIdx;
+        const cat = st.category || 'other';
+        const timeStr = fmtTime(st.created_ts);
+        const durBadge = st.duration_s && st.duration_s >= 1 ? `<span class="badge-meta">${fmtDuration(st.duration_s)}</span>` : '';
+        const attemptBadge = st.attempt !== null && st.attempt !== undefined ? `<span class="badge badge-error">第 ${st.attempt} 次重试</span>` : '';
+        const exitBadge = st.exit_code !== null && st.exit_code !== undefined && st.exit_code !== 0 ? `<span class="badge badge-exit-err">exit ${st.exit_code}</span>` : '';
+        let cmdBlock = '';
+        if (st.command) {
+          const prefix = st.tool_name === 'run_command' || st.summary.startsWith('run_command') ? '$ ' : '→ ';
+          cmdBlock = `<div class="step-cmd">${esc(prefix + st.command)}</div>`;
+        }
+        const hasExtraDetail = st.detail && st.detail !== st.summary && st.detail !== st.command;
+        const detailBlock = hasExtraDetail ? `<div class="step-detail">${esc(st.detail)}</div>` : '';
+        return `
+          <div class="step cat-${esc(cat)}${isExpanded ? ' expanded' : ''}${isSelected ? ' selected' : ''}" data-idx="${st.idx}">
+            <div class="step-top">
+              <span class="step-idx">#${st.idx}</span>
+              <span class="badge badge-${esc(cat)}">${esc(st.label)}</span>
+              ${attemptBadge}${exitBadge}${durBadge}
+              <span class="step-time">${esc(timeStr)}</span>
+            </div>
+            <div class="step-summary">${esc(st.summary || st.label)}</div>
+            ${cmdBlock}${detailBlock}
+          </div>`;
+      }).join('');
+
+      renderLiveInspector(ordered);
+
+      if (state.autoFollow && wasAtTop) {
+        elFeed.scrollTop = 0;
+        state.unseenCount = 0;
+        elJumpBtn.classList.remove('show');
+      } else {
+        elFeed.scrollTop = prevScrollTop;
+        if (state.unseenCount > 0) {
+          elJumpBtn.textContent = `↑ ${state.unseenCount} 条新步骤`;
+          elJumpBtn.classList.add('show');
+        }
+      }
+    }
+
+    function jumpToLiveStep(stepIdx) {
+      const idx = Number(stepIdx);
+      if (!Number.isFinite(idx)) return;
+      state.selectedLiveIdx = idx;
+      state.expandedIdx.add(idx);
+      state.filterCat = 'all';
+      state.searchQuery = '';
+      if (elSearch) elSearch.value = '';
+      document.querySelectorAll('#view-live .chip').forEach((ch) => ch.classList.toggle('active', ch.dataset.cat === 'all'));
+      switchTab('live');
+      const row = elFeed.querySelector(`.step[data-idx="${idx}"]`);
+      if (row) {
+        row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    }
+

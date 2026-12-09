@@ -266,6 +266,10 @@
       border-radius: 5px; padding: 3px 7px; font-size: 11px; cursor: pointer; font-family: var(--sans);
       transition: color .14s ease, border-color .14s ease, background-color .14s ease; white-space: nowrap;
     }
+    @media (max-width: 440px) {
+      .hdr-actions { gap: 3px; }
+      .icon-btn { padding: 2.5px 5.5px; font-size: 10.5px; }
+    }
     .icon-btn:hover { color: var(--fg); border-color: var(--border-strong); }
     .icon-btn.active { color: var(--blue); border-color: var(--blue-border); background: var(--blue-bg); }
     .icon-btn.live-jump { color: var(--green); border-color: var(--green-border); background: var(--green-bg); }
@@ -924,10 +928,7 @@
     }
     .act-grid { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .act-grid > .list-item { content-visibility: auto; contain-intrinsic-size: auto 58px; }
-    .file-wide-wrap { display: none; }
-    .file-narrow-wrap { display: flex; flex-direction: column; gap: 6px; }
-    .act-grid .list-top, .file-narrow-wrap .list-top { flex-wrap: wrap; gap: 4px 6px; }
-    .file-narrow-wrap .list-name { min-width: 110px; }
+    .act-grid .list-top { flex-wrap: wrap; gap: 4px 6px; }
 
     /* Shared Detail Inspector Panel (Wide Live Tail & Wide Command Workbench) */
     .insp-hdr {
@@ -1119,8 +1120,6 @@
       opacity: 1; pointer-events: auto; overflow-y: auto; overflow-x: hidden;
       transition: opacity 280ms ease 40ms;
     }
-    html.layout-wide .file-narrow-wrap { display: none; }
-    html.layout-wide .file-wide-wrap { display: block; }
 
     /* Compact Wide Mode refinements (when wide triggers at 620-919px on >50% workspace ratio) */
     @media (max-width: 919px) {
@@ -1264,6 +1263,100 @@
     :root[data-agy-theme="light"] .upd-modal { box-shadow: 0 18px 48px rgba(15, 23, 42, 0.15); }
     :root[data-agy-theme="light"] .jump-btn { box-shadow: 0 6px 16px rgba(29, 78, 216, 0.22); }
 
+    /* Cache Drop Root-Cause Attribution Card */
+    .cdrop-item {
+      flex: 0 0 auto;
+      background: var(--bg-code);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--yellow);
+      border-radius: 6px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .cdrop-item.cause-model { border-left-color: var(--purple); }
+    .cdrop-item.cause-compact { border-left-color: var(--cyan); }
+    .cdrop-item.cause-inject { border-left-color: var(--red); }
+    .cdrop-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11px; }
+    .cdrop-drop { font-family: var(--mono); font-size: 10.5px; color: var(--red); font-weight: 700; }
+    .cdrop-detail { font-size: 11px; color: var(--fg); line-height: 1.4; }
+    .cdrop-tip { font-size: 10.5px; color: var(--text-muted); line-height: 1.4; }
+    .cdrop-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 2px; }
+    .link-inline {
+      background: transparent; border: 0; padding: 0; color: var(--cyan); font: inherit;
+      cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
+    }
+    .link-inline:hover { color: var(--blue); }
+
+    /* File Activity Dual-Pane Inspector */
+    .file-card { gap: 4px; transition: border-color .12s, background .12s; }
+    .file-card.expanded { border-color: var(--blue-border); background: var(--bg-hover-item); }
+    .file-chevron {
+      font-family: var(--mono); font-size: 11px; color: var(--text-dim);
+      width: 12px; flex: 0 0 12px; text-align: center;
+    }
+    .file-card.expanded .file-chevron { color: var(--cyan); }
+    .file-inline-tl { display: none; flex-direction: column; gap: 4px; margin-top: 4px; padding-top: 5px; border-top: 1px solid var(--line); }
+    .file-card.expanded .file-inline-tl { display: flex; }
+    html.layout-wide .act-list-pane .file-card .file-inline-tl { display: none !important; }
+    html.layout-wide .act-list-pane .file-card .file-chevron { display: none; }
+    html.layout-wide .act-list-pane .file-card.selected {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.55);
+      box-shadow: inset 2px 0 0 var(--cyan);
+    }
+    :root[data-agy-theme="light"].layout-wide .act-list-pane .file-card.selected {
+      background: rgba(3, 105, 161, 0.07);
+      border-color: rgba(3, 105, 161, 0.35);
+    }
+    .file-tl-item {
+      background: var(--bg-code); border: 1px solid var(--line); border-radius: 6px;
+      padding: 7px 9px; display: flex; flex-direction: column; gap: 3px;
+      cursor: pointer; transition: border-color .12s, background .12s;
+    }
+    .file-tl-item:hover { border-color: var(--blue-border); background: var(--bg-hover-item); }
+    :root[data-agy-theme="light"] .cdrop-item,
+    :root[data-agy-theme="light"] .file-tl-item,
+    :root[data-agy-theme="light"] .shortcut-row {
+      background: #f8f9fb;
+      border-color: rgba(15, 23, 42, 0.08);
+    }
+    :root[data-agy-theme="light"] .file-tl-item:hover {
+      background: #eff4fa;
+      border-color: rgba(37, 99, 235, 0.30);
+    }
+    :root[data-agy-theme="light"] .exp-pre {
+      background: #f7f8fb;
+      border-color: rgba(15, 23, 42, 0.09);
+    }
+    :root[data-agy-theme="light"] .kbd {
+      background: #ffffff;
+      border-color: rgba(15, 23, 42, 0.16);
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.08);
+    }
+
+    /* Session Export Modal & Keyboard Shortcuts Modal */
+    .exp-modal { max-width: 560px; }
+    .exp-pre {
+      max-height: 46vh; overflow: auto; background: var(--bg-inset);
+      border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+      font-family: var(--mono); font-size: 11px; line-height: 1.55; color: var(--pre-fg);
+      white-space: pre-wrap; word-break: break-word; user-select: text; cursor: text;
+    }
+    .shortcut-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 6px; }
+    .shortcut-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--bg-code); border: 1px solid var(--line); border-radius: 6px;
+      padding: 6px 9px; font-size: 11px; color: var(--fg);
+    }
+    .kbd {
+      display: inline-flex; align-items: center; justify-content: center; min-width: 20px;
+      padding: 1px 6px; border-radius: 4px; font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+      background: var(--bg-elev); border: 1px solid var(--border-strong); color: var(--fg);
+      box-shadow: 0 1px 0 var(--line);
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .live-workbench, .act-split, .turns-split, .ctx-cockpit, .fleet-split,
       .live-inspector, .act-detail-pane, .turns-detail-pane, .ctx-col-right, .fleet-col-right,
@@ -1384,14 +1477,33 @@
         return 'dark';
       }
 
-      function syncTheme() {
-        var next = detectHostTheme();
-        if (root.dataset.agyTheme !== next) {
-          root.dataset.agyTheme = next;
+      var THEME_PREF_KEY = 'agy_ctx_theme_pref';
+      function getThemePref() {
+        try {
+          var v = localStorage.getItem(THEME_PREF_KEY);
+          return (v === 'dark' || v === 'light') ? v : 'auto';
+        } catch (_) {
+          return 'auto';
         }
       }
 
+      function syncTheme() {
+        var pref = getThemePref();
+        var next = (pref === 'dark' || pref === 'light') ? pref : detectHostTheme();
+        if (root.dataset.agyTheme !== next) {
+          root.dataset.agyTheme = next;
+        }
+        root.dataset.agyThemePref = pref;
+      }
+
       window.__agySyncTheme = syncTheme;
+      window.__agyGetThemePref = getThemePref;
+      window.__agySetThemePref = function (pref) {
+        var norm = (pref === 'dark' || pref === 'light') ? pref : 'auto';
+        try { localStorage.setItem(THEME_PREF_KEY, norm); } catch (_) {}
+        syncTheme();
+        return norm;
+      };
       syncTheme();
 
       if (typeof MutationObserver === 'function') {
@@ -1428,7 +1540,10 @@
           <button id="followBtn" class="icon-btn active" title="实时流新步骤自动保持在顶部">跟随</button>
           <button id="pauseBtn" class="icon-btn" title="暂停/恢复自动刷新">暂停</button>
           <button id="ccyBtn" class="icon-btn" title="切换费用显示币种 ($ / ¥)">$</button>
-          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v1.3.3</button>
+          <button id="themeBtn" class="icon-btn" title="主题模式：跟随宿主（点击切换深色/浅色，快捷键 t）">◐</button>
+          <button id="exportBtn" class="icon-btn" title="导出会话复盘报告 (快捷键 e)">导出</button>
+          <button id="helpBtn" class="icon-btn" title="键盘快捷键 (快捷键 ?)">?</button>
+          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v1.4.0</button>
         </div>
       </div>
 
@@ -1616,6 +1731,9 @@
       selectedCmdIdx: null,
       cmdListCache: [],
       fileOpFilter: 'all', // 'all' | 'read' | 'edit' | 'write' | 'search'
+      openFilePaths: new Set(),
+      selectedFilePath: null,
+      fileListCache: [],
 
       // Fleet tab
       fleetKind: 'all', // 'all' | 'delegation' | 'message' | 'task'
@@ -1851,6 +1969,9 @@
       state.cmdProgFilter = '';
       state.openCmdIdx.clear();
       state.selectedCmdIdx = null;
+      state.openFilePaths.clear();
+      state.selectedFilePath = null;
+      state.fileListCache = [];
       state.pinnedTurnIdx = null;
       state.openTurns.clear();
       state.openSubsteps.clear();
@@ -2078,6 +2199,22 @@
           elJumpBtn.textContent = `↑ ${state.unseenCount} 条新步骤`;
           elJumpBtn.classList.add('show');
         }
+      }
+    }
+
+    function jumpToLiveStep(stepIdx) {
+      const idx = Number(stepIdx);
+      if (!Number.isFinite(idx)) return;
+      state.selectedLiveIdx = idx;
+      state.expandedIdx.add(idx);
+      state.filterCat = 'all';
+      state.searchQuery = '';
+      if (elSearch) elSearch.value = '';
+      document.querySelectorAll('#view-live .chip').forEach((ch) => ch.classList.toggle('active', ch.dataset.cat === 'all'));
+      switchTab('live');
+      const row = elFeed.querySelector(`.step[data-idx="${idx}"]`);
+      if (row) {
+        row.scrollIntoView({ block: 'center', behavior: 'smooth' });
       }
     }
 
@@ -2735,7 +2872,7 @@
       const fTotals = data.files?.totals || {};
       const skillsLoaded = ctx.skills_loaded || [];
       const skillsHtml = skillsLoaded.length
-        ? `<div class="card" style="order:7">
+        ? `<div class="card">
             <div class="card-hdr"><span class="card-title">技能加载 (SKILL.md)</span><span class="card-sub">${skillsLoaded.length} 个技能</span></div>
             <div style="display:flex;flex-wrap:wrap;gap:5px">${skillsLoaded.map(([sk, cnt]) => `<span class="badge" style="color:var(--purple);background:var(--purple-bg)">${esc(sk)} ×${cnt}</span>`).join('')}</div>
           </div>`
@@ -2753,19 +2890,61 @@
       `).join('') || `<div style="color:var(--text-dim);font-size:11px">暂无模型调用记录</div>`;
 
       const heavyHtml = (ctx.heaviest_steps || []).map((h) => `
-        <div class="list-item">
+        <div class="list-item clickable" data-jump-step="${h.step_index}" title="点击定位到实时流 #${h.step_index}">
           <div class="list-top">
             <span class="step-idx">#${h.step_index}</span>
             <span class="badge badge-tool">${esc(h.label)}</span>
-            <span class="badge-meta" style="margin-left:auto;color:var(--yellow)">≈${fmtNum(h.approx_tokens)} tok</span>
+            <span class="badge-meta" style="margin-left:auto;color:var(--yellow)">≈${fmtNum(h.approx_tokens)} tok ↗</span>
           </div>
           <div class="list-path">${esc(h.preview)}</div>
         </div>
       `).join('') || `<div style="color:var(--text-dim);font-size:11px">暂无大体积步骤</div>`;
 
+      const dropEvents = ctx.cache_drop_events || [];
+      const totalLostCache = dropEvents.reduce((acc, ev) => acc + Number(ev.lost_cache_tokens || 0), 0);
+      const causeClass = (code) => {
+        if (code === 'model_switch') return 'cause-model';
+        if (code === 'compaction') return 'cause-compact';
+        if (code === 'large_injection') return 'cause-inject';
+        return '';
+      };
+      const causeBadge = (ev) => {
+        if (ev.cause_code === 'model_switch') return `<span class="badge" style="color:var(--purple);background:var(--purple-bg)">${esc(ev.cause_label)}</span>`;
+        if (ev.cause_code === 'compaction') return `<span class="badge badge-tool">${esc(ev.cause_label)}</span>`;
+        if (ev.cause_code === 'large_injection') return `<span class="badge badge-error">${esc(ev.cause_label)}</span>`;
+        return `<span class="badge badge-user">${esc(ev.cause_label)}</span>`;
+      };
+      const cacheDropHtml = dropEvents.length
+        ? `<div class="card" id="ctxCacheDropCard">
+            <div class="card-hdr">
+              <span class="card-title">缓存跌落归因诊断</span>
+              <span class="card-sub">${dropEvents.length} 次 · 估算失效 ≈${fmtNum(totalLostCache)} tok</span>
+            </div>
+            <div class="row-list">${dropEvents.slice(0, 8).map((ev) => {
+              const matchedTurnIdx = turns.findIndex((t) => Number(t.step_index) === Number(ev.step_index));
+              return `
+                <div class="cdrop-item ${causeClass(ev.cause_code)}">
+                  <div class="cdrop-top">
+                    <span class="step-idx">#${ev.step_index}</span>
+                    <span class="badge-meta">第 ${ev.turn_num || 1} 轮</span>
+                    ${causeBadge(ev)}
+                    <span class="cdrop-drop">${fmtPct(ev.prev_hit_rate)} → ${fmtPct(ev.hit_rate)} (-${ev.drop_pct}%)</span>
+                    <span class="badge-meta" style="margin-left:auto">失效 ≈${fmtNum(ev.lost_cache_tokens)}</span>
+                  </div>
+                  <div class="cdrop-detail">${esc(ev.cause_detail)}</div>
+                  <div class="cdrop-tip">💡 ${esc(ev.suggestion)}</div>
+                  <div class="cdrop-actions">
+                    ${matchedTurnIdx >= 0 ? `<button class="chip" data-pin-turn="${matchedTurnIdx}">时间线聚焦</button>` : ''}
+                    <button class="chip" data-jump-step="${ev.step_index}">定位步骤 #${ev.step_index} ↗</button>
+                  </div>
+                </div>`;
+            }).join('')}</div>
+          </div>`
+        : '';
+
       const compEvents = ctx.compaction_events || [];
       const compHtml = compEvents.length
-        ? `<div class="card" style="order:8">
+        ? `<div class="card">
             <div class="card-hdr"><span class="card-title">上下文压缩事件</span><span class="card-sub">${compEvents.length} 次</span></div>
             <div class="row-list">${compEvents.slice(-5).reverse().map((c) => `
               <div class="list-item">
@@ -2985,7 +3164,7 @@
                 <div class="stat-box">
                   <span class="k">缓存命中率 (最新 / 平均)</span>
                   <span class="v" style="color:var(--green)">${fmtPct(ctx.latest_cache_hit_rate)} <span style="font-size:11px;color:var(--text-muted)">/ ${fmtPct(ctx.avg_cache_hit_rate)}</span></span>
-                  <span class="sub">缓存跌落 ${ctx.cache_drop_count} 次 · 压缩 ${ctx.compaction_count} 次</span>
+                  <span class="sub">${dropEvents.length ? `<button class="link-inline" id="btnJumpCacheDrop">缓存跌落 ${ctx.cache_drop_count} 次 ↘</button>` : `缓存跌落 ${ctx.cache_drop_count} 次`} · 压缩 ${ctx.compaction_count} 次</span>
                 </div>
               </div>
               <div class="grid-3">
@@ -3043,6 +3222,7 @@
             </div>
 
             <div class="ctx-narrow-slot" id="ctxNarrowSlot">${isWideNow ? '' : ctxBrowserCardsHtml}</div>
+            ${cacheDropHtml}
 
             <div class="card">
               <div class="card-hdr">
@@ -3217,6 +3397,31 @@
           }
         });
       });
+      const btnJumpDrop = $('btnJumpCacheDrop');
+      if (btnJumpDrop) {
+        btnJumpDrop.addEventListener('click', () => {
+          const card = $('ctxCacheDropCard');
+          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+      elCtxBody.querySelectorAll('[data-jump-step]').forEach((el) => {
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          jumpToLiveStep(Number(el.dataset.jumpStep));
+        });
+      });
+      elCtxBody.querySelectorAll('[data-pin-turn]').forEach((btn) => {
+        btn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const ti = Number(btn.dataset.pinTurn);
+          if (!Number.isFinite(ti)) return;
+          state.pinnedTurnIdx = ti;
+          state.timelineOverlay = 'cache';
+          renderContext(state.lastData, true, { id: 'tlWrap' });
+          const tl = $('tlWrap');
+          if (tl) tl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      });
       const cbSearch = $('cbSearchInput');
       if (cbSearch) {
         cbSearch.addEventListener('input', () => {
@@ -3327,9 +3532,7 @@
                   <div class="step-summary" style="font-size:11px">${esc(e.summary)}</div>
                 </div>`).join('') : `<div style="font-size:11px;color:var(--text-dim);text-align:center;padding:16px">这个编队还没有跨 Agent 事件</div>`}
             </div>
-            <div class="substep-pre" style="min-height:110px">
-              ${selEv ? `#${selEv.idx} [${selEv.tool}] ${selEv.actor} (${fmtTime(selEv.created_ts)})\n\n${selEv.summary}` : '选择时间线节点或事件，查看完整记录。'}
-            </div>
+            <div class="substep-pre" style="min-height:110px">${selEv ? esc(`#${selEv.idx} [${selEv.tool}] ${selEv.actor} (${fmtTime(selEv.created_ts)})\n\n${selEv.summary}`) : '选择时间线节点或事件，查看完整记录。'}</div>
           </div>
         </div>
       `;
@@ -3459,9 +3662,127 @@
       });
     }
 
+
     function makeActSig(data) {
       const openCmds = Array.from(state.openCmdIdx).sort((a, b) => a - b).join(',');
-      return `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${data?.commands?.total ?? 0}|${data?.files?.unique_files ?? 0}|${state.actSub}|${state.actQuery}|${state.cmdProgFilter}|${openCmds}|${state.fileOpFilter}`;
+      const openFiles = Array.from(state.openFilePaths).sort().join(',');
+      return `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${data?.commands?.total ?? 0}|${data?.files?.unique_files ?? 0}|${state.actSub}|${state.actQuery}|${state.cmdProgFilter}|${openCmds}|${state.fileOpFilter}|${openFiles}`;
+    }
+
+    function fileOpBadge(op) {
+      if (op === 'edit') return `<span class="badge badge-user">修改</span>`;
+      if (op === 'write') return `<span class="badge badge-model">写入</span>`;
+      if (op === 'read') return `<span class="badge badge-tool">读取</span>`;
+      return `<span class="badge badge-system">搜索</span>`;
+    }
+
+    function renderFileInspector(list) {
+      const pane = $('fileInspector');
+      if (!pane) return;
+      const items = Array.isArray(list) ? list : [];
+      if (!items.length) {
+        pane.innerHTML = `
+          <div class="insp-inner">
+            <div class="empty-state">
+              <div class="empty-icon">▤</div>
+              <div class="empty-title">文件活动检查器</div>
+              <div class="empty-desc">选择左侧任意文件，查看该文件在本会话中的全部读/改/写时间线与行号变更。</div>
+            </div>
+          </div>`;
+        return;
+      }
+      let pos = items.findIndex((f) => f.path === state.selectedFilePath);
+      if (pos < 0) pos = 0;
+      const f = items[pos];
+      state.selectedFilePath = f.path;
+
+      elActBody.querySelectorAll('.file-card.selected').forEach((el) => el.classList.remove('selected'));
+      const activeCard = findByData(elActBody, 'data-file-path', f.path);
+      if (activeCard) activeCard.classList.add('selected');
+
+      const events = Array.isArray(f.events) ? f.events : [];
+      const totalOps = (f.read || 0) + (f.edit || 0) + (f.write || 0) + (f.search || 0);
+
+      pane.innerHTML = `
+        <div class="insp-inner">
+          <div class="insp-hdr">
+            <span class="list-name" style="font-size:13px;flex:0 1 auto">${esc(f.basename)}</span>
+            ${(f.added_lines || f.removed_lines) ? `<span class="diff-add">+${f.added_lines}</span><span class="diff-del">-${f.removed_lines}</span>` : ''}
+            <div class="insp-nav">
+              <button class="icon-btn" id="fileInspJump" title="在实时流中查看最近一次操作">最近 #${f.last_idx} ↗</button>
+              <button class="icon-btn" id="fileInspPrev" ${pos <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↑ 上一个</button>
+              <button class="icon-btn" id="fileInspNext" ${pos >= items.length - 1 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↓ 下一个</button>
+            </div>
+          </div>
+
+          <div class="insp-section">
+            <div class="insp-sec-hdr">
+              <span>文件路径</span>
+              <button class="chip" id="fileInspCopyPath">复制路径</button>
+            </div>
+            <div class="insp-code" style="padding:7px 10px;font-size:11px">${esc(f.path)}</div>
+          </div>
+
+          <div class="insp-meta-grid">
+            <div class="insp-kv"><span class="k">总操作次数</span><span class="v">${totalOps} 次</span></div>
+            <div class="insp-kv"><span class="k">修改 / 写入</span><span class="v">${f.edit || 0} / ${f.write || 0}</span></div>
+            <div class="insp-kv"><span class="k">读取 / 搜索</span><span class="v">${f.read || 0} / ${f.search || 0}</span></div>
+            <div class="insp-kv"><span class="k">估算行变更</span><span class="v"><span class="diff-add">+${f.added_lines || 0}</span> <span class="diff-del">-${f.removed_lines || 0}</span></span></div>
+          </div>
+
+          <div class="insp-section">
+            <div class="insp-sec-hdr">
+              <span>操作时间线</span>
+              <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">${events.length} 条记录（点击定位实时流）</span>
+            </div>
+            <div class="row-list">
+              ${events.length ? events.map((ev) => `
+                <div class="file-tl-item" data-file-ev-step="${ev.idx}" title="点击定位实时流 #${ev.idx}">
+                  <div class="list-top">
+                    <span class="step-idx">#${ev.idx}</span>
+                    ${fileOpBadge(ev.op)}
+                    <span class="badge-meta">${esc(ev.tool || ev.op)}</span>
+                    ${(ev.added_lines || ev.removed_lines) ? `<span class="diff-add">+${ev.added_lines}</span><span class="diff-del">-${ev.removed_lines}</span>` : ''}
+                    ${ev.duration_s ? `<span class="badge-meta">${fmtPreciseDur(ev.duration_s)}</span>` : ''}
+                    <span class="step-time">${fmtTime(ev.created_ts)}</span>
+                  </div>
+                  <div class="step-summary" style="font-size:11.5px">${esc(ev.summary)}</div>
+                </div>
+              `).join('') : `<div style="font-size:11px;color:var(--text-dim);padding:10px;text-align:center">最近一次触达于步骤 #${f.last_idx}</div>`}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const btnJump = $('fileInspJump');
+      if (btnJump) btnJump.addEventListener('click', () => jumpToLiveStep(f.last_idx));
+      const btnPrev = $('fileInspPrev');
+      if (btnPrev && pos > 0) {
+        btnPrev.addEventListener('click', () => {
+          state.selectedFilePath = items[pos - 1].path;
+          renderFileInspector(items);
+          const row = findByData(elActBody, 'data-file-path', state.selectedFilePath);
+          if (row) row.scrollIntoView({ block: 'nearest' });
+        });
+      }
+      const btnNext = $('fileInspNext');
+      if (btnNext && pos < items.length - 1) {
+        btnNext.addEventListener('click', () => {
+          state.selectedFilePath = items[pos + 1].path;
+          renderFileInspector(items);
+          const row = findByData(elActBody, 'data-file-path', state.selectedFilePath);
+          if (row) row.scrollIntoView({ block: 'nearest' });
+        });
+      }
+      const btnCopy = $('fileInspCopyPath');
+      if (btnCopy) {
+        btnCopy.addEventListener('click', () => {
+          navigator.clipboard?.writeText(f.path || '').then(() => showToast('已复制文件路径')).catch(() => {});
+        });
+      }
+      pane.querySelectorAll('[data-file-ev-step]').forEach((el) => {
+        el.addEventListener('click', () => jumpToLiveStep(Number(el.dataset.fileEvStep)));
+      });
     }
 
     // ---------- TAB 3: COMMANDS & FILES ----------
@@ -3533,14 +3854,7 @@
 
       const btnJump = $('cmdInspJump');
       if (btnJump) {
-        btnJump.addEventListener('click', () => {
-          state.selectedLiveIdx = c.idx;
-          state.filterCat = 'all';
-          document.querySelectorAll('#view-live .chip').forEach((ch) => ch.classList.toggle('active', ch.dataset.cat === 'all'));
-          switchTab('live');
-          const row = elFeed.querySelector(`.step[data-idx="${c.idx}"]`);
-          if (row) row.scrollIntoView({ block: 'center' });
-        });
+        btnJump.addEventListener('click', () => jumpToLiveStep(c.idx));
       }
       const btnPrev = $('cmdInspPrev');
       if (btnPrev && pos > 0) {
@@ -3604,14 +3918,14 @@
         }
         const cmdByIdx = new Map(list.map((c) => [c.idx, c]));
         const prevActList = elActBody.querySelector('.act-list-pane');
-        const prevActListTop = prevActList ? prevActList.scrollTop : 0;
+        const prevActListTop = (prevActList && prevActList.dataset.actSub === 'commands') ? prevActList.scrollTop : 0;
         const prevCmdInsp = $('cmdInspector');
         const prevCmdInspTop = prevCmdInsp ? prevCmdInsp.scrollTop : 0;
         elActBody.classList.add('has-split');
 
         elActBody.innerHTML = `
           <div class="act-split">
-            <div class="act-list-pane">
+            <div class="act-list-pane" data-act-sub="commands">
               <div class="card">
                 <div class="grid-3">
                   <div class="stat-box"><span class="k">命令总数</span><span class="v">${cmds.total}</span></div>
@@ -3698,7 +4012,6 @@
           });
         });
       } else {
-        elActBody.classList.remove('has-split');
         const files = data.files || { totals: { read: 0, edit: 0, write: 0, search: 0, added_lines: 0, removed_lines: 0 }, unique_files: 0, items: [] };
         const t = files.totals || {};
         const opBtns = [
@@ -3715,6 +4028,11 @@
           return true;
         });
 
+        state.fileListCache = list;
+        if (list.length && (!state.selectedFilePath || !list.some((f) => f.path === state.selectedFilePath))) {
+          state.selectedFilePath = list[0].path;
+        }
+
         const fileBadges = (f) => [
           f.edit ? `<span class="badge badge-user">改 ${f.edit}</span>` : '',
           f.write ? `<span class="badge badge-model">写 ${f.write}</span>` : '',
@@ -3722,49 +4040,62 @@
           f.search ? `<span class="badge badge-system">搜 ${f.search}</span>` : '',
         ].filter(Boolean).join(' ');
 
+        const prevActList = elActBody.querySelector('.act-list-pane');
+        const prevActListTop = (prevActList && prevActList.dataset.actSub === 'files') ? prevActList.scrollTop : 0;
+        const prevFileInsp = $('fileInspector');
+        const prevFileInspTop = prevFileInsp ? prevFileInsp.scrollTop : 0;
+        elActBody.classList.add('has-split');
+
         elActBody.innerHTML = `
-          <div class="card">
-            <div class="grid-3">
-              <div class="stat-box"><span class="k">涉及文件</span><span class="v">${files.unique_files || 0}</span></div>
-              <div class="stat-box"><span class="k">改写 / 读取</span><span class="v">${(t.edit || 0) + (t.write || 0)} / ${t.read || 0}</span></div>
-              <div class="stat-box"><span class="k">估算行数变化</span><span class="v"><span class="diff-add">+${t.added_lines || 0}</span> <span class="diff-del">-${t.removed_lines || 0}</span></span></div>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:4px">${opBtns}</div>
-          </div>
-          <div class="file-narrow-wrap">
-            ${list.length ? list.map((f) => `
-              <div class="list-item">
-                <div class="list-top">
-                  <span class="list-name" title="${esc(f.path)}">${esc(f.basename)}</span>
-                  ${fileBadges(f)}
-                  ${(f.added_lines || f.removed_lines) ? `<span class="diff-add">+${f.added_lines}</span><span class="diff-del">-${f.removed_lines}</span>` : ''}
+          <div class="act-split">
+            <div class="act-list-pane" data-act-sub="files">
+              <div class="card">
+                <div class="grid-3">
+                  <div class="stat-box"><span class="k">涉及文件</span><span class="v">${files.unique_files || 0}</span></div>
+                  <div class="stat-box"><span class="k">改写 / 读取</span><span class="v">${(t.edit || 0) + (t.write || 0)} / ${t.read || 0}</span></div>
+                  <div class="stat-box"><span class="k">估算行数变化</span><span class="v"><span class="diff-add">+${t.added_lines || 0}</span> <span class="diff-del">-${t.removed_lines || 0}</span></span></div>
                 </div>
-                <div class="list-path">${esc(f.short_path)} · 最近 #${f.last_idx}</div>
-              </div>`).join('') : `<div class="empty-state"><div class="empty-title">暂无匹配的文件活动</div></div>`}
-          </div>
-          <div class="file-wide-wrap">
-            ${list.length ? `
-              <div class="wturn-wrap">
-                <table class="wturn-tbl">
-                  <thead>
-                    <tr>
-                      <th>文件名</th><th>路径</th><th>操作分布</th><th>行数变更</th><th>最近步骤</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    ${list.map((f) => `
-                      <tr class="wturn-row" data-file-step="${f.last_idx}" title="点击定位到实时流 #${f.last_idx}">
-                        <td style="font-weight:600;color:var(--fg);white-space:nowrap">${esc(f.basename)}</td>
-                        <td style="font-family:var(--mono);font-size:10.5px;color:var(--text-dim);word-break:break-all">${esc(f.short_path)}</td>
-                        <td style="white-space:nowrap"><div style="display:flex;gap:4px;align-items:center">${fileBadges(f)}</div></td>
-                        <td style="white-space:nowrap">${(f.added_lines || f.removed_lines) ? `<span class="diff-add">+${f.added_lines}</span> <span class="diff-del">-${f.removed_lines}</span>` : `<span style="color:var(--text-dim)">—</span>`}</td>
-                        <td style="font-family:var(--mono);color:var(--cyan);white-space:nowrap">#${f.last_idx} ↗</td>
-                      </tr>`).join('')}
-                  </tbody>
-                </table>
-              </div>` : `<div class="empty-state"><div class="empty-title">暂无匹配的文件活动</div></div>`}
+                <div style="display:flex;flex-wrap:wrap;gap:4px">${opBtns}</div>
+              </div>
+              <div class="act-grid">
+                ${list.length ? list.map((f) => {
+                  const isOpen = state.openFilePaths.has(f.path);
+                  const isSel = f.path === state.selectedFilePath;
+                  const evs = Array.isArray(f.events) ? f.events : [];
+                  return `
+                    <div class="list-item clickable file-card${isOpen ? ' expanded' : ''}${isSel ? ' selected' : ''}" data-file-path="${esc(f.path)}">
+                      <div class="list-top">
+                        <span class="file-chevron">${isOpen ? '▾' : '▸'}</span>
+                        <span class="list-name" title="${esc(f.path)}">${esc(f.basename)}</span>
+                        ${fileBadges(f)}
+                        ${(f.added_lines || f.removed_lines) ? `<span class="diff-add">+${f.added_lines}</span><span class="diff-del">-${f.removed_lines}</span>` : ''}
+                      </div>
+                      <div class="list-path">${esc(f.short_path)} · 最近 #${f.last_idx}</div>
+                      <div class="file-inline-tl">
+                        ${evs.slice(0, 8).map((ev) => `
+                          <div class="file-tl-item" data-file-ev-step="${ev.idx}" style="padding:5px 7px">
+                            <div class="list-top">
+                              <span class="step-idx">#${ev.idx}</span>
+                              ${fileOpBadge(ev.op)}
+                              <span class="step-summary" style="font-size:11px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ev.summary)}</span>
+                              <span class="step-time">${fmtTime(ev.created_ts)}</span>
+                            </div>
+                          </div>
+                        `).join('') || `<div class="list-path">最近触达于步骤 #${f.last_idx}</div>`}
+                      </div>
+                    </div>`;
+                }).join('') : `<div class="empty-state"><div class="empty-title">暂无匹配的文件活动</div></div>`}
+              </div>
+            </div>
+            <aside class="act-detail-pane" id="fileInspector" aria-label="文件活动详情检查器"></aside>
           </div>
         `;
+
+        renderFileInspector(list);
+        const nextActList = elActBody.querySelector('.act-list-pane');
+        if (nextActList && prevActListTop > 0) nextActList.scrollTop = prevActListTop;
+        const nextFileInsp = $('fileInspector');
+        if (nextFileInsp && prevFileInspTop > 0) nextFileInsp.scrollTop = prevFileInspTop;
 
         elActBody.querySelectorAll('[data-fop]').forEach((b) => {
           b.addEventListener('click', () => {
@@ -3772,19 +4103,415 @@
             renderActivity(state.lastData);
           });
         });
-        elActBody.querySelectorAll('[data-file-step]').forEach((tr) => {
-          tr.addEventListener('click', () => {
-            const stepIdx = Number(tr.dataset.fileStep);
-            if (!Number.isFinite(stepIdx)) return;
-            state.selectedLiveIdx = stepIdx;
-            state.filterCat = 'all';
-            document.querySelectorAll('#view-live .chip').forEach((ch) => ch.classList.toggle('active', ch.dataset.cat === 'all'));
-            switchTab('live');
-            const row = elFeed.querySelector(`.step[data-idx="${stepIdx}"]`);
-            if (row) row.scrollIntoView({ block: 'center' });
+        elActBody.querySelectorAll('.file-card').forEach((card) => {
+          card.addEventListener('click', (ev) => {
+            if (ev.target.closest('[data-file-ev-step]')) return;
+            const fp = card.getAttribute('data-file-path');
+            state.selectedFilePath = fp;
+            if (document.documentElement.classList.contains('layout-wide')) {
+              renderFileInspector(list);
+              return;
+            }
+            const willOpen = !state.openFilePaths.has(fp);
+            if (willOpen) state.openFilePaths.add(fp);
+            else state.openFilePaths.delete(fp);
+            card.classList.toggle('expanded', willOpen);
+            const chev = card.querySelector('.file-chevron');
+            if (chev) chev.textContent = willOpen ? '▾' : '▸';
+            state.lastActSig = makeActSig(state.lastData);
+          });
+        });
+        elActBody.querySelectorAll('[data-file-ev-step]').forEach((el) => {
+          el.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            jumpToLiveStep(Number(el.dataset.fileEvStep));
           });
         });
       }
+    }
+
+    // ---------- SESSION REPORT EXPORT (Markdown / JSON + Privacy Redaction) ----------
+    function redactSensitiveText(input) {
+      let s = String(input ?? '');
+      // Mask macOS/Linux/Windows home directory usernames
+      s = s.replace(/\/Users\/[^/\s"'`]+/g, '/Users/<user>');
+      s = s.replace(/\/home\/[^/\s"'`]+/g, '/home/<user>');
+      s = s.replace(/[A-Za-z]:\\Users\\[^\\\s"'`]+/g, 'C:\\Users\\<user>');
+      s = s.replace(/[A-Za-z]:\/Users\/[^/\s"'`]+/g, 'C:/Users/<user>');
+      // Mask common API keys / tokens / bearer headers / env secrets / emails
+      s = s.replace(/\b(Bearer\s+)[A-Za-z0-9._~+/=-]{12,}/gi, '$1<redacted>');
+      s = s.replace(/\b((?:api[_-]?key|access[_-]?token|auth[_-]?token|secret[_-]?key|password)\s*[=:]\s*["']?)[^\s"'&;,]{8,}/gi, '$1<redacted>');
+      s = s.replace(/\b(sk-[A-Za-z0-9_-]{12,}|AIza[0-9A-Za-z_-]{20,}|gh[pousr]_[A-Za-z0-9_]{16,}|xox[baprs]-[A-Za-z0-9-]{12,}|AKIA[0-9A-Z]{16})\b/g, '<redacted-key>');
+      s = s.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '<redacted-email>');
+      return s;
+    }
+
+    function buildSessionMarkdown(data, { redact = true } = {}) {
+      if (!data?.active || !data.session) return '# AGY Context 会话复盘报告\n\n暂无活动会话数据。';
+      const clean = (v) => (redact ? redactSensitiveText(v) : String(v ?? ''));
+      const sess = data.session;
+      const stats = data.stats || {};
+      const ctx = data.context || {};
+      const tsum = ctx.timing_summary || {};
+      const cmds = data.commands || { total: 0, succeeded: 0, failed: 0, items: [] };
+      const files = data.files || { unique_files: 0, totals: {}, items: [] };
+      const turns = data.user_turns || [];
+      const drops = ctx.cache_drop_events || [];
+      const diags = data.diagnostics?.items || [];
+
+      const lines = [];
+      lines.push(`# AGY Context 会话复盘报告`);
+      lines.push('');
+      lines.push(`- **会话标题**：${clean(sess.title)}`);
+      lines.push(`- **会话 ID**：\`${sess.conversation_id}\``);
+      lines.push(`- **状态 / 模型**：${sess.is_running ? '运行中' : '已结束'} · \`${ctx.model || '未识别'}\``);
+      lines.push(`- **导出时间**：${new Date().toLocaleString()}${redact ? '（已启用隐私脱敏）' : ''}`);
+      lines.push('');
+
+      lines.push('## 核心指标总览');
+      lines.push('');
+      lines.push('| 指标 | 数值 |');
+      lines.push('| --- | --- |');
+      lines.push(`| 总步骤 / 用户轮次 | ${stats.total_steps || 0} 步 / ${turns.length} 轮 |`);
+      lines.push(`| 当前上下文窗口 | ${ctx.usage_pct || 0}% (${fmtNum(ctx.active_context_tokens || 0)} / ${fmtNum(ctx.target_limit || 512000)}) |`);
+      lines.push(`| 累计 Token / 输出 | ${fmtNum(ctx.cumulative_tokens || 0)} / ${fmtNum(ctx.total_output_tokens || 0)} |`);
+      lines.push(`| 缓存命中率（最新 / 平均） | ${fmtPct(ctx.latest_cache_hit_rate)} / ${fmtPct(ctx.avg_cache_hit_rate)} |`);
+      lines.push(`| 缓存跌落 / 自动压缩 | ${ctx.cache_drop_count || 0} 次 / ${ctx.compaction_count || 0} 次 |`);
+      lines.push(`| 吐字速度（均值 / 峰值） | ${ctx.avg_tps || 0} / ${ctx.peak_tps || 0} tok/s |`);
+      lines.push(`| 估算参考费用 | ${fmtCost(ctx.estimated_cost_usd)} |`);
+      lines.push(`| 耗时拆解（等待 / 生成 / 工具 / 重试） | ${fmtDuration(tsum.wait_s)} / ${fmtDuration(tsum.gen_s)} / ${fmtDuration(tsum.tool_s)} / ${fmtDuration(tsum.retry_s)} |`);
+      lines.push(`| 失败重试 / 终端命令 / 涉及文件 | ${stats.failure_count || 0} 次 / ${cmds.total || 0} 条 / ${files.unique_files || 0} 个 |`);
+      lines.push('');
+
+      if (diags.length) {
+        lines.push('## 智能诊断告警');
+        lines.push('');
+        for (const d of diags) {
+          lines.push(`- **[${d.level}]** ${clean(d.title)}${d.suggestion ? ` — ${clean(d.suggestion)}` : ''}`);
+        }
+        lines.push('');
+      }
+
+      if (drops.length) {
+        lines.push('## 缓存跌落归因');
+        lines.push('');
+        for (const ev of drops.slice(0, 12)) {
+          lines.push(`- **#${ev.step_index}（第 ${ev.turn_num || 1} 轮）· ${ev.cause_label}**：${fmtPct(ev.prev_hit_rate)} → ${fmtPct(ev.hit_rate)}（失效 ≈${fmtNum(ev.lost_cache_tokens)} tok）— ${clean(ev.cause_detail)}`);
+        }
+        lines.push('');
+      }
+
+      if (turns.length) {
+        lines.push('## 轮次耗时摘要（最近 20 轮）');
+        lines.push('');
+        lines.push('| 轮次 | 触发摘要 | 耗时 | 缓存命中 | 重试 |');
+        lines.push('| --- | --- | --- | --- | --- |');
+        for (const ut of turns.slice(-20)) {
+          const trig = clean(ut.trigger || '—').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').slice(0, 64);
+          lines.push(`| #${ut.turn_num} | ${trig} | ${fmtPreciseDur(ut.total_s)} | ${fmtPct(ut.cache_hit_rate)} | ${ut.retry_count || 0} |`);
+        }
+        lines.push('');
+      }
+
+      const fileItems = (files.items || []).slice(0, 25);
+      if (fileItems.length) {
+        lines.push('## 涉及文件清单（Top 25）');
+        lines.push('');
+        for (const f of fileItems) {
+          const ops = [
+            f.edit ? `改${f.edit}` : '',
+            f.write ? `写${f.write}` : '',
+            f.read ? `读${f.read}` : '',
+            f.search ? `搜${f.search}` : '',
+          ].filter(Boolean).join('/');
+          const diff = (f.added_lines || f.removed_lines) ? ` (+${f.added_lines}/-${f.removed_lines})` : '';
+          lines.push(`- \`${clean(f.short_path || f.path)}\` · ${ops}${diff} · 最近 #${f.last_idx}`);
+        }
+        lines.push('');
+      }
+
+      const cmdItems = (cmds.items || []).slice(0, 20);
+      if (cmdItems.length) {
+        lines.push('## 最近执行命令（Top 20）');
+        lines.push('');
+        for (const c of cmdItems) {
+          const exitStr = c.exit_code === null || c.exit_code === undefined ? '' : ` (exit ${c.exit_code})`;
+          const cmdOne = clean(c.command || '').replace(/\r?\n/g, ' ').slice(0, 120);
+          lines.push(`- **#${c.idx}** \`${c.program}\`${exitStr} · ${fmtDuration(c.duration_s)} — \`${cmdOne}\``);
+        }
+        lines.push('');
+      }
+
+      return lines.join('\n');
+    }
+
+    function downloadTextFile(filename, text, mime = 'text/plain;charset=utf-8') {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function initExportController() {
+      const modalHtml = `
+        <div id="expBackdrop" class="upd-backdrop" role="dialog" aria-modal="true" aria-label="导出会话复盘报告">
+          <div class="upd-modal exp-modal">
+            <div class="upd-hdr">
+              <div class="upd-title">导出会话复盘报告</div>
+              <button id="expClose" class="upd-close" title="关闭 (Esc)">×</button>
+            </div>
+            <div class="upd-opt">
+              <label><input type="checkbox" id="expRedactChk" checked /> 隐私脱敏（自动隐藏用户名路径、邮箱与疑似密钥）</label>
+            </div>
+            <pre id="expPreview" class="exp-pre"></pre>
+            <div class="upd-actions">
+              <button id="expBtnJson" class="upd-act-btn">下载 JSON</button>
+              <button id="expBtnMd" class="upd-act-btn">下载 .md</button>
+              <button id="expBtnCopy" class="upd-act-btn primary">复制 Markdown</button>
+            </div>
+          </div>
+        </div>`;
+      document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+      const backdrop = $('expBackdrop');
+      const chkRedact = $('expRedactChk');
+      const preview = $('expPreview');
+
+      function refreshPreview() {
+        preview.textContent = buildSessionMarkdown(state.lastData, { redact: chkRedact.checked });
+      }
+
+      function openExport() {
+        if (!state.lastData?.active) {
+          showToast('当前暂无可导出的会话数据');
+          return;
+        }
+        refreshPreview();
+        backdrop.classList.add('open');
+      }
+
+      function closeExport() {
+        backdrop.classList.remove('open');
+      }
+
+      window.__agyOpenExport = openExport;
+      window.__agyCloseExport = closeExport;
+
+      const btn = $('exportBtn');
+      if (btn) btn.addEventListener('click', openExport);
+      $('expClose').addEventListener('click', closeExport);
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeExport(); });
+      chkRedact.addEventListener('change', refreshPreview);
+
+      $('expBtnCopy').addEventListener('click', () => {
+        const md = buildSessionMarkdown(state.lastData, { redact: chkRedact.checked });
+        navigator.clipboard?.writeText(md).then(() => showToast('已复制 Markdown 复盘报告')).catch(() => showToast('复制失败，请手动选中复制'));
+      });
+
+      $('expBtnMd').addEventListener('click', () => {
+        const md = buildSessionMarkdown(state.lastData, { redact: chkRedact.checked });
+        const cid = (state.lastData?.session?.conversation_id || 'session').slice(0, 8);
+        downloadTextFile(`agy-context-${cid}.md`, md, 'text/markdown;charset=utf-8');
+        showToast('已导出 Markdown 报告');
+      });
+
+      $('expBtnJson').addEventListener('click', () => {
+        const raw = JSON.stringify(state.lastData || {}, null, 2);
+        const text = chkRedact.checked ? redactSensitiveText(raw) : raw;
+        const cid = (state.lastData?.session?.conversation_id || 'session').slice(0, 8);
+        downloadTextFile(`agy-context-${cid}.json`, text, 'application/json;charset=utf-8');
+        showToast('已导出 JSON 快照');
+      });
+    }
+
+    // ---------- KEYBOARD SHORTCUTS & THEME PREFERENCE SWITCHER ----------
+    function initThemeAndShortcuts() {
+      const themeBtn = $('themeBtn');
+      const helpBtn = $('helpBtn');
+
+      const THEME_META = {
+        auto: { icon: '◐', label: '跟随宿主', title: '主题：跟随宿主（点击切换深色/浅色，快捷键 t）' },
+        dark: { icon: '☾', label: '固定深色', title: '主题：固定深色（点击切换浅色，快捷键 t）' },
+        light: { icon: '☀', label: '固定浅色', title: '主题：固定浅色（点击恢复跟随宿主，快捷键 t）' },
+      };
+
+      function syncThemeBtn() {
+        if (!themeBtn || typeof window.__agyGetThemePref !== 'function') return;
+        const pref = window.__agyGetThemePref();
+        const meta = THEME_META[pref] || THEME_META.auto;
+        themeBtn.textContent = meta.icon;
+        themeBtn.title = meta.title;
+        themeBtn.classList.toggle('active', pref !== 'auto');
+      }
+
+      function cycleThemePref() {
+        if (typeof window.__agyGetThemePref !== 'function' || typeof window.__agySetThemePref !== 'function') return;
+        const cur = window.__agyGetThemePref();
+        const next = cur === 'auto' ? 'dark' : (cur === 'dark' ? 'light' : 'auto');
+        window.__agySetThemePref(next);
+        syncThemeBtn();
+        showToast(`主题已切换：${THEME_META[next].label}`);
+      }
+
+      if (themeBtn) themeBtn.addEventListener('click', cycleThemePref);
+      syncThemeBtn();
+
+      const helpModalHtml = `
+        <div id="helpBackdrop" class="upd-backdrop" role="dialog" aria-modal="true" aria-label="键盘快捷键说明">
+          <div class="upd-modal" style="max-width:440px">
+            <div class="upd-hdr">
+              <div class="upd-title">键盘快捷键</div>
+              <button id="helpClose" class="upd-close" title="关闭 (Esc)">×</button>
+            </div>
+            <div class="shortcut-grid">
+              <div class="shortcut-row"><span>切换 5 个标签页</span><span><span class="kbd">1</span>–<span class="kbd">5</span></span></div>
+              <div class="shortcut-row"><span>聚焦当前页搜索</span><span class="kbd">/</span></div>
+              <div class="shortcut-row"><span>检查器上一条 / 下一条</span><span><span class="kbd">k</span> / <span class="kbd">j</span></span></div>
+              <div class="shortcut-row"><span>方向键上下切换</span><span><span class="kbd">↑</span> / <span class="kbd">↓</span></span></div>
+              <div class="shortcut-row"><span>切换主题（跟随/深/浅）</span><span class="kbd">t</span></div>
+              <div class="shortcut-row"><span>导出会话复盘报告</span><span class="kbd">e</span></div>
+              <div class="shortcut-row"><span>立即刷新数据</span><span class="kbd">r</span></div>
+              <div class="shortcut-row"><span>关闭弹窗 / 清空搜索</span><span class="kbd">Esc</span></div>
+            </div>
+          </div>
+        </div>`;
+      document.body.insertAdjacentHTML('beforeend', helpModalHtml);
+
+      const helpBackdrop = $('helpBackdrop');
+      function openHelp() { helpBackdrop.classList.add('open'); }
+      function closeHelp() { helpBackdrop.classList.remove('open'); }
+      if (helpBtn) helpBtn.addEventListener('click', () => (helpBackdrop.classList.contains('open') ? closeHelp() : openHelp()));
+      $('helpClose').addEventListener('click', closeHelp);
+      helpBackdrop.addEventListener('click', (e) => { if (e.target === helpBackdrop) closeHelp(); });
+
+      function stepActiveList(delta) {
+        if (state.tab === 'live' && state.liveOrdered.length) {
+          let pos = state.liveOrdered.findIndex((s) => s.idx === state.selectedLiveIdx);
+          if (pos < 0) pos = 0;
+          const next = Math.max(0, Math.min(state.liveOrdered.length - 1, pos + delta));
+          state.selectedLiveIdx = state.liveOrdered[next].idx;
+          renderLiveInspector(state.liveOrdered);
+          const row = elFeed.querySelector(`.step[data-idx="${state.selectedLiveIdx}"]`);
+          if (row) row.scrollIntoView({ block: 'nearest' });
+          return true;
+        }
+        if (state.tab === 'turns' && state.turnsListCache.length) {
+          let pos = state.turnsListCache.findIndex((u) => u.turn_num === state.selectedTurnNum);
+          if (pos < 0) pos = 0;
+          const next = Math.max(0, Math.min(state.turnsListCache.length - 1, pos + delta));
+          state.selectedTurnNum = state.turnsListCache[next].turn_num;
+          state.selectedSubKey = null;
+          renderTurnsInspector(state.turnsListCache);
+          const row = elTurnsBody.querySelector(`.tcard[data-turn-card="${state.selectedTurnNum}"]`);
+          if (row) row.scrollIntoView({ block: 'nearest' });
+          return true;
+        }
+        if (state.tab === 'activity') {
+          if (state.actSub === 'commands' && state.cmdListCache.length) {
+            let pos = state.cmdListCache.findIndex((c) => c.idx === state.selectedCmdIdx);
+            if (pos < 0) pos = 0;
+            const next = Math.max(0, Math.min(state.cmdListCache.length - 1, pos + delta));
+            state.selectedCmdIdx = state.cmdListCache[next].idx;
+            renderCmdInspector(state.cmdListCache);
+            const row = elActBody.querySelector(`.cmd-card[data-cmd-idx="${state.selectedCmdIdx}"]`);
+            if (row) row.scrollIntoView({ block: 'nearest' });
+            return true;
+          }
+          if (state.actSub === 'files' && state.fileListCache.length) {
+            let pos = state.fileListCache.findIndex((f) => f.path === state.selectedFilePath);
+            if (pos < 0) pos = 0;
+            const next = Math.max(0, Math.min(state.fileListCache.length - 1, pos + delta));
+            state.selectedFilePath = state.fileListCache[next].path;
+            renderFileInspector(state.fileListCache);
+            const row = findByData(elActBody, 'data-file-path', state.selectedFilePath);
+            if (row) row.scrollIntoView({ block: 'nearest' });
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function focusActiveSearch() {
+        const map = { live: elSearch, turns: elTurnsSearch, activity: elActSearch, fleet: elFleetSearch, context: $('cbSearchInput') };
+        const inp = map[state.tab];
+        if (inp) {
+          inp.focus();
+          inp.select();
+          return true;
+        }
+        return false;
+      }
+
+      document.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+        const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(e.target && e.target.isContentEditable);
+
+        if (e.key === 'Escape') {
+          let closed = false;
+          for (const id of ['expBackdrop', 'helpBackdrop', 'updBackdrop']) {
+            const el = $(id);
+            if (el && el.classList.contains('open')) {
+              el.classList.remove('open');
+              closed = true;
+            }
+          }
+          if (closed) return;
+          if (isTyping && e.target) {
+            if (e.target.value) {
+              e.target.value = '';
+              e.target.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+            e.target.blur();
+          }
+          return;
+        }
+
+        if (isTyping || e.metaKey || e.ctrlKey || e.altKey) return;
+
+        const tabMap = { '1': 'live', '2': 'context', '3': 'turns', '4': 'fleet', '5': 'activity' };
+        if (tabMap[e.key]) {
+          e.preventDefault();
+          switchTab(tabMap[e.key]);
+          return;
+        }
+        if (e.key === '/') {
+          if (focusActiveSearch()) e.preventDefault();
+          return;
+        }
+        if (e.key === 'j' || e.key === 'ArrowDown') {
+          if (stepActiveList(1)) e.preventDefault();
+          return;
+        }
+        if (e.key === 'k' || e.key === 'ArrowUp') {
+          if (stepActiveList(-1)) e.preventDefault();
+          return;
+        }
+        if (e.key === 't') {
+          e.preventDefault();
+          cycleThemePref();
+          return;
+        }
+        if (e.key === 'e') {
+          e.preventDefault();
+          if (typeof window.__agyOpenExport === 'function') window.__agyOpenExport();
+          return;
+        }
+        if (e.key === 'r') {
+          e.preventDefault();
+          fetchActivity();
+          showToast('正在刷新数据…');
+          return;
+        }
+        if (e.key === '?') {
+          e.preventDefault();
+          helpBackdrop.classList.contains('open') ? closeHelp() : openHelp();
+        }
+      });
     }
 
     // ---------- MAIN RENDER ----------
@@ -4282,17 +5009,14 @@
           if (state.tab === 'activity' && state.actSub === 'commands' && state.cmdListCache.length) {
             renderCmdInspector(state.cmdListCache);
           }
+          if (state.tab === 'activity' && state.actSub === 'files' && state.fileListCache.length) {
+            renderFileInspector(state.fileListCache);
+          }
         }
         restoreLiveAnchor(liveAnchor);
         restoreTurnsAnchor(turnsAnchor);
 
         if (!doAnim) return;
-
-        const activeView = document.querySelector('.view.active');
-        if (activeView) {
-          const swapSel = nextWide ? '.file-wide-wrap' : '.file-narrow-wrap';
-          activeView.querySelectorAll(swapSel).forEach((el) => pulseCls(el, 'pane-fade-up', TRANS_MS));
-        }
 
         // Pure GPU vertical compensation on .main + Header FLIP (matching Commands' exact smoothness!)
         const headerH1 = headerEl ? headerEl.getBoundingClientRect().height : headerH0;
@@ -4439,6 +5163,9 @@
         });
       }, { passive: true });
     })();
+
+    initExportController();
+    initThemeAndShortcuts();
 
     // Adaptive polling (2s when active, 12s idle backoff for finished sessions) + 1s silence ticker
     async function pollLoop() {

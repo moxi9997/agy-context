@@ -13,10 +13,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
+import { assembleUiHtml } from './build-ui.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 const GITHUB_REPO = 'moxi9997/agy-context';
+
+// Keep ui.html freshly assembled from modular ui/ sources before packaging
+if (fs.existsSync(path.join(REPO_ROOT, 'ui', 'styles.css'))) {
+  fs.writeFileSync(path.join(REPO_ROOT, 'ui.html'), assembleUiHtml(), 'utf8');
+}
 
 // Runtime plugin files distributed to end-users (explicit allowlist — never ships .git/.github/scripts/dist)
 const RUNTIME_FILES = [

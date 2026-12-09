@@ -588,3 +588,10 @@ export async function applyUpdate({ force = false, dryRun = false } = {}) {
     updateLock = false;
   }
 }
+
+export const __testables = {
+  assertTrustedUrl,
+  parseHttpProxyUrl,
+  sanitizeRelPath,
+  sha256Hex,
+};

@@ -1,0 +1,127 @@
+  <div class="app">
+    <header class="header">
+      <div class="title-row">
+        <span id="pulseDot" class="pulse-dot"></span>
+        <div id="sessionWrap" class="session-wrap">
+          <span class="session-title">正在连接 AGY Context…</span>
+        </div>
+        <span id="statusPill" class="status-pill idle" style="display:none"></span>
+        <div class="hdr-actions">
+          <button id="hostBtn" class="icon-btn active" style="display:none" title="切回当前窗口所属会话">本会话</button>
+          <button id="liveBtn" class="icon-btn live-jump" style="display:none" title="切回当前运行中的会话">运行中</button>
+          <button id="followBtn" class="icon-btn active" title="实时流新步骤自动保持在顶部">跟随</button>
+          <button id="pauseBtn" class="icon-btn" title="暂停/恢复自动刷新">暂停</button>
+          <button id="ccyBtn" class="icon-btn" title="切换费用显示币种 ($ / ¥)">$</button>
+          <button id="themeBtn" class="icon-btn" title="主题模式：跟随宿主（点击切换深色/浅色，快捷键 t）">◐</button>
+          <button id="exportBtn" class="icon-btn" title="导出会话复盘报告 (快捷键 e)">导出</button>
+          <button id="helpBtn" class="icon-btn" title="键盘快捷键 (快捷键 ?)">?</button>
+          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v1.4.0</button>
+        </div>
+      </div>
+
+      <div id="alertBar" class="alert-bar"></div>
+
+      <div class="hdr-nav-row">
+        <div class="metrics">
+          <div class="metric" id="mStep">
+            <span class="metric-label">最新步骤</span>
+            <span class="metric-val" id="valStep">—</span>
+          </div>
+          <div class="metric" id="mSilence">
+            <span class="metric-label" id="lblSilence">静默时长</span>
+            <span class="metric-val" id="valSilence">—</span>
+          </div>
+          <div class="metric clickable" id="mCtx" title="点击切换到上下文详情">
+            <span class="metric-label">窗口占用</span>
+            <span class="metric-val" id="valCtx">—</span>
+          </div>
+          <div class="metric clickable" id="mFail" title="点击筛选查看失败重试步骤">
+            <span class="metric-label">累计失败</span>
+            <span class="metric-val" id="valFail">—</span>
+          </div>
+        </div>
+
+        <nav class="tabs">
+          <button class="tab-btn active" data-tab="live">实时流</button>
+          <button class="tab-btn" data-tab="context">上下文</button>
+          <button class="tab-btn" data-tab="turns">统计<span class="tab-count" id="tabTurnsCnt"></span></button>
+          <button class="tab-btn" data-tab="fleet">编队<span class="tab-count" id="tabFleetCnt"></span></button>
+          <button class="tab-btn" data-tab="activity">命令&文件</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- TAB 1: Live Tail -->
+      <section class="view active" id="view-live">
+        <div class="subbar">
+          <button class="chip active" data-cat="all">全部</button>
+          <button class="chip" data-cat="tool">工具</button>
+          <button class="chip" data-cat="error">失败</button>
+          <button class="chip" data-cat="model">模型</button>
+          <button class="chip" data-cat="user">用户</button>
+          <button class="chip" data-cat="system">系统</button>
+          <input id="searchInput" class="search-input" type="search" placeholder="筛选命令/报错/#步骤" />
+        </div>
+        <div class="live-workbench">
+          <div class="live-list-col">
+            <div id="feed" class="scroll-body"></div>
+            <button id="jumpBtn" class="jump-btn">↑ 回到顶部</button>
+          </div>
+          <aside id="liveInspector" class="live-inspector" aria-label="步骤详情检查器"></aside>
+        </div>
+      </section>
+
+      <!-- TAB 2: Context Insights (Single Session) -->
+      <section class="view" id="view-context">
+        <div class="subbar">
+          <button class="chip active" id="btnViewWindow">当前窗口</button>
+          <button class="chip" id="btnViewFull">全程</button>
+          <button class="chip" data-ctx-limit="200000">200K</button>
+          <button class="chip active" data-ctx-limit="512000" title="Antigravity 实测自动压缩线">512K</button>
+          <button class="chip" data-ctx-limit="1000000">1M</button>
+          <button class="icon-btn" id="btnCopyCompact" style="margin-left:auto" title="复制 /compact 命令">复制 /compact</button>
+        </div>
+        <div id="ctxBody" class="scroll-body"></div>
+      </section>
+
+      <!-- TAB 2.5: 3-Level Turn Statistics (Figs 4 & 5) -->
+      <section class="view" id="view-turns">
+        <div class="subbar">
+          <button class="chip active" data-tord="desc">最新在前</button>
+          <button class="chip" data-tord="asc">时间正序</button>
+          <button class="icon-btn" id="btnExpandAllTurns">展开全部</button>
+          <input id="turnsSearch" class="search-input" type="search" placeholder="搜索触发词/工具" />
+        </div>
+        <div id="turnsBody" class="scroll-body"></div>
+      </section>
+
+      <!-- TAB 3: Commands & Files -->
+      <section class="view" id="view-activity">
+        <div class="subbar">
+          <button class="chip active" id="subCmdBtn">命令执行</button>
+          <button class="chip" id="subFileBtn">文件活动</button>
+          <input id="actSearch" class="search-input" type="search" placeholder="筛选命令/程序/路径" />
+        </div>
+        <div id="actBody" class="scroll-body"></div>
+      </section>
+
+      <!-- TAB 4: Fleet (Agent Family & Collaboration) -->
+      <section class="view" id="view-fleet">
+        <div class="subbar">
+          <button class="chip active" data-fkind="all">全部</button>
+          <button class="chip" data-fkind="delegation">委派</button>
+          <button class="chip" data-fkind="message">消息</button>
+          <button class="chip" data-fkind="task">后台任务</button>
+          <input id="fleetSearch" class="search-input" type="search" placeholder="筛选成员/任务/消息" />
+        </div>
+        <div id="fleetBody" class="scroll-body"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span id="footerLeft">纯本地只读 · mode=ro</span>
+      <span id="footerRight">刷新: —</span>
+    </footer>
+  </div>
+  <div id="toast" class="toast"></div>

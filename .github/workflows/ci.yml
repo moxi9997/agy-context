@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Syntax check Node.js modules
+        shell: bash
+        run: |
+          for f in reader.mjs updater.mjs sidecars/panel/main.mjs mcp/server.mjs scripts/build-ui.mjs scripts/build-release.mjs; do
+            node --check "$f"
+          done
+
+      - name: Verify ui.html matches modular ui/ sources
+        run: node scripts/build-ui.mjs --check
+
+      - name: Run zero-dependency test suite
+        run: node --test tests/*.test.mjs

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { readActivity, readAnalytics } from '../reader.mjs';
+import { readActivity, readAnalytics, searchCrossSessions } from '../reader.mjs';
 import { applyUpdate, checkUpdate, getLocalVersion, GITHUB_REPO, RELEASES_PAGE } from '../updater.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -84,6 +84,23 @@ const TOOLS = [
     },
   },
   {
+    name: 'search_sessions',
+    title: 'Search Across Sessions',
+    description: 'App-only tool to search commands, errors, files, and user prompts across recent sessions.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string' },
+        kind: { type: 'string', enum: ['all', 'command', 'error', 'file', 'user'] },
+        range: { type: 'string', enum: ['today', '7d', '30d', 'all'] },
+        limit: { type: 'number' },
+      },
+    },
+    _meta: {
+      ui: { visibility: ['app'] },
+    },
+  },
+  {
     name: 'check_update',
     title: 'Check Plugin Update',
     description: 'App-only tool to check GitHub Releases for a newer version of AGY Context.',
@@ -140,8 +157,14 @@ function buildGuardedSessionDetail({ selectedSession = '', limit = 120, viewMode
   if (Array.isArray(data?.commands?.items) && data.commands.items.length > 80) {
     data.commands.items = data.commands.items.slice(0, 80);
   }
-  if (Array.isArray(data?.files?.items) && data.files.items.length > 100) {
-    data.files.items = data.files.items.slice(0, 100);
+  if (Array.isArray(data?.files?.items)) {
+    if (data.files.items.length > 100) data.files.items = data.files.items.slice(0, 100);
+    for (const f of data.files.items) {
+      if (Array.isArray(f.events) && f.events.length > 12) f.events = f.events.slice(0, 12);
+    }
+  }
+  if (Array.isArray(data?.context?.cache_drop_events) && data.context.cache_drop_events.length > 15) {
+    data.context.cache_drop_events = data.context.cache_drop_events.slice(0, 15);
   }
   if (Array.isArray(data?.user_turns)) {
     for (const ut of data.user_turns) {
@@ -283,6 +306,21 @@ async function handleRequest(req) {
         sendResult(id, {
           content: [{ type: 'text', text: summarizeAnalytics(data) }],
           structuredContent: data,
+        });
+        return;
+      }
+
+      if (name === 'search_sessions') {
+        const query = typeof args.query === 'string' ? args.query.trim().slice(0, 200) : '';
+        const allowedKinds = new Set(['all', 'command', 'error', 'file', 'user']);
+        const kind = allowedKinds.has(args.kind) ? args.kind : 'all';
+        const allowedRanges = new Set(['today', '7d', '30d', 'all']);
+        const range = allowedRanges.has(args.range) ? args.range : '30d';
+        const limit = Number.isFinite(Number(args.limit)) ? Math.max(1, Math.min(120, Math.floor(Number(args.limit)))) : 60;
+        const res = safeCall(() => searchCrossSessions({ query, kind, range, limit }));
+        sendResult(id, {
+          content: [{ type: 'text', text: `Found ${res?.total_matches || 0} matches across ${res?.scanned_sessions || 0} sessions.` }],
+          structuredContent: res,
         });
         return;
       }

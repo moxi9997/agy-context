@@ -345,17 +345,25 @@ function extractProgramName(cmdLine) {
   for (const seg of segs) {
     const s = seg.trim();
     if (!s || s.startsWith('#')) continue;
-    const tokens = s.split(/\s+/);
+    const tokens = s.match(/"[^"]*"|'[^']*'|\S+/g) || [];
     let cmd = null;
     for (const tok of tokens) {
       const t = tok.replace(/^["'()]+|["'()]+$/g, '');
       if (!t || t === '&') continue;
       if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(t) || /^\$env:/i.test(t)) continue;
-      cmd = baseNameCross(t).replace(/\.(?:exe|cmd|bat|ps1|com)$/i, '');
+      if (/^[-/](?:c|k|command|noprofile|nop|noninteractive|executionpolicy|bypass|u|e)$/i.test(t)) continue;
+      const cand = baseNameCross(t).replace(/\.(?:exe|cmd|bat|ps1|com)$/i, '');
+      if (!cand) continue;
+      if (SHELL_SKIP_CMDS.has(cand.toLowerCase())) {
+        // Wrapper commands (`pwsh -Command ...`, `cmd /c ...`, `sudo ...`, `env ...`, `nohup ...`): keep scanning next token
+        if (/^(?:cmd|powershell|pwsh|sudo|env|nohup|time|exec|call|start)$/i.test(cand)) continue;
+        cmd = null;
+        break;
+      }
+      cmd = cand;
       break;
     }
     if (!cmd) continue;
-    if (SHELL_SKIP_CMDS.has(cmd.toLowerCase())) continue;
     if (/^[A-Za-z0-9._+-]+$/.test(cmd)) return cmd.slice(0, 32);
   }
   return 'shell';
@@ -794,6 +802,7 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
     avg_cache_hit_rate: 0.0,
     latest_cache_hit_rate: 0.0,
     cache_drop_count: 0,
+    cache_drop_events: [],
     estimated_cost_usd: 0.0,
     avg_tps: 0.0,
     peak_tps: 0.0,
@@ -844,7 +853,9 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
   let toolCallTotal = 0;
   let lastCtx = 0;
   let lastHit = null;
+  let prevUsageTs = null;
   let cacheDropCount = 0;
+  const cacheDropEvents = [];
   let lastCompactionIdx = 0;
   let compactionCount = 0;
   let totalLines = 0;
@@ -892,7 +903,7 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
     const stepType = String(v.type || 'STEP');
     if (typeof v.model === 'string' && v.model) lastModel = v.model;
 
-    const ts = parseIsoTs(v.created_at);
+    const ts = parseIsoTs(v.created_at || v.timestamp);
     let stepDur = 0;
     if (ts !== null && prevTs !== null) {
       const diff = ts - prevTs;
@@ -1079,13 +1090,64 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
         lastCompactionIdx = allTurns.length;
       }
       lastCtx = ctx;
-      const hitRate = ctx > 0 ? cache / ctx : 0;
-      if (lastHit !== null && lastHit > 0.7 && hitRate < lastHit - 0.25) cacheDropCount++;
-      lastHit = hitRate;
-      const tps = out >= 20 && stepDur >= 0.4 ? Math.min(400, out / stepDur) : 0;
       const mName = (typeof v.model === 'string' && v.model) ? v.model : (lastModel || 'unknown');
       const modelSwitched = Boolean(prevTurnModel && mName !== prevTurnModel);
+      const prevModelSnap = prevTurnModel;
       prevTurnModel = mName;
+      const hitRate = ctx > 0 ? cache / ctx : 0;
+      const prevHitSnap = lastHit;
+      const gapSec = (prevUsageTs && ts && ts > prevUsageTs) ? Math.round(ts - prevUsageTs) : 0;
+      if (lastHit !== null && lastHit > 0.7 && hitRate < lastHit - 0.25) {
+        cacheDropCount++;
+        const lostCacheTok = Math.max(0, Math.round(ctx * (lastHit - hitRate)));
+        let causeCode = 'prefix_shift';
+        let causeLabel = '前缀变更';
+        let causeDetail = '提示词前缀、系统规则或工具定义发生变化';
+        let suggestion = '检查是否中途新加载技能/MCP 工具或修改了系统指令';
+        if (modelSwitched) {
+          causeCode = 'model_switch';
+          causeLabel = '切换模型';
+          causeDetail = `模型从 ${prevModelSnap} 切换为 ${mName}`;
+          suggestion = '同会话内尽量保持单一模型以延续 KV Cache 前缀命中';
+        } else if (isCompact) {
+          causeCode = 'compaction';
+          causeLabel = '上下文压缩';
+          causeDetail = `触发压缩（释放约 ${Math.round(compactionSaved / 1000)}k tok），前缀重新编码`;
+          suggestion = '压缩后首轮冷启动属预期现象，随后几轮命中率会自动回升';
+        } else if (gapSec >= 270) {
+          causeCode = 'ttl_expired';
+          causeLabel = '缓存 TTL 过期';
+          causeDetail = `距上一轮间隔 ${Math.round(gapSec / 60)} 分钟，服务端缓存已过期`;
+          suggestion = '长间隔后首轮冷启动属正常现象，无需额外干预';
+        } else if (delta > 15_000) {
+          causeCode = 'large_injection';
+          causeLabel = '大体积注入';
+          causeDetail = `单步新增约 +${Math.round(delta / 1000)}k tok（${lastToolName || '工具输出'}）`;
+          suggestion = '读取大文件建议指定起止行号，或限制命令输出行数减少上下文膨胀';
+        }
+        cacheDropEvents.push({
+          turn_idx: allTurns.length,
+          turn_num: Math.max(1, curUserTurnNum),
+          step_index: stepIndex,
+          ts,
+          prev_hit_rate: Math.round(prevHitSnap * 1000) / 1000,
+          hit_rate: Math.round(hitRate * 1000) / 1000,
+          drop_pct: Math.round((prevHitSnap - hitRate) * 1000) / 10,
+          lost_cache_tokens: lostCacheTok,
+          context_tokens: ctx,
+          delta_tokens: delta,
+          gap_sec: gapSec,
+          model: mName,
+          prev_model: prevModelSnap,
+          cause_code: causeCode,
+          cause_label: causeLabel,
+          cause_detail: causeDetail,
+          suggestion,
+        });
+      }
+      lastHit = hitRate;
+      if (ts) prevUsageTs = ts;
+      const tps = out >= 20 && stepDur >= 0.4 ? Math.min(400, out / stepDur) : 0;
       totalTurnCostUsd += estimateCostUsd(inp, cache, out, mName);
       let ms = modelStats.get(mName);
       if (!ms) {
@@ -1354,6 +1416,10 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
     avg_cache_hit_rate: Math.round(avgCache * 10000) / 10000,
     latest_cache_hit_rate: Math.round(latestCache * 10000) / 10000,
     cache_drop_count: cacheDropCount,
+    cache_drop_events: (viewMode === 'window' && lastCompactionIdx > 0
+      ? cacheDropEvents.filter((e) => e.turn_idx >= lastCompactionIdx)
+      : cacheDropEvents
+    ).slice(-30).reverse(),
     estimated_cost_usd: Math.round(costUsd * 1000) / 1000,
     avg_tps: Math.round(avgTps * 10) / 10,
     peak_tps: Math.round(peakTps * 10) / 10,
@@ -1659,6 +1725,7 @@ function analyzeSessionDb(sconn, ctxReport) {
               removed_lines: 0,
               last_idx: idx,
               last_ts: tsSec,
+              events: [],
             };
             filesMap.set(filePath, rec);
           }
@@ -1667,6 +1734,20 @@ function analyzeSessionDb(sconn, ctxReport) {
           rec.removed_lines += removed;
           rec.last_idx = idx;
           rec.last_ts = tsSec;
+          const lineHint = (argsDict.StartLine || argsDict.EndLine)
+            ? ` (L${argsDict.StartLine || 1}-${argsDict.EndLine || 'EOF'})`
+            : (Array.isArray(argsDict.Edits) ? ` (${argsDict.Edits.length} 处替换)` : '');
+          rec.events.push({
+            idx,
+            op,
+            tool: toolName,
+            summary: collapseWs(`${toolName}: ${rec.basename}${lineHint}`, 140),
+            added_lines: added,
+            removed_lines: removed,
+            created_ts: tsSec,
+            duration_s: Math.round(durS * 100) / 100,
+          });
+          if (rec.events.length > 50) rec.events.shift();
         }
       }
     } else if (stype === 17) {
@@ -1721,7 +1802,10 @@ function analyzeSessionDb(sconn, ctxReport) {
   const okCmds = commands.filter((c) => c.exit_code === 0).length;
   const errCmds = commands.filter((c) => c.exit_code !== null && c.exit_code !== 0).length;
   const cmdDur = commands.reduce((a, c) => a + (c.duration_s || 0), 0);
-  const filesList = Array.from(filesMap.values()).sort((a, b) => {
+  const filesList = Array.from(filesMap.values()).map((rec) => ({
+    ...rec,
+    events: (rec.events || []).slice().reverse(),
+  })).sort((a, b) => {
     const am = a.edit + a.write > 0 ? 1 : 0;
     const bm = b.edit + b.write > 0 ? 1 : 0;
     return bm !== am ? bm - am : b.last_idx - a.last_idx;
@@ -2216,12 +2300,13 @@ export function readActivity({
     });
   }
   if ((ctxReport.active_context_tokens || 0) > 30_000 && (ctxReport.latest_cache_hit_rate || 0) < 0.5 && (ctxReport.turns || []).length >= 3) {
+    const latestDrop = (ctxReport.cache_drop_events || [])[0] || null;
     diagItems.push({
       level: 'warn',
       code: 'cache_drop',
-      title: `最新一轮缓存命中率偏低 (${((ctxReport.latest_cache_hit_rate || 0) * 100).toFixed(1)}%)`,
-      detail: '前缀缓存失效会显著增加首字等待耗时与新输入 Token 消耗',
-      suggestion: '避免频繁切换模型或在会话中途大规模改写系统提示词',
+      title: `最新一轮缓存命中率偏低 (${((ctxReport.latest_cache_hit_rate || 0) * 100).toFixed(1)}%)${latestDrop ? ` · ${latestDrop.cause_label}` : ''}`,
+      detail: latestDrop ? latestDrop.cause_detail : '前缀缓存失效会显著增加首字等待耗时与新输入 Token 消耗',
+      suggestion: latestDrop ? latestDrop.suggestion : '避免频繁切换模型或在会话中途大规模改写系统提示词',
       copy_cmd: '',
     });
   }
@@ -2542,3 +2627,191 @@ export function readAnalytics(rangeName = '7d') {
   out.sessions = sessionCards;
   return out;
 }
+
+// ---------- Public API 3: Cross-Session Full-Text Search (Read-Only + Cached) ----------
+const searchIndexCache = new Map();
+const MAX_SEARCH_INDEX_CACHE = 64;
+
+function getSessionSearchEntries(dbPath) {
+  const sig = getDbStatSig(dbPath);
+  const key = `${dbPath}|${sig}`;
+  const cached = searchIndexCache.get(key);
+  if (cached) return cached;
+
+  const entries = [];
+  withRoDb(dbPath, (sc) => {
+    const rows = sc
+      .prepare('SELECT idx, step_type, step_payload, error_details FROM steps WHERE step_type IN (14, 17, 132) ORDER BY idx DESC LIMIT 1200')
+      .all();
+    for (const row of rows) {
+      const idx = Number(row.idx || 0);
+      const stype = Number(row.step_type || 0);
+      const root = row.step_payload instanceof Uint8Array ? parseProto(row.step_payload) : null;
+      if (!root) continue;
+      const [createdTs] = extractTimestamps(getSub(root, 5));
+      if (stype === 132) {
+        const tInfo = parseToolStep(root, getSub(root, 5));
+        if (tInfo.command) {
+          entries.push({
+            idx,
+            kind: 'command',
+            label: extractProgramName(tInfo.command),
+            summary: tInfo.summary || tInfo.tool_name || 'command',
+            snippet: tInfo.command.slice(0, 260),
+            exit_code: tInfo.exit_code,
+            created_ts: createdTs,
+            hay: `${tInfo.tool_name || ''} ${tInfo.summary || ''} ${tInfo.command}`.toLowerCase(),
+          });
+        }
+        const [tname, argsDict] = extractToolCallRaw(root, getSub(root, 5));
+        const fp = String(argsDict.Path || argsDict.AbsolutePath || argsDict.TargetFile || argsDict.DirectoryPath || '').trim();
+        if (fp) {
+          const sp = shortPath(fp);
+          entries.push({
+            idx,
+            kind: 'file',
+            label: tname || 'file',
+            summary: baseNameCross(fp) || sp,
+            snippet: sp,
+            created_ts: createdTs,
+            hay: `${tname || ''} ${fp} ${sp} ${tInfo.summary || ''}`.toLowerCase(),
+          });
+        }
+      } else if (stype === 17) {
+        const e = parseErrorStep(root, row.error_details);
+        entries.push({
+          idx,
+          kind: 'error',
+          label: '失败重试',
+          summary: e.summary.slice(0, 180),
+          snippet: e.detail.slice(0, 260),
+          created_ts: createdTs,
+          hay: `${e.summary} ${e.detail}`.toLowerCase(),
+        });
+      } else if (stype === 14) {
+        const u = parseUserStep(root);
+        if (u.summary && u.summary !== '用户输入') {
+          entries.push({
+            idx,
+            kind: 'user',
+            label: '用户提问',
+            summary: u.summary.slice(0, 180),
+            snippet: u.detail.slice(0, 240),
+            created_ts: createdTs,
+            hay: `${u.summary} ${u.detail}`.toLowerCase(),
+          });
+        }
+      }
+    }
+  });
+
+  lruSet(searchIndexCache, key, entries, MAX_SEARCH_INDEX_CACHE);
+  return entries;
+}
+
+export function searchCrossSessions({ query = '', kind = 'all', range = '30d', limit = 60 } = {}) {
+  const q = String(query || '').trim().toLowerCase();
+  const allowedKinds = new Set(['all', 'command', 'error', 'file', 'user']);
+  const effKind = allowedKinds.has(kind) ? kind : 'all';
+  const maxItems = Math.max(1, Math.min(200, Number(limit) || 60));
+  const out = {
+    ok: true,
+    checked_at: Date.now() / 1000,
+    query: String(query || '').trim(),
+    kind: effKind,
+    range,
+    scanned_sessions: 0,
+    total_matches: 0,
+    items: [],
+    warning: null,
+  };
+  if (!q) return out;
+  if (!fs.existsSync(SUMMARIES_DB)) {
+    out.warning = '未找到 conversation_summaries.db';
+    return out;
+  }
+
+  const tokens = q.split(/\s+/).filter(Boolean).slice(0, 6);
+  const now = Date.now() / 1000;
+  const cutoffMap = { today: now - 86_400, '7d': now - 7 * 86_400, '30d': now - 30 * 86_400, all: 0 };
+  const cutoff = cutoffMap[range] ?? cutoffMap['30d'];
+
+  let rows = [];
+  try {
+    rows = withRoDb(SUMMARIES_DB, (conn) =>
+      conn
+        .prepare(
+          `SELECT conversation_id, title, preview, step_count, last_modified_time, status, workspace_uris
+           FROM conversation_summaries ORDER BY last_modified_time DESC LIMIT 80`,
+        )
+        .all(),
+    );
+  } catch (err) {
+    out.ok = false;
+    out.warning = `检索会话列表失败: ${err.message}`;
+    return out;
+  }
+
+  const matches = [];
+  for (const r of rows) {
+    const cid = r.conversation_id;
+    const lmtTs = parseIsoTs(String(r.last_modified_time || ''));
+    if (cutoff > 0 && lmtTs && lmtTs < cutoff) continue;
+    const dbPath = path.join(CONVERSATIONS_DIR, `${cid}.db`);
+    if (!fs.existsSync(dbPath)) continue;
+    out.scanned_sessions++;
+
+    const title = String(r.title || '').trim() || String(r.preview || '').trim() || cid.slice(0, 8);
+    const workspace = extractWorkspaceLabel(r.workspace_uris);
+    const isRunning = String(r.status || '').toUpperCase().includes('RUNNING');
+
+    let entries = [];
+    try {
+      entries = getSessionSearchEntries(dbPath);
+    } catch {
+      continue;
+    }
+
+    let perSessionHits = 0;
+    for (const ent of entries) {
+      if (effKind !== 'all' && ent.kind !== effKind) continue;
+      if (!tokens.every((tk) => ent.hay.includes(tk))) continue;
+      out.total_matches++;
+      if (matches.length < maxItems && perSessionHits < 8) {
+        perSessionHits++;
+        matches.push({
+          conversation_id: cid,
+          session_title: title,
+          workspace,
+          is_running: isRunning,
+          idx: ent.idx,
+          kind: ent.kind,
+          label: ent.label,
+          summary: ent.summary,
+          snippet: ent.snippet,
+          exit_code: ent.exit_code ?? null,
+          created_ts: ent.created_ts || lmtTs || 0,
+        });
+      }
+    }
+  }
+
+  matches.sort((a, b) => (b.created_ts || 0) - (a.created_ts || 0));
+  out.items = matches;
+  return out;
+}
+
+// Pure helpers exported for zero-dependency `node --test` unit test coverage
+export const __testables = {
+  decodeVarint,
+  parseProto,
+  shortPath,
+  baseNameCross,
+  extractProgramName,
+  extractSkillName,
+  extractWorkspaceLabel,
+  getModelPricing,
+  estimateCostUsd,
+  analyzeTranscript,
+  analyzeSessionDb,
+};

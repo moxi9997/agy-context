@@ -1,25 +1,77 @@
+<div align="center">
+
 # AGY Context
 
-纯本地只读、跨平台零依赖、支持一键在线热更新的 Antigravity 上下文洞察与实时活动监控插件（Windows / macOS / Linux 通用）。
+**纯本地只读、跨平台零依赖、支持深浅双主题与一键热更新的 Antigravity 上下文洞察与实时工作台插件**
 
-采用 **100% 纯 Node.js 内置 `node:sqlite`（`DatabaseSync` 只读模式）** 实现，无需 Python、无需 `npm install`、不修改任何 Antigravity 数据库或账号配置。
+[![Release](https://img.shields.io/github/v/release/moxi9997/agy-context?style=flat-square&color=38bdf8)](https://github.com/moxi9997/agy-context/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/moxi9997/agy-context/ci.yml?style=flat-square&label=CI%20%28macOS%20%7C%20Linux%20%7C%20Windows%29)](https://github.com/moxi9997/agy-context/actions/workflows/ci.yml)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-0%20runtime%20deps-22c55e?style=flat-square)](#架构与开发)
+[![Read-Only](https://img.shields.io/badge/SQLite-100%25%20read--only-a78bfa?style=flat-square)](#安全与隐私保证)
+[![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-64748b?style=flat-square)](#安装指南)
 
-## 核心能力
+**简体中文** · [English](./README_EN.md)
 
-### 1. 会话右侧栏（Aux Pane Sidecar）
-- **实时流（Live Tail）**：基于 mtime/WAL 快照缓存（无变化 0ms 命中，已结束会话自动退避至 12s 省电轮询），按倒序展示完整步骤流，内置**卡死 / 重试智能归因诊断条**（自动识别代理断连 EOF、503/429 过载、长命令阻塞与 80% 压缩线预警）。
-- **上下文（Context）**：支持 `200K / 512K / 1M` 窗口切换、分模型阶梯估算费用与 `$ / ¥` 一键切换、Token 与耗时双环形图、6 分类堆叠时间线，以及与时间线双向联动的上下文浏览器（支持 **`比前步 / 比前轮`** 增量对比、`全量 / 增量`、搜索排序与 `原文 / Markdown` 检视）。
-- **统计（Turns）**：三级可展开轮次统计表（轮次汇总 → 毫秒级模型/工具子步骤与真实首字延迟 TTFT → 完整回复、思考与命令明细），支持按时间倒序/正序、仅看失败重试及过滤。
-- **编队（Fleet）**：四区块多 Agent 编队视图（头部指标、Agent 网络、跨 Agent 泳道与协作任务、事件检查器）。
-- **命令 & 文件（Cmds & Files）**：统计会话内所有命令执行（按程序分布筛选、退出码与耗时）及文件读/改/写/搜索活动（含 `+增 / -删` 行数）。
+</div>
 
-### 2. 左侧导航栏全局仪表板（MCP App · AGY Context）
-- 在 Antigravity 左侧导航栏直接打开 **AGY Context** 全屏仪表板：6 项核心 KPI、近 7 天用量与费用双柱图、8 周活跃热力图、Token 与耗时双环形图、项目 / 技能 / 工具 / 命令四栏排行，以及点击任意会话卡片直达 5 标签单会话复盘工作台。
+---
 
-### 3. 内置在线更新（零依赖 + SHA-256 双重校验）
-- 点击右侧栏右上角版本号（`v1.x.x`）或全局仪表板右上角「更新」按钮即可检查 GitHub Releases 最新版本并**一键在线更新**。
+**AGY Context** 采用 **100% 纯 Node.js 内置 `node:sqlite`（`DatabaseSync` 严格只读模式）** 构建，无 Python、无 `node_modules`、零外部运行时依赖，不修改任何 Antigravity 数据库或账号配置。在右侧辅助面板与左侧全局仪表板之间提供毫秒级响应的上下文分析、缓存归因、轮次耗时、多 Agent 编队与跨会话检索能力。
+
+## 实机预览
+
+### 深色驾驶舱：上下文时间线 + 缓存跌落根因归因 + 上下文浏览器
+![AGY Context Dark Mode Cockpit](./docs/images/context-dark.png)
+
+### 浅色主题（Linear 级低眩光质感）：自动跟随宿主或手动一键切换
+![AGY Context Light Theme](./docs/images/workbench-light.png)
+
+### 文件活动双栏滑动检查器：逐文件操作时间线与行号变更追踪
+![AGY Context File Activity Inspector](./docs/images/files-inspector-dark.png)
+
+---
+
+## 核心特性
+
+### 1. 右侧实时工作台（Aux Pane Sidecar · 5 大标签）
+- **实时流（Live Tail）**：基于 mtime / WAL 快照缓存（无变化 0ms 命中，已结束会话自动退避至 12s 省电轮询），倒序展示完整步骤流，内置**卡死 / 重试智能诊断条**（自动识别代理断连 EOF、503/429 过载、长命令阻塞与 80% 压缩线预警）。
+- **上下文（Context）与缓存跌落归因**：
+  - 支持 `200K / 512K / 1M` 窗口切换、分模型阶梯费用估算（`$ / ¥` 一键切换）、Token 与耗时双环形图、6 分类堆叠时间线及双向联动上下文浏览器（`比前步 / 比前轮`、`全量 / 增量`、搜索排序与 `原文 / Markdown` 检视）。
+  - **缓存跌落根因归因诊断（v1.4 新增）**：自动归类每次缓存命中率断崖下跌的原因——`中途切换模型`、`触发上下文压缩`、`超过缓存 TTL 过期`、`大体积工具输出注入` 或 `前缀偏移`，给出估算失效 Token 与可执行优化建议，并支持一键聚焦时间线或跳转到对应步骤。
+  - **最占上下文步骤（Top 8）**：点击任意条目直接穿透跳转至实时流对应步骤并高亮检查器。
+- **统计（Turns）**：三级轮次耗时解剖（轮次总览 → 毫秒级模型/工具子步骤与真实首字延迟 TTFT → 完整回复、思考与命令详情），宽屏下采用平滑滑动双栏检查器。
+- **编队（Fleet）**：四区块多 Agent 协作网络（头部总览、Agent 节点拓扑、跨 Agent 泳道与协作任务、事件检查器）。
+- **命令 & 文件（Cmds & Files）**：
+  - **命令执行检查器**：按主程序聚合过滤、退出码与耗时统计、完整脚本复制（兼容 Windows PowerShell / CMD 含空格引号路径）。
+  - **文件活动双栏检查器（v1.4 新增）**：宽屏双栏滑动抽屉 / 窄屏内联展开，完整展示每个文件的读/改/写/搜索时间线、行号变更提示与一键定位实时流步骤。
+
+### 2. 左侧导航栏全局洞察仪表板（MCP App · AGY Context）
+- **跨会话全景大盘**：6 项核心 KPI、近 7 天用量与费用双柱图、8 周活跃热力图、Token 与耗时双环形图、项目 / 技能 / 工具 / 命令四栏排行。
+- **跨会话全文检索（v1.4 新增）**：支持按 `全部 / 命令 / 报错 / 文件 / 提示词` 在历史会话中即时检索（内置 64 会话 LRU 索引缓存），点击命中条目直达该会话复盘页。
+- **零跳动交互体验**：交互重渲染与自动刷新全程保持视觉锚点与滚动位置，支持一键导出复盘报告与手动切换主题。
+
+### 3. 效率工具链（v1.4 新增）
+- **一键导出会话复盘报告（Markdown / JSON）**：内置默认开启的**隐私脱敏开关**，自动掩码 macOS / Linux / Windows 用户名路径、邮箱、Bearer Token、API Key 与环境变量密钥，支持实时预览、复制 Markdown 或下载 `.md` / `.json`。
+- **响应式宽窄双模 + 深浅双主题**：根据侧栏相对工作区宽度占比（`> 50%`）平滑切换窄栏与宽屏驾驶舱；主题默认跟随宿主明暗变化，也支持点击顶栏 `◐ / ☾ / ☀`（或快捷键 `t`）手动锁定 `跟随宿主 / 固定深色 / 固定浅色`。
+- **全套键盘快捷键**：
+
+| 快捷键 | 功能 |
+| --- | --- |
+| `1` – `5` | 在 5 个主标签页间瞬间切换 |
+| `/` | 聚焦当前标签页搜索框 |
+| `j` / `k` 或 `↓` / `↑` | 在检查器中切换下一条 / 上一条记录 |
+| `t` | 循环切换主题（跟随宿主 / 固定深色 / 固定浅色） |
+| `e` | 打开会话复盘报告导出弹窗 |
+| `r` | 立即手动刷新当前会话数据 |
+| `?` | 打开 / 关闭键盘快捷键速查表 |
+| `Esc` | 关闭当前弹窗或清空并失焦搜索框 |
+
+### 4. 内置在线热更新（零依赖 + SHA-256 双重校验）
+- 点击顶栏版本号（`v1.4.0`）或全局看板「更新」按钮即可检查 GitHub Releases 最新版本并**一键在线更新**。
 - **默认零后台联网**：仅在用户手动点击「检查更新」时请求 GitHub Releases；如需自动提醒，可在更新弹窗中主动开启「每 12 小时自动检查」。
-- **安全机制**：下载源白名单锁定 `moxi9997/agy-context` + HTTPS；先校验压缩包整包 SHA-256 与逐文件 SHA-256 再落盘；更新前自动备份、失败自动回滚；侧栏代码变更时自动触发优雅热重启，无需手工解压覆盖。
+- **安全机制**：下载源白名单锁定 `moxi9997/agy-context` + HTTPS；先校验整包 SHA-256 与逐文件 SHA-256 再落盘；更新前自动备份、失败自动回滚。
+
+---
 
 ## 环境要求
 
@@ -27,7 +79,7 @@
 - **右侧栏 Sidecar**：直接使用 Antigravity 内置 Electron Node（v24+），在 Windows / macOS / Linux 下开箱即用。
 - **左侧栏全局洞察 MCP App**：通过系统 `PATH` 中的 `node` 启动，需 **Node.js ≥ 22.5**（推荐 Node.js 24 LTS，内置 `node:sqlite`）。
 
-## 安装步骤
+## 安装指南
 
 ### 方式 A：单行命令一键安装（推荐，自动校验 SHA-256）
 
@@ -43,38 +95,81 @@ irm https://raw.githubusercontent.com/moxi9997/agy-context/main/scripts/install.
 
 ### 方式 B：手动下载压缩包安装
 
-从 [GitHub Releases](https://github.com/moxi9997/agy-context/releases/latest) 下载 `agy-context.zip`，解压到 Antigravity 本地插件目录，确保目录结构为 `<plugins目录>/agy-context/plugin.json`：
+从 [GitHub Releases](https://github.com/moxi9997/agy-context/releases/latest) 下载 `agy-context.zip`，解压到 Antigravity 本地插件目录，确保结构为 `<plugins目录>/agy-context/plugin.json`：
 
-### macOS / Linux
+**macOS / Linux：**
 ```bash
 mkdir -p ~/.gemini/config/plugins
 unzip -o agy-context.zip -d ~/.gemini/config/plugins
 ```
-解压后路径：`~/.gemini/config/plugins/agy-context/plugin.json`
 
-### Windows (PowerShell)
+**Windows (PowerShell)：**
 ```powershell
 New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.gemini\config\plugins" | Out-Null
 Expand-Archive -Path .\agy-context.zip -DestinationPath "$env:USERPROFILE\.gemini\config\plugins" -Force
 ```
-解压后路径：`%USERPROFILE%\.gemini\config\plugins\agy-context\plugin.json`
 
 ### 启用插件
 1. 打开 Antigravity 的 **Customizations / Plugins** 管理面板。
 2. 找到 **AGY Context** 并开启。
-3. 可在左侧导航栏点击 **AGY Context** 打开全局洞察，或在会话右侧栏顶部 `+` 菜单直接选择 **AGY Context** 打开单会话 5 标签实时监控面板（0 消息、0 Token）。
+3. 在左侧导航栏点击 **AGY Context** 打开全局洞察大盘，或在会话右侧栏顶部 `+` 菜单选择 **AGY Context** 打开单会话 5 标签实时监控面板（0 消息、0 Token）。
 
-## 开发者发版流程
+---
 
-```bash
-# 1. 更新 plugin.json 中的 version（例如 1.0.1）
-# 2. 提交并打 tag 推送，GitHub Actions 将自动构建并发布 Release（含 zip + bundle.json.gz + manifest.json）
-git commit -am "release: v1.0.1"
-git tag v1.0.1
-git push origin main --tags
+## 架构与开发
+
+```text
+agy-context/
+├── plugin.json                # 插件清单
+├── reader.mjs                 # 纯只读 SQLite & Protobuf 解析引擎（含缓存归因与跨会话检索）
+├── updater.mjs                # 零依赖 SHA-256 校验与原子回滚在线更新器
+├── ui.html                    # 编译生成的单文件零依赖侧栏 UI（供运行时与自更新使用）
+├── ui/                        # 模块化前端源码（styles.css / theme-boot.js / body.html / js/*.js）
+├── sidecars/panel/main.mjs    # 右侧栏 Sidecar HTTP API 服务
+├── mcp/
+│   ├── server.mjs             # 左侧全局洞察 MCP stdio 服务
+│   └── insights_app.html      # 全局洞察 MCP App 前端
+├── scripts/
+│   ├── build-ui.mjs           # 零依赖 UI 汇编器与语法校验工具
+│   ├── build-release.mjs      # 发布产物打包脚本（zip + bundle.json.gz + manifest.json）
+│   ├── install.sh             # macOS / Linux 一键安装脚本
+│   └── install.ps1            # Windows PowerShell 一键安装脚本
+└── tests/                     # 零依赖 node:test 自动化测试套件（20 项测试）
 ```
 
-## 安全与隐私说明
+### 常用开发命令
 
-- **100% 本地只读**：所有 SQLite 连接强制使用 `{ readOnly: true }` + `PRAGMA query_only = ON`，绝不写入任何会话数据库。
-- **可控网络访问**：仅在用户手动触发「检查更新」（或显式开启自动检查开关）时访问 GitHub Releases；绝不上传任何本地会话、代码或隐私数据。
+```bash
+# 修改 ui/ 下任意模块化源码后，重新生成单文件 ui.html 并做语法校验
+node scripts/build-ui.mjs
+
+# 校验 ui.html 与 ui/ 源码完全一致（CI 必检）
+node scripts/build-ui.mjs --check
+
+# 运行零依赖全量单元测试（macOS / Linux / Windows 通用）
+node --test tests/*.test.mjs
+
+# 本地构建发布包（产物位于 dist/）
+node scripts/build-release.mjs --tag v1.4.0
+```
+
+### 发版流程
+推送 `v*` 标签后，GitHub Actions（`.github/workflows/ci.yml` 与 `release.yml`）会在 **Ubuntu / macOS / Windows** 三平台自动执行全量测试并发布包含 `agy-context.zip`、`agy-context-bundle.json.gz` 与 `manifest.json` 的 Release。
+
+---
+
+## 安全与隐私保证
+
+- **100% 本地只读**：所有 SQLite 连接强制使用 `{ readOnly: true }` + `PRAGMA query_only = ON`，绝不写入任何 Antigravity 数据库或配置文件。
+- **不读取账号凭据**：绝不触碰 OAuth Token 或调用任何外部配额 API。
+- **隐私脱敏导出**：导出会话复盘报告时默认自动脱敏本地用户名路径、邮箱与疑似密钥。
+- **可控网络访问**：仅在用户手动触发「检查更新」（或显式开启自动检查开关）时访问 GitHub Releases，绝不上传任何本地会话数据。
+
+## 常见问题（FAQ）
+
+- **左侧栏全局洞察打不开或提示 Node 版本过低？**  
+  右侧栏 Sidecar 使用 Antigravity 内置 Electron Node 开箱即用；左侧栏 MCP App 依赖系统 `PATH` 中的 `node`，请确认 `node -v` 为 **v22.5+**（推荐 v24 LTS）。
+- **浅色/深色主题和宿主不一致？**  
+  默认自动侦测宿主明暗并切换；也可直接点击右上角 `◐ / ☾ / ☀` 按钮（或按快捷键 `t`）手动固定浅色或深色主题。
+- **Windows 下命令路径带空格显示异常？**  
+  `v1.4.0` 已升级引号感知命令解析器，完整支持 `"C:\Program Files\..."` 及 `pwsh -Command` / `cmd /c` 等封装命令识别。
