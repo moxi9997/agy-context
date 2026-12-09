@@ -26,8 +26,11 @@
 ### Light Theme (Calm Linear-Grade Palette): Auto-Follows Host or Manual Override
 ![AGY Context Light Theme](./docs/images/workbench-light.png)
 
-### File Activity Dual-Pane Inspector: Per-File Chronological Timeline & Diff Tracking
-![AGY Context File Activity Inspector](./docs/images/files-inspector-dark.png)
+### Turn Gantt Waterfall: 4-Phase Timing Breakdown (TTFT / Gen / Tools / Retries)
+![AGY Context Turn Gantt Waterfall](./docs/images/turns-gantt-dark.png)
+
+### File Activity Inspector + Real Unified Diff + Instant English UI (中文 / EN)
+![AGY Context File Activity Unified Diff & English UI](./docs/images/files-diff-en-dark.png)
 
 ---
 
@@ -37,20 +40,24 @@
 - **Live Tail**: Powered by mtime/WAL snapshot caching (0ms cache hit when unchanged, automatic 12s idle backoff for finished sessions), reverse-chronological step feed, and **smart stall/retry diagnostics** (detects proxy EOF disconnects, 503/429 overload, long-running command stalls, and 80% compaction threshold warnings).
 - **Context & Cache Drop Root-Cause Attribution**:
   - Switch between `200K / 512K / 1M` context ceilings, view tiered per-model cost estimates (`$ / ¥`), dual Token & Timing donut rings, 6-category stacked context timeline, and a linked Context Browser (`vs prev step / vs prev turn`, `Full / Delta`, search, sort, and `Raw / Markdown` viewer).
-  - **Cache Drop Root-Cause Attribution (New in v1.4)**: Automatically classifies every steep cache-hit drop into `Model Switch`, `Context Compaction`, `Cache TTL Expired`, `Large Tool Injection`, or `Prefix Shift`, reporting estimated invalidated tokens, actionable tips, and one-click timeline focus or step jump.
+  - **Cache Drop Root-Cause Attribution**: Automatically classifies every steep cache-hit drop into `Model Switch`, `Context Compaction`, `Cache TTL Expired`, `Large Tool Injection`, or `Prefix Shift`, reporting estimated invalidated tokens, actionable tips, and one-click timeline focus or step jump.
   - **Heaviest Context Steps (Top 8)**: Click any heavy step to jump directly to its Live Tail inspector.
-- **Turns (3-Level Timing Breakdown)**: Turn summary → millisecond-grade model/tool substeps with real TTFT → full response, reasoning, and command details in a smooth dual-pane sliding inspector.
+- **Turns & Gantt Waterfall (New in v1.5)**: 3-level timing anatomy (turn summary → millisecond-grade model/tool substeps with real TTFT → full response, reasoning, and command details) plus an interactive **Gantt Waterfall** visualizing `TTFT / Generation / Tools / Retry` phases per substep.
 - **Fleet**: 4-section multi-agent collaboration view (fleet KPIs, agent topology graph, cross-agent lanes & tasks, and event inspector).
 - **Commands & Files**:
   - **Command Inspector**: Filter by executable (`bash`, `node`, `git`, `pwsh`, `cmd`, including quoted Windows paths with spaces), exit codes, durations, and one-click copy.
-  - **File Activity Dual-Pane Inspector (New in v1.4)**: Wide sliding inspector & narrow inline expand showing each file's full chronological read/edit/write/search timeline, line-change stats, and one-click jump to Live Tail steps.
+  - **File Activity Dual-Pane Inspector + Real Unified Diff (Enhanced in v1.5)**: Wide sliding inspector & narrow inline expand showing each file's full chronological timeline, line-change stats, **color-coded Unified Diff hunks**, and one-click jump to Live Tail steps.
 
 ### 2. Global Insights Dashboard (Sidebar MCP App)
-- **Cross-Session Analytics**: 6 core KPIs, 7-day token & cost dual bar charts, 8-week activity heatmap, dual donut rings, and Project / Skill / Tool / Command leaderboards.
-- **Cross-Session Full-Text Search (New in v1.4)**: Search across historical sessions by `All / Commands / Errors / Files / Prompts` (backed by a 64-session LRU index cache) and click any hit to drill directly into that session.
-- **Zero-Jump Re-Renders**: Visual anchor and scroll position preservation across clicks and auto-refresh ticks, plus Markdown export and manual theme switching.
+- **Cross-Session Analytics & Period Trends (New in v1.5)**: 6 core KPIs with **period-over-period delta badges (`Δ% / ±pp`)**, 7-day token & cost dual bar charts, 8-week activity heatmap, dual donut rings, and **Model / Project Cache Efficiency & Cost Leaderboards**.
+- **Session A/B Compare (New in v1.5)**: Pick any 2 sessions from the cards wall (or click `⇄ Compare`) for a quantified side-by-side scorecard comparing total duration, TTFT, TPS, cache hit rate, cache drops, tokens, cost, and retries with winner highlights & Markdown export.
+- **One-Click Period Review Report (New in v1.5)**: Click `↓ Report` to generate a daily / weekly / monthly Markdown review report (with period deltas, model/project efficiency, Top 10 heaviest sessions, and default-on privacy redaction).
+- **Cross-Session Full-Text Search**: Search across historical sessions by `All / Commands / Errors / Files / Prompts` (backed by a 64-session LRU index cache) and click any hit to drill directly into that session.
+- **Zero-Jump Re-Renders**: Visual anchor and scroll position preservation across clicks and auto-refresh ticks.
 
-### 3. Power-User Productivity (New in v1.4)
+### 3. Power-User Productivity (Proactive Alerts · Bilingual i18n · Export · Shortcuts)
+- **Proactive Anomaly Alert Engine (New in v1.5)**: Click the header bell `🔔` to configure 4 thresholds (Stall Silence, Context Compaction Line, Cache Hit Drop, Retry Storm) with 3-minute cooldown deduplication, optional **Web Audio soft chime**, optional desktop notifications, and click-to-jump alert history.
+- **Full Bilingual UI (`中文 / English`, New in v1.5)**: Instant zero-dependency Chinese ↔ English toggle in both Sidecar and Global Dashboard (or shortcut `l`), auto-detecting system language and persisting preference.
 - **One-Click Session Report Export (Markdown / JSON)**: Built-in **Privacy Redaction** (enabled by default) automatically masks macOS/Linux/Windows usernames in paths, emails, Bearer tokens, API keys, and env secrets, with live preview, copy Markdown, or download `.md` / `.json`.
 - **Responsive Dual-Mode & Dual-Theme**: Smoothly adapts between narrow sidebar and wide split-pane cockpit at `> 50%` workspace width ratio; follows host light/dark theme automatically or locks `Auto / Dark / Light` via `◐ / ☾ / ☀` (or shortcut `t`).
 - **Keyboard Shortcuts**:
@@ -61,6 +68,7 @@
 | `/` | Focus the active tab's search input |
 | `j` / `k` or `↓` / `↑` | Select next / previous item in the inspector |
 | `t` | Cycle theme preference (Auto / Dark / Light) |
+| `l` | Toggle UI language (中文 / English) |
 | `e` | Open Session Review Report export modal |
 | `r` | Force refresh current session telemetry |
 | `?` | Toggle keyboard shortcuts cheat-sheet |
@@ -124,33 +132,36 @@ agy-context/
 ├── reader.mjs                 # Pure read-only SQLite & Protobuf engine (cache attribution + cross-session search)
 ├── updater.mjs                # Zero-dependency SHA-256 verified atomic updater
 ├── ui.html                    # Compiled single-file sidecar UI (runtime & self-updater artifact)
-├── ui/                        # Modular frontend sources (styles.css / theme-boot.js / body.html / js/*.js)
+├── ui/                        # Modular sidecar sources (styles.css / theme-boot.js / body.html / js/*.js)
+├── insights/                  # Modular global dashboard sources (styles.css / vendor/ / js/*.js)
 ├── sidecars/panel/main.mjs    # Sidecar HTTP API server
 ├── mcp/
 │   ├── server.mjs             # Global Insights MCP stdio server
-│   └── insights_app.html      # Global Insights MCP App UI
+│   └── insights_app.html      # Compiled single-file Global Insights MCP App
 ├── scripts/
-│   ├── build-ui.mjs           # Zero-dependency UI assembler & syntax validator
+│   ├── build-ui.mjs           # Zero-dependency sidecar UI assembler & validator
+│   ├── build-insights.mjs     # Zero-dependency global dashboard assembler & validator
 │   ├── build-release.mjs      # Release packager (zip + bundle.json.gz + manifest.json)
 │   ├── install.sh             # macOS / Linux installer
 │   └── install.ps1            # Windows PowerShell installer
-└── tests/                     # Zero-dependency node:test suite (20 tests)
+└── tests/                     # Zero-dependency node:test suite (23 tests)
 ```
 
 ### Development Commands
 
 ```bash
-# Reassemble single-file ui.html from modular ui/ sources and validate JS syntax
+# Reassemble single-file ui.html & mcp/insights_app.html from modular sources
 node scripts/build-ui.mjs
+node scripts/build-insights.mjs
 
-# Verify ui.html is in sync with ui/ sources (enforced in CI)
-node scripts/build-ui.mjs --check
+# Verify compiled artifacts match modular sources (enforced in CI)
+node scripts/build-ui.mjs --check && node scripts/build-insights.mjs --check
 
 # Run full zero-dependency test suite (macOS / Linux / Windows)
 node --test tests/*.test.mjs
 
 # Build release artifacts into dist/
-node scripts/build-release.mjs --tag v1.4.0
+node scripts/build-release.mjs --tag v1.5.0
 ```
 
 ---

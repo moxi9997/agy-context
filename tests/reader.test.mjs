@@ -142,3 +142,36 @@ test('searchCrossSessions handles empty query cleanly without throwing', () => {
   assert.equal(res.total_matches, 0);
   assert.deepEqual(res.items, []);
 });
+
+test('buildCompactDiffHunks strips shared context lines and caps large write payloads', () => {
+  const { buildCompactDiffHunks } = __testables;
+  const editHunks = buildCompactDiffHunks(
+    {
+      Target: 'line1\nline2\noldA\noldB\nline5',
+      Replacement: 'line1\nline2\nnewA\nnewB\nnewC\nline5',
+    },
+    'edit'
+  );
+  assert.equal(editHunks.length, 1);
+  assert.deepEqual(editHunks[0].context_before, ['line2']);
+  assert.deepEqual(editHunks[0].old_lines, ['oldA', 'oldB']);
+  assert.deepEqual(editHunks[0].new_lines, ['newA', 'newB', 'newC']);
+  assert.deepEqual(editHunks[0].context_after, ['line5']);
+  assert.equal(editHunks[0].truncated, false);
+
+  const manyLines = Array.from({ length: 20 }, (_, i) => `const x${i} = ${i};`).join('\n');
+  const writeHunks = buildCompactDiffHunks({ Content: manyLines }, 'write');
+  assert.equal(writeHunks.length, 1);
+  assert.equal(writeHunks[0].new_lines.length, 10);
+  assert.equal(writeHunks[0].new_total, 20);
+  assert.equal(writeHunks[0].truncated, true);
+
+  assert.deepEqual(buildCompactDiffHunks({ Path: '/tmp/a.js' }, 'read'), []);
+});
+
+test('compareSessions validates inputs gracefully when session IDs are missing', () => {
+  const { compareSessions } = __testables;
+  const res = compareSessions('', '');
+  assert.equal(res.ok, false);
+  assert.deepEqual(res.metrics, []);
+});

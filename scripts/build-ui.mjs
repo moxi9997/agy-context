@@ -16,6 +16,7 @@ const UI_DIR = path.join(REPO_ROOT, 'ui');
 const OUT_HTML = path.join(REPO_ROOT, 'ui.html');
 
 export const JS_MODULES = [
+  'js/i18n.js',
   'js/core.js',
   'js/live.js',
   'js/context-charts.js',
@@ -24,6 +25,7 @@ export const JS_MODULES = [
   'js/fleet.js',
   'js/activity.js',
   'js/export.js',
+  'js/alerts.js',
   'js/shortcuts.js',
   'js/runtime.js',
 ];

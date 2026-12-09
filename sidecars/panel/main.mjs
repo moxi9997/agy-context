@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Response, SidecarApp } from 'sidecar_sdk';
-import { readActivity, readAnalytics, searchCrossSessions } from '../../reader.mjs';
+import { compareSessions, readActivity, readAnalytics, searchCrossSessions } from '../../reader.mjs';
 import { applyUpdate, checkUpdate, getLocalVersion, GITHUB_REPO, RELEASES_PAGE } from '../../updater.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -97,6 +97,18 @@ app.api('/api/search', async (data) => {
   const payload = safeCall(
     () => searchCrossSessions({ query, kind, range, limit }),
     { query, kind, range, scanned_sessions: 0, total_matches: 0, items: [] },
+  );
+  return jsonRes(payload, 200);
+}, 'GET');
+
+// 3.6 Cross-session A/B comparison (read-only)
+app.api('/api/compare', async (data) => {
+  const cleanId = (v) => (typeof v === 'string' && /^[a-zA-Z0-9_-]{4,80}$/.test(v.trim()) ? v.trim() : '');
+  const cidA = cleanId(data?.a);
+  const cidB = cleanId(data?.b);
+  const payload = safeCall(
+    () => compareSessions(cidA, cidB),
+    { a: null, b: null, metrics: [] },
   );
   return jsonRes(payload, 200);
 }, 'GET');

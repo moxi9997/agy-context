@@ -114,16 +114,16 @@
         <div class="fleet-hero">
           <div class="fleet-hero-top">
             <div>
-              <div class="fleet-kicker">AGENT 网络 / 时间线</div>
-              <div class="fleet-h1">◈ 多 Agent 编队</div>
-              <div class="fleet-sub">在同一时间线上观察 Agent 通讯、活跃泳道与委派工作。</div>
+              <div class="fleet-kicker">${tr('AGENT 网络 / 时间线', 'AGENT NETWORK / TIMELINE')}</div>
+              <div class="fleet-h1">◈ ${tr('多 Agent 编队', 'Multi-Agent Fleet')}</div>
+              <div class="fleet-sub">${tr('在同一时间线上观察 Agent 通讯、活跃泳道与委派工作。', 'Inspect agent topology, active lanes, and delegated tasks on one timeline.')}</div>
             </div>
           </div>
           <div class="fleet-nums">
             <div class="fh-cell"><div class="k">Agent</div><div class="v">${membersCount}</div></div>
-            <div class="fh-cell"><div class="k">运行中</div><div class="v" style="color:var(--green)">${runningMembers}</div></div>
-            <div class="fh-cell"><div class="k">工作项</div><div class="v" style="color:var(--cyan)">${workItemsCnt}</div></div>
-            <div class="fh-cell"><div class="k">消息</div><div class="v" style="color:var(--purple)">${msgDelegCnt}</div></div>
+            <div class="fh-cell"><div class="k">${tr('运行中', 'Running')}</div><div class="v" style="color:var(--green)">${runningMembers}</div></div>
+            <div class="fh-cell"><div class="k">${tr('工作项', 'Tasks')}</div><div class="v" style="color:var(--cyan)">${workItemsCnt}</div></div>
+            <div class="fh-cell"><div class="k">${tr('消息', 'Msgs')}</div><div class="v" style="color:var(--purple)">${msgDelegCnt}</div></div>
           </div>
         </div>
 

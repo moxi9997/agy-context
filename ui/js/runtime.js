@@ -70,8 +70,8 @@
         $('tabFleetCnt').textContent = fleetCnt > 0 ? `(${fleetCnt})` : '';
 
         const cidShort = (data.session?.conversation_id || '').slice(0, 8);
-        const stateTag = isRunning ? '运行中' : '已结束';
-        elFooterLeft.textContent = `${stateTag} · ${cidShort} · 共 ${(data.steps || []).length}/${stats.total_steps} 步`;
+        const stateTag = isRunning ? tr('运行中', 'Running') : tr('已结束', 'Idle');
+        elFooterLeft.textContent = `${stateTag} · ${cidShort} · ${tr('共', '')} ${(data.steps || []).length}/${stats.total_steps} ${tr('步', 'steps')}`;
 
         const steps = data.steps || [];
         const latest = steps.length ? steps[steps.length - 1] : null;
@@ -116,8 +116,10 @@
         }
       }
 
-      const pollLbl = state.paused ? '已暂停' : (state.pollIntervalMs >= 10000 ? '静默 12s' : '2s');
-      elFooterRight.textContent = `${pollLbl}${data.cache_hit ? ' · ⚡缓存' : ''} · ${fmtTime(Date.now() / 1000)}`;
+      const pollLbl = state.paused ? tr('已暂停', 'Paused') : (state.pollIntervalMs >= 10000 ? tr('静默 12s', 'Idle 12s') : '2s');
+      elFooterRight.textContent = `${pollLbl}${data.cache_hit ? tr(' · ⚡缓存', ' · ⚡cached') : ''} · ${fmtTime(Date.now() / 1000)}`;
+
+      evaluateProactiveAlerts(data);
 
       if (state.tab === 'live') renderLive(data);
       else if (state.tab === 'context') renderContext(data);
@@ -203,7 +205,7 @@
 
     elPauseBtn.addEventListener('click', () => {
       state.paused = !state.paused;
-      elPauseBtn.textContent = state.paused ? '继续' : '暂停';
+      elPauseBtn.textContent = state.paused ? tr('继续', 'Resume') : tr('暂停', 'Pause');
       elPauseBtn.classList.toggle('active', state.paused);
       if (!state.paused) fetchActivity();
     });
@@ -648,7 +650,10 @@
       }, { passive: true });
     })();
 
+    applyStaticI18n();
+    $('langBtn')?.addEventListener('click', toggleUiLang);
     initExportController();
+    initAlertController();
     initThemeAndShortcuts();
 
     // Adaptive polling (2s when active, 12s idle backoff for finished sessions) + 1s silence ticker

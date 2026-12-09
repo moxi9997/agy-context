@@ -1336,6 +1336,71 @@
       box-shadow: 0 1px 0 rgba(15, 23, 42, 0.08);
     }
 
+    /* Turn Gantt / Flame Waterfall Timeline */
+    .gantt-wrap { display: flex; flex-direction: column; gap: 5px; }
+    .gantt-ruler {
+      display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9.5px;
+      color: var(--text-dim); padding: 0 44px 2px 76px; border-bottom: 1px dashed var(--line);
+    }
+    .gantt-row {
+      display: grid; grid-template-columns: 72px 1fr 44px; align-items: center; gap: 6px;
+      padding: 3px 5px; border-radius: 5px; cursor: pointer;
+      transition: background .12s ease, border-color .12s ease; border: 1px solid transparent;
+    }
+    .gantt-row:hover { background: var(--bg-hover-item); }
+    .gantt-row.selected { background: var(--bg-selected-ev); border-color: rgba(56, 189, 248, 0.45); }
+    .gantt-lbl {
+      font-family: var(--mono); font-size: 10px; color: var(--text-muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .gantt-track {
+      position: relative; height: 14px; border-radius: 4px;
+      background: rgba(148, 163, 184, 0.10); overflow: hidden;
+    }
+    .gantt-bar {
+      position: absolute; top: 1px; bottom: 1px; border-radius: 3px;
+      display: flex; overflow: hidden; min-width: 4px;
+    }
+    .gantt-dur { font-family: var(--mono); font-size: 10px; color: var(--fg); text-align: right; white-space: nowrap; }
+    .gantt-legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 10px; color: var(--text-muted); }
+
+    /* File Activity Real Unified Diff Hunks */
+    .file-diff-wrap { display: flex; flex-direction: column; gap: 5px; margin-top: 5px; }
+    .diff-hunk {
+      border: 1px solid var(--line); border-radius: 5px; overflow-x: auto;
+      background: var(--bg-deep); font-family: var(--mono); font-size: 10.5px; line-height: 1.48;
+      padding: 4px 0; user-select: text; cursor: text;
+    }
+    .diff-ln { padding: 0 8px; white-space: pre; }
+    .diff-ln.add { background: rgba(34, 197, 94, 0.14); color: var(--ok-fg); }
+    .diff-ln.del { background: rgba(239, 68, 68, 0.15); color: var(--err-fg); }
+    .diff-ln.ctx { color: var(--text-dim); }
+    :root[data-agy-theme="light"] .diff-hunk { background: #f8fafc; border-color: rgba(15, 23, 42, 0.09); }
+    :root[data-agy-theme="light"] .diff-ln.add { background: rgba(22, 163, 74, 0.11); color: #166534; }
+    :root[data-agy-theme="light"] .diff-ln.del { background: rgba(220, 38, 38, 0.10); color: #b91c1c; }
+    :root[data-agy-theme="light"] .gantt-track { background: rgba(15, 23, 42, 0.06); }
+
+    /* Proactive Alert Rules Bell Badge & History */
+    .alert-bell-btn { position: relative; }
+    .alert-dot {
+      display: none; position: absolute; top: -3px; right: -3px; min-width: 14px; height: 14px;
+      padding: 0 3px; border-radius: 999px; background: var(--red-strong); color: #fff;
+      font-family: var(--mono); font-size: 9px; font-weight: 700; align-items: center; justify-content: center;
+    }
+    .alert-dot.show { display: inline-flex; }
+    .rule-grid { display: flex; flex-direction: column; gap: 7px; }
+    .rule-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      background: var(--bg-code); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font-size: 11px;
+    }
+    .rule-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--fg); }
+    .rule-sel {
+      background: var(--bg-elev); color: var(--fg); border: 1px solid var(--border-strong);
+      border-radius: 5px; padding: 2px 6px; font-family: var(--mono); font-size: 10.5px; outline: none;
+    }
+    .alert-hist { max-height: 22vh; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+    :root[data-agy-theme="light"] .rule-row { background: #f8f9fb; border-color: rgba(15, 23, 42, 0.08); }
+
     /* Session Export Modal & Keyboard Shortcuts Modal */
     .exp-modal { max-width: 560px; }
     .exp-pre {
@@ -1540,10 +1605,12 @@
           <button id="followBtn" class="icon-btn active" title="实时流新步骤自动保持在顶部">跟随</button>
           <button id="pauseBtn" class="icon-btn" title="暂停/恢复自动刷新">暂停</button>
           <button id="ccyBtn" class="icon-btn" title="切换费用显示币种 ($ / ¥)">$</button>
+          <button id="langBtn" class="icon-btn" title="切换界面语言 (中文 / English，快捷键 l)">EN</button>
           <button id="themeBtn" class="icon-btn" title="主题模式：跟随宿主（点击切换深色/浅色，快捷键 t）">◐</button>
+          <button id="alertBellBtn" class="icon-btn alert-bell-btn" title="主动异常提醒规则与记录">🔔<span id="alertBellDot" class="alert-dot"></span></button>
           <button id="exportBtn" class="icon-btn" title="导出会话复盘报告 (快捷键 e)">导出</button>
           <button id="helpBtn" class="icon-btn" title="键盘快捷键 (快捷键 ?)">?</button>
-          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v1.4.0</button>
+          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v1.5.0</button>
         </div>
       </div>
 
@@ -1655,6 +1722,128 @@
   <div id="toast" class="toast"></div>
 
   <script>
+    // ---------- LIGHTWEIGHT ZERO-DEPENDENCY I18N (中文 / EN) ----------
+    const UI_LANG_KEY = 'agy_ctx_lang';
+
+    function resolveInitialUiLang() {
+      try {
+        const saved = localStorage.getItem(UI_LANG_KEY);
+        if (saved === 'zh' || saved === 'en') return saved;
+      } catch {}
+      try {
+        const nav = String(navigator.language || '').toLowerCase();
+        if (nav && !nav.startsWith('zh')) return 'en';
+      } catch {}
+      return 'zh';
+    }
+
+    let __uiLang = resolveInitialUiLang();
+
+    function getUiLang() {
+      return __uiLang;
+    }
+
+    function tr(zh, en) {
+      return __uiLang === 'en' ? en : zh;
+    }
+
+    function applyStaticI18n() {
+      document.documentElement.lang = __uiLang === 'en' ? 'en' : 'zh-CN';
+      const setTxt = (id, zh, en) => { const el = $(id); if (el) el.textContent = tr(zh, en); };
+      const setTitle = (id, zh, en) => { const el = $(id); if (el) el.title = tr(zh, en); };
+      const setPh = (id, zh, en) => { const el = $(id); if (el) el.placeholder = tr(zh, en); };
+
+      setTxt('hostBtn', '本会话', 'Host');
+      setTxt('liveBtn', '运行中', 'Live');
+      setTxt('followBtn', '跟随', 'Follow');
+      setTxt('pauseBtn', state.paused ? '继续' : '暂停', state.paused ? 'Resume' : 'Pause');
+      setTxt('exportBtn', '导出', 'Export');
+      setTxt('langBtn', 'EN', '中');
+      setTitle('langBtn', '切换界面语言 (中文 / English，快捷键 l)', 'Switch Language (中文 / English, shortcut l)');
+      setTitle('exportBtn', '导出会话复盘报告 (快捷键 e)', 'Export Session Report (shortcut e)');
+      setTitle('helpBtn', '键盘快捷键 (快捷键 ?)', 'Keyboard Shortcuts (shortcut ?)');
+      setTitle('alertBellBtn', '主动异常提醒规则与记录', 'Proactive Alert Rules & History');
+
+      // KPI labels
+      const kpiMap = [
+        ['#mStep .metric-label', '最新步骤', 'Latest Step'],
+        ['#mCtx .metric-label', '窗口占用', 'Context'],
+        ['#mFail .metric-label', '累计失败', 'Failures'],
+      ];
+      for (const [sel, zh, en] of kpiMap) {
+        const el = document.querySelector(sel);
+        if (el) el.textContent = tr(zh, en);
+      }
+
+      // Main tabs (preserve tab-count spans)
+      const tabLabels = {
+        live: ['实时流', 'Live'],
+        context: ['上下文', 'Context'],
+        turns: ['统计', 'Turns'],
+        fleet: ['编队', 'Fleet'],
+        activity: ['命令&文件', 'Cmds & Files'],
+      };
+      document.querySelectorAll('.tab-btn[data-tab]').forEach((btn) => {
+        const pair = tabLabels[btn.dataset.tab];
+        if (!pair) return;
+        const cntSpan = btn.querySelector('.tab-count');
+        const cntText = cntSpan ? cntSpan.textContent : '';
+        const cntId = cntSpan ? cntSpan.id : '';
+        btn.innerHTML = `${esc(tr(pair[0], pair[1]))}${cntId ? `<span class="tab-count" id="${cntId}">${esc(cntText)}</span>` : ''}`;
+      });
+
+      // Live filter chips
+      const catLabels = { all: ['全部', 'All'], tool: ['工具', 'Tool'], error: ['失败', 'Error'], model: ['模型', 'Model'], user: ['用户', 'User'], system: ['系统', 'System'] };
+      document.querySelectorAll('#view-live .chip[data-cat]').forEach((c) => {
+        const p = catLabels[c.dataset.cat];
+        if (p) c.textContent = tr(p[0], p[1]);
+      });
+      setPh('searchInput', '筛选命令/报错/#步骤', 'Filter commands / errors / #step');
+
+      // Context subbar
+      setTxt('btnViewWindow', '当前窗口', 'Window');
+      setTxt('btnViewFull', '全程', 'Full');
+      setTxt('btnCopyCompact', '复制 /compact', 'Copy /compact');
+
+      // Turns subbar
+      document.querySelectorAll('#view-turns [data-tord]').forEach((c) => {
+        c.textContent = c.dataset.tord === 'desc' ? tr('最新在前', 'Newest') : tr('时间正序', 'Oldest');
+      });
+      setTxt('btnExpandAllTurns', state.openTurns?.size > 0 ? '收起全部' : '展开全部', state.openTurns?.size > 0 ? 'Collapse All' : 'Expand All');
+      setPh('turnsSearch', '搜索触发词/工具', 'Filter prompt / tool');
+
+      // Activity subbar
+      setTxt('subCmdBtn', '命令执行', 'Commands');
+      setTxt('subFileBtn', '文件活动', 'Files');
+      setPh('actSearch', '筛选命令/程序/路径', 'Filter cmd / program / path');
+
+      // Fleet subbar
+      const fkLabels = { all: ['全部', 'All'], delegation: ['委派', 'Delegation'], message: ['消息', 'Messages'], task: ['后台任务', 'Tasks'] };
+      document.querySelectorAll('#view-fleet [data-fkind]').forEach((c) => {
+        const p = fkLabels[c.dataset.fkind];
+        if (p) c.textContent = tr(p[0], p[1]);
+      });
+      setPh('fleetSearch', '筛选成员/任务/消息', 'Filter agent / task / msg');
+    }
+
+    function setUiLang(next, silent = false) {
+      __uiLang = next === 'en' ? 'en' : 'zh';
+      try { localStorage.setItem(UI_LANG_KEY, __uiLang); } catch {}
+      applyStaticI18n();
+      state.lastLiveSig = '';
+      state.lastCtxSig = '';
+      state.lastTurnsSig = '';
+      state.lastActSig = '';
+      state.lastFleetSig = '';
+      if (state.lastData) render(state.lastData);
+      if (typeof window.__agyRefreshModalsI18n === 'function') window.__agyRefreshModalsI18n();
+      if (!silent) showToast(__uiLang === 'en' ? 'Language switched to English' : '界面语言已切换为简体中文');
+    }
+
+    function toggleUiLang() {
+      setUiLang(__uiLang === 'zh' ? 'en' : 'zh');
+    }
+
     function detectHostConversationId() {
       try {
         const injected =
@@ -1734,6 +1923,8 @@
       openFilePaths: new Set(),
       selectedFilePath: null,
       fileListCache: [],
+      openDiffKeys: new Set(),
+      closedDiffKeys: new Set(),
 
       // Fleet tab
       fleetKind: 'all', // 'all' | 'delegation' | 'message' | 'task'
@@ -1879,20 +2070,20 @@
     function updateSilenceDisplay() {
       const data = state.lastData;
       if (!data || !data.active || !data.stats) {
-        elLblSilence.textContent = '静默时长';
+        elLblSilence.textContent = tr('静默时长', 'Silence');
         elValSilence.textContent = '—';
         elMSilence.className = 'metric';
         return;
       }
       const isRunning = Boolean(data.session && data.session.is_running);
       if (!isRunning) {
-        elLblSilence.textContent = '结束于';
-        elValSilence.textContent = fmtTime(data.stats.db_mtime) || '已结束';
+        elLblSilence.textContent = tr('结束于', 'Ended');
+        elValSilence.textContent = fmtTime(data.stats.db_mtime) || tr('已结束', 'Idle');
         elMSilence.className = 'metric';
         elPulse.className = 'pulse-dot done';
         return;
       }
-      elLblSilence.textContent = '静默时长';
+      elLblSilence.textContent = tr('静默时长', 'Silence');
       const sec = currentSilenceSeconds();
       elValSilence.textContent = fmtDuration(sec);
       elMSilence.className = 'metric';
@@ -1923,7 +2114,7 @@
       const isRunning = Boolean(current.is_running);
       elStatusPill.style.display = 'inline-block';
       elStatusPill.className = `status-pill ${isRunning ? 'running' : 'idle'}`;
-      elStatusPill.textContent = isRunning ? '运行中' : '已结束';
+      elStatusPill.textContent = isRunning ? tr('运行中', 'Running') : tr('已结束', 'Idle');
 
       const viewingOtherThanHost = Boolean(
         state.hostConversationId && current.conversation_id !== state.hostConversationId
@@ -1972,6 +2163,8 @@
       state.openFilePaths.clear();
       state.selectedFilePath = null;
       state.fileListCache = [];
+      state.openDiffKeys.clear();
+      state.closedDiffKeys.clear();
       state.pinnedTurnIdx = null;
       state.openTurns.clear();
       state.openSubsteps.clear();
@@ -2460,6 +2653,65 @@
       return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(d.getMilliseconds(), 3)}`;
     }
 
+    function renderTurnGanttHtml(ut, selectedSubKey) {
+      const subs = Array.isArray(ut?.substeps) ? ut.substeps : [];
+      if (!subs.length) return '';
+      const calcSpan = subs.reduce((mx, sb, idx) => {
+        const off = Number.isFinite(Number(sb.offset_s)) ? Number(sb.offset_s) : idx * 0.5;
+        const end = Number.isFinite(Number(sb.end_s)) ? Number(sb.end_s) : (off + Math.max(0.05, Number(sb.total_s || 0)));
+        return Math.max(mx, end);
+      }, 0);
+      const span = Math.max(0.2, Number(ut.span_s || 0), calcSpan);
+      const rows = subs.map((sb, idx) => {
+        const sk = `${ut.turn_num}:${sb.sub_num}`;
+        const isSel = selectedSubKey === sk;
+        const off = Number.isFinite(Number(sb.offset_s)) ? Number(sb.offset_s) : 0;
+        const dur = Math.max(0.05, Number(sb.total_s || 0));
+        const leftPct = Math.min(96, Math.max(0, (off / span) * 100));
+        const widthPct = Math.min(100 - leftPct, Math.max(2.5, (dur / span) * 100));
+        const w = Number(sb.wait_s || 0);
+        const g = Number(sb.gen_s || 0);
+        const t = Number(sb.tool_s || 0);
+        const r = Number(sb.retry_s || 0);
+        const segTot = Math.max(0.01, w + g + t + r);
+        const tip = `#${sb.sub_num} ${sb.action_summary || ''} | +${fmtPreciseDur(off)} · ${fmtPreciseDur(dur)} (TTFT ${fmtPreciseDur(w)}, Gen ${fmtPreciseDur(g)}, Tool ${fmtPreciseDur(t)}${r > 0 ? `, Retry ${fmtPreciseDur(r)}` : ''})`;
+        return `
+          <div class="gantt-row${isSel ? ' selected' : ''}" data-tinsp-sub="${esc(sk)}" title="${esc(tip)}">
+            <span class="gantt-lbl">#${sb.sub_num} ${esc((sb.tools?.[0]?.name || sb.action_summary || 'step').slice(0, 10))}</span>
+            <div class="gantt-track">
+              <div class="gantt-bar" style="left:${leftPct.toFixed(1)}%;width:${widthPct.toFixed(1)}%">
+                <div style="width:${(w / segTot * 100).toFixed(1)}%;background:#3b82f6"></div>
+                <div style="width:${(g / segTot * 100).toFixed(1)}%;background:#22d3ee"></div>
+                <div style="width:${(t / segTot * 100).toFixed(1)}%;background:#f59e0b"></div>
+                <div style="width:${(r / segTot * 100).toFixed(1)}%;background:#ef4444"></div>
+              </div>
+            </div>
+            <span class="gantt-dur">${fmtPreciseDur(sb.total_s)}</span>
+          </div>`;
+      }).join('');
+      return `
+        <div class="insp-section">
+          <div class="insp-sec-hdr">
+            <span>${tr('甘特时间轴 (Waterfall)', 'Gantt Waterfall')}</span>
+            <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">${subs.length} ${tr('步', 'steps')} · ${fmtPreciseDur(span)}</span>
+          </div>
+          <div class="gantt-wrap">
+            <div class="gantt-ruler">
+              <span>0s</span>
+              <span>${fmtPreciseDur(span * 0.5)}</span>
+              <span>${fmtPreciseDur(span)}</span>
+            </div>
+            ${rows}
+            <div class="gantt-legend">
+              <span><span class="dot" style="display:inline-block;background:#3b82f6;margin-right:3px"></span>${tr('首字等待', 'TTFT')}</span>
+              <span><span class="dot" style="display:inline-block;background:#22d3ee;margin-right:3px"></span>${tr('模型生成', 'Gen')}</span>
+              <span><span class="dot" style="display:inline-block;background:#f59e0b;margin-right:3px"></span>${tr('工具执行', 'Tools')}</span>
+              <span><span class="dot" style="display:inline-block;background:#ef4444;margin-right:3px"></span>${tr('重试等待', 'Retry')}</span>
+            </div>
+          </div>
+        </div>`;
+    }
+
     function renderTurnsInspector(list) {
       const pane = $('turnsInspector');
       if (!pane) return;
@@ -2505,12 +2757,12 @@
 
       const subChipsHtml = subs.length ? `
         <div style="display:flex;flex-wrap:wrap;gap:4px">
-          <button class="chip ${!selSub ? 'active' : ''}" data-tinsp-sub="">本轮总览 (${subs.length} 步)</button>
+          <button class="chip ${!selSub ? 'active' : ''}" data-tinsp-sub="">${tr('本轮总览', 'Turn Overview')} (${subs.length} ${tr('步', 'steps')})</button>
           ${subs.map((sb) => {
             const sk = `${ut.turn_num}:${sb.sub_num}`;
             const act = state.selectedSubKey === sk ? ' active' : '';
             const hasErr = sb.errors && sb.errors.length ? ' style="border-color:var(--red-border);color:var(--red)"' : '';
-            return `<button class="chip${act}" data-tinsp-sub="${esc(sk)}"${hasErr}>第 ${sb.sub_num} 步 · ${fmtPreciseDur(sb.total_s)}</button>`;
+            return `<button class="chip${act}" data-tinsp-sub="${esc(sk)}"${hasErr}>${tr(`第 ${sb.sub_num} 步`, `Step ${sb.sub_num}`)} · ${fmtPreciseDur(sb.total_s)}</button>`;
           }).join('')}
         </div>` : '';
 
@@ -2551,49 +2803,50 @@
       pane.innerHTML = `
         <div class="insp-inner">
           <div class="insp-hdr">
-            <span class="step-idx" style="font-size:13px;color:var(--fg)">第 ${ut.turn_num} 轮${selSub ? ` · 第 ${selSub.sub_num} 步` : ''}</span>
+            <span class="step-idx" style="font-size:13px;color:var(--fg)">${tr(`第 ${ut.turn_num} 轮`, `Turn #${ut.turn_num}`)}${selSub ? ` · ${tr(`第 ${selSub.sub_num} 步`, `Step ${selSub.sub_num}`)}` : ''}</span>
             <span style="font-family:var(--mono);font-size:11px;color:var(--cyan)">${selSub ? fmtMsStamp(selSub.ts_ms) : fmtTime(ut.created_ts)}</span>
-            ${ut.retry_count > 0 ? `<span class="badge" style="background:var(--retry-bg);color:var(--retry-fg)">重试 ${ut.retry_count} 次</span>` : ''}
+            ${ut.retry_count > 0 ? `<span class="badge" style="background:var(--retry-bg);color:var(--retry-fg)">${tr(`重试 ${ut.retry_count} 次`, `${ut.retry_count} retries`)}</span>` : ''}
             <div class="insp-nav">
-              <button class="icon-btn" id="turnInspPrev" ${pos <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↑ 上一轮</button>
-              <button class="icon-btn" id="turnInspNext" ${pos >= items.length - 1 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↓ 下一轮</button>
+              <button class="icon-btn" id="turnInspPrev" ${pos <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↑ ${tr('上一轮', 'Prev')}</button>
+              <button class="icon-btn" id="turnInspNext" ${pos >= items.length - 1 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↓ ${tr('下一轮', 'Next')}</button>
             </div>
           </div>
 
           <div class="insp-section">
             <div class="insp-sec-hdr">
-              <span>耗时拆解</span>
-              <strong style="font-family:var(--mono);color:var(--fg)">总计 ${fmtPreciseDur(target.total_s)}</strong>
+              <span>${tr('耗时拆解', 'Timing Breakdown')}</span>
+              <strong style="font-family:var(--mono);color:var(--fg)">${tr('总计', 'Total')} ${fmtPreciseDur(target.total_s)}</strong>
             </div>
             <div class="stack-bar" style="height:8px">
-              <div class="stack-seg" style="width:${(w / tot * 100).toFixed(1)}%;background:#3b82f6" title="首Token等待"></div>
-              <div class="stack-seg" style="width:${(g / tot * 100).toFixed(1)}%;background:#22d3ee" title="模型生成"></div>
-              <div class="stack-seg" style="width:${(t / tot * 100).toFixed(1)}%;background:#f59e0b" title="工具执行"></div>
-              <div class="stack-seg" style="width:${(r / tot * 100).toFixed(1)}%;background:#ef4444" title="重试等待"></div>
+              <div class="stack-seg" style="width:${(w / tot * 100).toFixed(1)}%;background:#3b82f6" title="${tr('首Token等待', 'TTFT Wait')}"></div>
+              <div class="stack-seg" style="width:${(g / tot * 100).toFixed(1)}%;background:#22d3ee" title="${tr('模型生成', 'Generation')}"></div>
+              <div class="stack-seg" style="width:${(t / tot * 100).toFixed(1)}%;background:#f59e0b" title="${tr('工具执行', 'Tool Exec')}"></div>
+              <div class="stack-seg" style="width:${(r / tot * 100).toFixed(1)}%;background:#ef4444" title="${tr('重试等待', 'Retry Wait')}"></div>
             </div>
             <div class="insp-meta-grid">
-              <div class="insp-kv"><span class="k" style="color:var(--blue)">首 Token 等待</span><span class="v">${fmtPreciseDur(w)}</span></div>
-              <div class="insp-kv"><span class="k" style="color:var(--cyan)">模型生成</span><span class="v">${fmtPreciseDur(g)}</span></div>
-              <div class="insp-kv"><span class="k" style="color:var(--yellow)">工具执行</span><span class="v">${fmtPreciseDur(t)}</span></div>
-              <div class="insp-kv"><span class="k" style="color:${r > 0 ? 'var(--red)' : 'var(--text-dim)'}">重试损耗</span><span class="v" style="${r > 0 ? 'color:var(--red)' : ''}">${fmtPreciseDur(r)}</span></div>
+              <div class="insp-kv"><span class="k" style="color:var(--blue)">${tr('首 Token 等待', 'TTFT Wait')}</span><span class="v">${fmtPreciseDur(w)}</span></div>
+              <div class="insp-kv"><span class="k" style="color:var(--cyan)">${tr('模型生成', 'Generation')}</span><span class="v">${fmtPreciseDur(g)}</span></div>
+              <div class="insp-kv"><span class="k" style="color:var(--yellow)">${tr('工具执行', 'Tool Exec')}</span><span class="v">${fmtPreciseDur(t)}</span></div>
+              <div class="insp-kv"><span class="k" style="color:${r > 0 ? 'var(--red)' : 'var(--text-dim)'}">${tr('重试损耗', 'Retry Overhead')}</span><span class="v" style="${r > 0 ? 'color:var(--red)' : ''}">${fmtPreciseDur(r)}</span></div>
             </div>
           </div>
 
           <div class="insp-meta-grid">
-            <div class="insp-kv"><span class="k">上下文 Token</span><span class="v">${target.context_tokens ? fmtNum(target.context_tokens) : '—'}</span></div>
-            <div class="insp-kv"><span class="k">输出 Token</span><span class="v">${target.output_tokens ? fmtNum(target.output_tokens) : '—'}</span></div>
-            <div class="insp-kv"><span class="k">缓存命中率</span><span class="v" style="color:var(--green)">${target.context_tokens ? fmtPct(target.cache_hit_rate) : '—'}</span></div>
-            <div class="insp-kv"><span class="k">输出速度</span><span class="v">${target.tps ? target.tps + ' tok/s' : '—'}</span></div>
+            <div class="insp-kv"><span class="k">${tr('上下文 Token', 'Context Tokens')}</span><span class="v">${target.context_tokens ? fmtNum(target.context_tokens) : '—'}</span></div>
+            <div class="insp-kv"><span class="k">${tr('输出 Token', 'Output Tokens')}</span><span class="v">${target.output_tokens ? fmtNum(target.output_tokens) : '—'}</span></div>
+            <div class="insp-kv"><span class="k">${tr('缓存命中率', 'Cache Hit')}</span><span class="v" style="color:var(--green)">${target.context_tokens ? fmtPct(target.cache_hit_rate) : '—'}</span></div>
+            <div class="insp-kv"><span class="k">${tr('输出速度', 'Speed')}</span><span class="v">${target.tps ? target.tps + ' tok/s' : '—'}</span></div>
           </div>
 
           <div class="insp-section">
             <div class="insp-sec-hdr">
-              <span>触发提示词</span>
-              <button class="chip" id="turnInspCopyTrig">复制</button>
+              <span>${tr('触发提示词', 'User Prompt')}</span>
+              <button class="chip" id="turnInspCopyTrig">${tr('复制', 'Copy')}</button>
             </div>
             <div class="step-summary" style="font-size:12px;line-height:1.55;user-select:text">${esc(ut.trigger || '—')}</div>
           </div>
 
+          ${renderTurnGanttHtml(ut, state.selectedSubKey)}
           ${subChipsHtml}
           ${detailBlocksHtml || `<div class="insp-section"><div style="font-size:11.5px;color:var(--text-dim)">${esc(ut.reply_preview || '本轮无额外子步骤详情')}</div></div>`}
         </div>
@@ -2701,7 +2954,10 @@
 
         let subsHtml = '';
         if (isOpen && Array.isArray(ut.substeps)) {
-          subsHtml = `<div class="substep-list">${ut.substeps.map((sb) => {
+          const narrowGantt = (!document.documentElement.classList.contains('layout-wide') && ut.substeps.length > 1)
+            ? `<div style="padding:4px 8px 0">${renderTurnGanttHtml(ut, state.selectedSubKey)}</div>`
+            : '';
+          subsHtml = `${narrowGantt}<div class="substep-list">${ut.substeps.map((sb) => {
             const skey = `${ut.turn_num}:${sb.sub_num}`;
             const dOpen = state.openSubsteps.has(skey);
             const subSel = state.selectedSubKey === skey;
@@ -2787,10 +3043,10 @@
         <div class="turns-split">
           <div class="turns-list-pane">
             <div class="turns-summary">
-              <div class="stat-box"><span class="k">总轮次</span><span class="v">${uts.length}</span></div>
-              <div class="stat-box"><span class="k">平均轮耗时</span><span class="v">${fmtPreciseDur(avgDur)}</span></div>
-              <div class="stat-box"><span class="k">平均缓存命中</span><span class="v" style="color:var(--green)">${fmtPct(avgCache)}</span></div>
-              <div class="stat-box"><span class="k">均速 / 重试</span><span class="v">${avgTps ? avgTps + ' t/s' : '—'}</span><span class="sub" style="${totalRetries > 0 ? 'color:var(--red)' : ''}">重试 ${totalRetries} 次</span></div>
+              <div class="stat-box"><span class="k">${tr('总轮次', 'Total Turns')}</span><span class="v">${uts.length}</span></div>
+              <div class="stat-box"><span class="k">${tr('平均轮耗时', 'Avg Duration')}</span><span class="v">${fmtPreciseDur(avgDur)}</span></div>
+              <div class="stat-box"><span class="k">${tr('平均缓存命中', 'Avg Cache Hit')}</span><span class="v" style="color:var(--green)">${fmtPct(avgCache)}</span></div>
+              <div class="stat-box"><span class="k">${tr('均速 / 重试', 'Speed / Retries')}</span><span class="v">${avgTps ? avgTps + ' t/s' : '—'}</span><span class="sub" style="${totalRetries > 0 ? 'color:var(--red)' : ''}">${tr('重试', 'Retries')} ${totalRetries}</span></div>
             </div>
             ${cardsHtml || `<div class="empty-state"><div class="empty-title">暂无匹配的轮次记录</div></div>`}
           </div>
@@ -2917,8 +3173,8 @@
       const cacheDropHtml = dropEvents.length
         ? `<div class="card" id="ctxCacheDropCard">
             <div class="card-hdr">
-              <span class="card-title">缓存跌落归因诊断</span>
-              <span class="card-sub">${dropEvents.length} 次 · 估算失效 ≈${fmtNum(totalLostCache)} tok</span>
+              <span class="card-title">${tr('缓存跌落归因诊断', 'Cache Drop Root-Cause Attribution')}</span>
+              <span class="card-sub">${dropEvents.length} ${tr('次', 'drops')} · ${tr('估算失效', 'Invalidated')} ≈${fmtNum(totalLostCache)} tok</span>
             </div>
             <div class="row-list">${dropEvents.slice(0, 8).map((ev) => {
               const matchedTurnIdx = turns.findIndex((t) => Number(t.step_index) === Number(ev.step_index));
@@ -3084,8 +3340,8 @@
         <div class="card" id="ctxBrowserCard">
           <div class="tl-toolbar">
             <div style="display:flex;align-items:center;gap:6px">
-              <span class="card-title">上下文浏览器</span>
-              <span class="badge-meta">${state.pinnedTurnIdx !== null && activeTurn ? `第 ${activeTurn.turn_num || activeTurnIdx + 1} 轮 · #${activeTurn.step_index}` : '当前 · 下一次请求'}</span>
+              <span class="card-title">${tr('上下文浏览器', 'Context Browser')}</span>
+              <span class="badge-meta">${state.pinnedTurnIdx !== null && activeTurn ? `${tr('第', 'Turn ')} ${activeTurn.turn_num || activeTurnIdx + 1} ${tr('轮', '')} · #${activeTurn.step_index}` : tr('当前 · 下一次请求', 'Live · Next request')}</span>
             </div>
             <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
               <span class="card-sub" style="font-family:var(--mono)">估算 ≈${fmtNum(estTotal)} / 实际 ${fmtNum(activeTurn?.total || ctx.active_context_tokens)}</span>
@@ -3104,7 +3360,7 @@
         </div>` : ''}
 
         <div class="card" id="ctxHeavyCard">
-          <div class="card-hdr"><span class="card-title">最占上下文步骤 (Top 8)</span><span class="card-sub">按估算 Token</span></div>
+          <div class="card-hdr"><span class="card-title">${tr('最占上下文步骤 (Top 8)', 'Heaviest Context Steps (Top 8)')}</span><span class="card-sub">${tr('按估算 Token', 'By est. tokens')}</span></div>
           <div class="row-list">${heavyHtml}</div>
         </div>
       `;
@@ -3125,8 +3381,8 @@
           <div class="ctx-col-left">
             <div class="card">
               <div class="card-hdr">
-                <span class="card-title">Token & 耗时双环总览</span>
-                <span class="card-sub">速度 ${ctx.avg_tps || 0} tok/s</span>
+                <span class="card-title">${tr('Token & 耗时双环总览', 'Token & Timing Overview')}</span>
+                <span class="card-sub">${tr('速度', 'Speed')} ${ctx.avg_tps || 0} tok/s</span>
               </div>
               <div class="donut-grid">
                 <div class="donut-row">
@@ -3152,36 +3408,36 @@
 
             <div class="card">
               <div class="card-hdr">
-                <span class="card-title">当前上下文与缓存</span>
-                <span class="card-sub">${esc(ctx.model || '未识别模型')}</span>
+                <span class="card-title">${tr('当前上下文与缓存', 'Active Context & Cache')}</span>
+                <span class="card-sub">${esc(ctx.model || tr('未识别模型', 'Unknown model'))}</span>
               </div>
               <div class="ctx-kpi-2">
                 <div class="stat-box">
-                  <span class="k">上下文窗口 (${fmtNum(ctx.target_limit)})</span>
+                  <span class="k">${tr('上下文窗口', 'Context Window')} (${fmtNum(ctx.target_limit)})</span>
                   <span class="v" style="color:${pctColor}">${pct}% <span style="font-size:11px;font-weight:500">(${fmtNum(ctx.active_context_tokens)})</span></span>
-                  <span class="sub">${esc(remTxt)} · 均值 +${fmtNum(ctx.avg_delta_per_turn)}/轮</span>
+                  <span class="sub">${esc(remTxt)} · ${tr('均值', 'Avg')} +${fmtNum(ctx.avg_delta_per_turn)}/${tr('轮', 'turn')}</span>
                 </div>
                 <div class="stat-box">
-                  <span class="k">缓存命中率 (最新 / 平均)</span>
+                  <span class="k">${tr('缓存命中率 (最新 / 平均)', 'Cache Hit Rate (Latest / Avg)')}</span>
                   <span class="v" style="color:var(--green)">${fmtPct(ctx.latest_cache_hit_rate)} <span style="font-size:11px;color:var(--text-muted)">/ ${fmtPct(ctx.avg_cache_hit_rate)}</span></span>
-                  <span class="sub">${dropEvents.length ? `<button class="link-inline" id="btnJumpCacheDrop">缓存跌落 ${ctx.cache_drop_count} 次 ↘</button>` : `缓存跌落 ${ctx.cache_drop_count} 次`} · 压缩 ${ctx.compaction_count} 次</span>
+                  <span class="sub">${dropEvents.length ? `<button class="link-inline" id="btnJumpCacheDrop">${tr('缓存跌落', 'Cache drops')} ${ctx.cache_drop_count} ${tr('次', '')} ↘</button>` : `${tr('缓存跌落', 'Cache drops')} ${ctx.cache_drop_count}`} · ${tr('压缩', 'Compactions')} ${ctx.compaction_count}</span>
                 </div>
               </div>
               <div class="grid-3">
                 <div class="stat-box">
-                  <span class="k">累计 Token</span>
+                  <span class="k">${tr('累计 Token', 'Cumulative Tokens')}</span>
                   <span class="v">${fmtNum(ctx.cumulative_tokens)}</span>
-                  <span class="sub">输出 ${fmtNum(ctx.total_output_tokens)}</span>
+                  <span class="sub">${tr('输出', 'Output')} ${fmtNum(ctx.total_output_tokens)}</span>
                 </div>
                 <div class="stat-box">
-                  <span class="k">吐字速度 TPS</span>
+                  <span class="k">${tr('吐字速度 TPS', 'Speed (TPS)')}</span>
                   <span class="v">${ctx.avg_tps || 0}</span>
-                  <span class="sub">峰值 ${ctx.peak_tps || 0} t/s</span>
+                  <span class="sub">${tr('峰值', 'Peak')} ${ctx.peak_tps || 0} t/s</span>
                 </div>
                 <div class="stat-box">
-                  <span class="k">估算费用 (参考)</span>
+                  <span class="k">${tr('估算费用 (参考)', 'Est. Cost')}</span>
                   <span class="v">${fmtCost(ctx.estimated_cost_usd)}</span>
-                  <span class="sub">按模型分阶梯估算</span>
+                  <span class="sub">${tr('按模型分阶梯估算', 'Tiered model pricing')}</span>
                 </div>
               </div>
               <div>
@@ -3193,8 +3449,8 @@
             <div class="card">
               <div class="tl-toolbar">
                 <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
-                  <span class="card-title">上下文时间线</span>
-                  <button class="chip ${!state.focusedCat ? 'active' : ''}" id="btnTlOverview">总览</button>
+                  <span class="card-title">${tr('上下文时间线', 'Context Timeline')}</span>
+                  <button class="chip ${!state.focusedCat ? 'active' : ''}" id="btnTlOverview">${tr('总览', 'Overview')}</button>
                   ${focusedCatObj ? `<span class="tl-focus-pill" id="btnClrFocus" style="border-color:${focusedCatObj.color};color:${focusedCatObj.color}" title="点击返回总览">● ${esc(focusedCatObj.label)} · ${focusedCatObj.pct}% ×</span>` : ''}
                 </div>
                 <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
@@ -3550,16 +3806,16 @@
         <div class="fleet-hero">
           <div class="fleet-hero-top">
             <div>
-              <div class="fleet-kicker">AGENT 网络 / 时间线</div>
-              <div class="fleet-h1">◈ 多 Agent 编队</div>
-              <div class="fleet-sub">在同一时间线上观察 Agent 通讯、活跃泳道与委派工作。</div>
+              <div class="fleet-kicker">${tr('AGENT 网络 / 时间线', 'AGENT NETWORK / TIMELINE')}</div>
+              <div class="fleet-h1">◈ ${tr('多 Agent 编队', 'Multi-Agent Fleet')}</div>
+              <div class="fleet-sub">${tr('在同一时间线上观察 Agent 通讯、活跃泳道与委派工作。', 'Inspect agent topology, active lanes, and delegated tasks on one timeline.')}</div>
             </div>
           </div>
           <div class="fleet-nums">
             <div class="fh-cell"><div class="k">Agent</div><div class="v">${membersCount}</div></div>
-            <div class="fh-cell"><div class="k">运行中</div><div class="v" style="color:var(--green)">${runningMembers}</div></div>
-            <div class="fh-cell"><div class="k">工作项</div><div class="v" style="color:var(--cyan)">${workItemsCnt}</div></div>
-            <div class="fh-cell"><div class="k">消息</div><div class="v" style="color:var(--purple)">${msgDelegCnt}</div></div>
+            <div class="fh-cell"><div class="k">${tr('运行中', 'Running')}</div><div class="v" style="color:var(--green)">${runningMembers}</div></div>
+            <div class="fh-cell"><div class="k">${tr('工作项', 'Tasks')}</div><div class="v" style="color:var(--cyan)">${workItemsCnt}</div></div>
+            <div class="fh-cell"><div class="k">${tr('消息', 'Msgs')}</div><div class="v" style="color:var(--purple)">${msgDelegCnt}</div></div>
           </div>
         </div>
 
@@ -3670,10 +3926,25 @@
     }
 
     function fileOpBadge(op) {
-      if (op === 'edit') return `<span class="badge badge-user">修改</span>`;
-      if (op === 'write') return `<span class="badge badge-model">写入</span>`;
-      if (op === 'read') return `<span class="badge badge-tool">读取</span>`;
-      return `<span class="badge badge-system">搜索</span>`;
+      if (op === 'edit') return `<span class="badge badge-user">${tr('修改', 'Edit')}</span>`;
+      if (op === 'write') return `<span class="badge badge-model">${tr('写入', 'Write')}</span>`;
+      if (op === 'read') return `<span class="badge badge-tool">${tr('读取', 'Read')}</span>`;
+      return `<span class="badge badge-system">${tr('搜索', 'Search')}</span>`;
+    }
+
+    function renderFileDiffHunks(hunks) {
+      if (!Array.isArray(hunks) || !hunks.length) return '';
+      return `<div class="file-diff-wrap">${hunks.map((h) => {
+        const rows = [];
+        for (const l of h.context_before || []) rows.push(`<div class="diff-ln ctx">  ${esc(l)}</div>`);
+        for (const l of h.old_lines || []) rows.push(`<div class="diff-ln del">- ${esc(l)}</div>`);
+        for (const l of h.new_lines || []) rows.push(`<div class="diff-ln add">+ ${esc(l)}</div>`);
+        for (const l of h.context_after || []) rows.push(`<div class="diff-ln ctx">  ${esc(l)}</div>`);
+        if (h.truncated) {
+          rows.push(`<div class="diff-ln ctx">  … (${tr('已截断预览，实际变更', 'Truncated preview, total')} -${h.old_total || 0}/+${h.new_total || 0} ${tr('行', 'lines')})</div>`);
+        }
+        return `<div class="diff-hunk">${rows.join('')}</div>`;
+      }).join('')}</div>`;
     }
 
     function renderFileInspector(list) {
@@ -3709,46 +3980,52 @@
             <span class="list-name" style="font-size:13px;flex:0 1 auto">${esc(f.basename)}</span>
             ${(f.added_lines || f.removed_lines) ? `<span class="diff-add">+${f.added_lines}</span><span class="diff-del">-${f.removed_lines}</span>` : ''}
             <div class="insp-nav">
-              <button class="icon-btn" id="fileInspJump" title="在实时流中查看最近一次操作">最近 #${f.last_idx} ↗</button>
-              <button class="icon-btn" id="fileInspPrev" ${pos <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↑ 上一个</button>
-              <button class="icon-btn" id="fileInspNext" ${pos >= items.length - 1 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↓ 下一个</button>
+              <button class="icon-btn" id="fileInspJump" title="${tr('在实时流中查看最近一次操作', 'Jump to latest step in Live Tail')}">${tr('最近', 'Latest')} #${f.last_idx} ↗</button>
+              <button class="icon-btn" id="fileInspPrev" ${pos <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↑ ${tr('上一个', 'Prev')}</button>
+              <button class="icon-btn" id="fileInspNext" ${pos >= items.length - 1 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↓ ${tr('下一个', 'Next')}</button>
             </div>
           </div>
 
           <div class="insp-section">
             <div class="insp-sec-hdr">
-              <span>文件路径</span>
-              <button class="chip" id="fileInspCopyPath">复制路径</button>
+              <span>${tr('文件路径', 'File Path')}</span>
+              <button class="chip" id="fileInspCopyPath">${tr('复制路径', 'Copy Path')}</button>
             </div>
             <div class="insp-code" style="padding:7px 10px;font-size:11px">${esc(f.path)}</div>
           </div>
 
           <div class="insp-meta-grid">
-            <div class="insp-kv"><span class="k">总操作次数</span><span class="v">${totalOps} 次</span></div>
-            <div class="insp-kv"><span class="k">修改 / 写入</span><span class="v">${f.edit || 0} / ${f.write || 0}</span></div>
-            <div class="insp-kv"><span class="k">读取 / 搜索</span><span class="v">${f.read || 0} / ${f.search || 0}</span></div>
-            <div class="insp-kv"><span class="k">估算行变更</span><span class="v"><span class="diff-add">+${f.added_lines || 0}</span> <span class="diff-del">-${f.removed_lines || 0}</span></span></div>
+            <div class="insp-kv"><span class="k">${tr('总操作次数', 'Total Ops')}</span><span class="v">${totalOps}</span></div>
+            <div class="insp-kv"><span class="k">${tr('修改 / 写入', 'Edit / Write')}</span><span class="v">${f.edit || 0} / ${f.write || 0}</span></div>
+            <div class="insp-kv"><span class="k">${tr('读取 / 搜索', 'Read / Search')}</span><span class="v">${f.read || 0} / ${f.search || 0}</span></div>
+            <div class="insp-kv"><span class="k">${tr('估算行变更', 'Est. Diff')}</span><span class="v"><span class="diff-add">+${f.added_lines || 0}</span> <span class="diff-del">-${f.removed_lines || 0}</span></span></div>
           </div>
 
           <div class="insp-section">
             <div class="insp-sec-hdr">
-              <span>操作时间线</span>
-              <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">${events.length} 条记录（点击定位实时流）</span>
+              <span>${tr('操作时间线 & Diff', 'Operation Timeline & Diff')}</span>
+              <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">${events.length} ${tr('条记录（点击定位实时流）', 'events (click to jump)')}</span>
             </div>
             <div class="row-list">
-              ${events.length ? events.map((ev) => `
-                <div class="file-tl-item" data-file-ev-step="${ev.idx}" title="点击定位实时流 #${ev.idx}">
+              ${events.length ? events.map((ev, evPos) => {
+                const hasDiff = Array.isArray(ev.diff_hunks) && ev.diff_hunks.length > 0;
+                const diffKey = `${f.path}#${ev.idx}`;
+                const diffOpen = hasDiff && (state.openDiffKeys.has(diffKey) || (evPos === 0 && !state.closedDiffKeys.has(diffKey)));
+                return `
+                <div class="file-tl-item" data-file-ev-step="${ev.idx}" title="${tr('点击定位实时流', 'Jump to Live Tail')} #${ev.idx}">
                   <div class="list-top">
                     <span class="step-idx">#${ev.idx}</span>
                     ${fileOpBadge(ev.op)}
                     <span class="badge-meta">${esc(ev.tool || ev.op)}</span>
                     ${(ev.added_lines || ev.removed_lines) ? `<span class="diff-add">+${ev.added_lines}</span><span class="diff-del">-${ev.removed_lines}</span>` : ''}
                     ${ev.duration_s ? `<span class="badge-meta">${fmtPreciseDur(ev.duration_s)}</span>` : ''}
+                    ${hasDiff ? `<button class="chip" data-toggle-diff="${esc(diffKey)}" style="padding:1px 6px;font-size:10px">${diffOpen ? 'Diff ▾' : 'Diff ▸'}</button>` : ''}
                     <span class="step-time">${fmtTime(ev.created_ts)}</span>
                   </div>
                   <div class="step-summary" style="font-size:11.5px">${esc(ev.summary)}</div>
-                </div>
-              `).join('') : `<div style="font-size:11px;color:var(--text-dim);padding:10px;text-align:center">最近一次触达于步骤 #${f.last_idx}</div>`}
+                  ${diffOpen ? renderFileDiffHunks(ev.diff_hunks) : ''}
+                </div>`;
+              }).join('') : `<div style="font-size:11px;color:var(--text-dim);padding:10px;text-align:center">${tr('最近一次触达于步骤', 'Last touched at step')} #${f.last_idx}</div>`}
             </div>
           </div>
         </div>
@@ -3780,6 +4057,24 @@
           navigator.clipboard?.writeText(f.path || '').then(() => showToast('已复制文件路径')).catch(() => {});
         });
       }
+      pane.querySelectorAll('[data-toggle-diff]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const key = btn.getAttribute('data-toggle-diff');
+          const currentlyOpen = state.openDiffKeys.has(key) || (events[0] && `${f.path}#${events[0].idx}` === key && !state.closedDiffKeys.has(key));
+          if (currentlyOpen) {
+            state.openDiffKeys.delete(key);
+            state.closedDiffKeys.add(key);
+          } else {
+            state.openDiffKeys.add(key);
+            state.closedDiffKeys.delete(key);
+          }
+          renderFileInspector(items);
+        });
+      });
+      pane.querySelectorAll('.file-diff-wrap').forEach((wrap) => {
+        wrap.addEventListener('click', (e) => e.stopPropagation());
+      });
       pane.querySelectorAll('[data-file-ev-step]').forEach((el) => {
         el.addEventListener('click', () => jumpToLiveStep(Number(el.dataset.fileEvStep)));
       });
@@ -3928,9 +4223,9 @@
             <div class="act-list-pane" data-act-sub="commands">
               <div class="card">
                 <div class="grid-3">
-                  <div class="stat-box"><span class="k">命令总数</span><span class="v">${cmds.total}</span></div>
-                  <div class="stat-box"><span class="k">成功 / 失败</span><span class="v"><span style="color:var(--green)">${cmds.succeeded}</span> / <span style="color:${cmds.failed > 0 ? 'var(--red)' : 'var(--text-muted)'}">${cmds.failed}</span></span></div>
-                  <div class="stat-box"><span class="k">累计耗时</span><span class="v">${fmtDuration(cmds.total_duration_s)}</span></div>
+                  <div class="stat-box"><span class="k">${tr('命令总数', 'Total Commands')}</span><span class="v">${cmds.total}</span></div>
+                  <div class="stat-box"><span class="k">${tr('成功 / 失败', 'OK / Failed')}</span><span class="v"><span style="color:var(--green)">${cmds.succeeded}</span> / <span style="color:${cmds.failed > 0 ? 'var(--red)' : 'var(--text-muted)'}">${cmds.failed}</span></span></div>
+                  <div class="stat-box"><span class="k">${tr('累计耗时', 'Total Duration')}</span><span class="v">${fmtDuration(cmds.total_duration_s)}</span></div>
                 </div>
                 ${progsHtml ? `<div style="display:flex;flex-wrap:wrap;gap:4px">${progsHtml}</div>` : ''}
               </div>
@@ -4015,11 +4310,11 @@
         const files = data.files || { totals: { read: 0, edit: 0, write: 0, search: 0, added_lines: 0, removed_lines: 0 }, unique_files: 0, items: [] };
         const t = files.totals || {};
         const opBtns = [
-          ['all', `全部 (${files.unique_files || 0})`],
-          ['edit', `修改 (${t.edit || 0})`],
-          ['write', `写入 (${t.write || 0})`],
-          ['read', `读取 (${t.read || 0})`],
-          ['search', `搜索 (${t.search || 0})`],
+          ['all', `${tr('全部', 'All')} (${files.unique_files || 0})`],
+          ['edit', `${tr('修改', 'Edit')} (${t.edit || 0})`],
+          ['write', `${tr('写入', 'Write')} (${t.write || 0})`],
+          ['read', `${tr('读取', 'Read')} (${t.read || 0})`],
+          ['search', `${tr('搜索', 'Search')} (${t.search || 0})`],
         ].map(([k, lbl]) => `<button class="chip ${state.fileOpFilter === k ? 'active' : ''}" data-fop="${k}">${lbl}</button>`).join('');
 
         const list = (files.items || []).filter((f) => {
@@ -4034,10 +4329,10 @@
         }
 
         const fileBadges = (f) => [
-          f.edit ? `<span class="badge badge-user">改 ${f.edit}</span>` : '',
-          f.write ? `<span class="badge badge-model">写 ${f.write}</span>` : '',
-          f.read ? `<span class="badge badge-tool">读 ${f.read}</span>` : '',
-          f.search ? `<span class="badge badge-system">搜 ${f.search}</span>` : '',
+          f.edit ? `<span class="badge badge-user">${tr('改', 'E')} ${f.edit}</span>` : '',
+          f.write ? `<span class="badge badge-model">${tr('写', 'W')} ${f.write}</span>` : '',
+          f.read ? `<span class="badge badge-tool">${tr('读', 'R')} ${f.read}</span>` : '',
+          f.search ? `<span class="badge badge-system">${tr('搜', 'S')} ${f.search}</span>` : '',
         ].filter(Boolean).join(' ');
 
         const prevActList = elActBody.querySelector('.act-list-pane');
@@ -4051,9 +4346,9 @@
             <div class="act-list-pane" data-act-sub="files">
               <div class="card">
                 <div class="grid-3">
-                  <div class="stat-box"><span class="k">涉及文件</span><span class="v">${files.unique_files || 0}</span></div>
-                  <div class="stat-box"><span class="k">改写 / 读取</span><span class="v">${(t.edit || 0) + (t.write || 0)} / ${t.read || 0}</span></div>
-                  <div class="stat-box"><span class="k">估算行数变化</span><span class="v"><span class="diff-add">+${t.added_lines || 0}</span> <span class="diff-del">-${t.removed_lines || 0}</span></span></div>
+                  <div class="stat-box"><span class="k">${tr('涉及文件', 'Files Touched')}</span><span class="v">${files.unique_files || 0}</span></div>
+                  <div class="stat-box"><span class="k">${tr('改写 / 读取', 'Writes / Reads')}</span><span class="v">${(t.edit || 0) + (t.write || 0)} / ${t.read || 0}</span></div>
+                  <div class="stat-box"><span class="k">${tr('估算行数变化', 'Est. Line Diff')}</span><span class="v"><span class="diff-add">+${t.added_lines || 0}</span> <span class="diff-del">-${t.removed_lines || 0}</span></span></div>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:4px">${opBtns}</div>
               </div>
@@ -4070,7 +4365,7 @@
                         ${fileBadges(f)}
                         ${(f.added_lines || f.removed_lines) ? `<span class="diff-add">+${f.added_lines}</span><span class="diff-del">-${f.removed_lines}</span>` : ''}
                       </div>
-                      <div class="list-path">${esc(f.short_path)} · 最近 #${f.last_idx}</div>
+                      <div class="list-path">${esc(f.short_path)} · ${tr('最近', 'last')} #${f.last_idx}</div>
                       <div class="file-inline-tl">
                         ${evs.slice(0, 8).map((ev) => `
                           <div class="file-tl-item" data-file-ev-step="${ev.idx}" style="padding:5px 7px">
@@ -4080,8 +4375,9 @@
                               <span class="step-summary" style="font-size:11px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ev.summary)}</span>
                               <span class="step-time">${fmtTime(ev.created_ts)}</span>
                             </div>
+                            ${ev.diff_hunks && ev.diff_hunks.length ? renderFileDiffHunks(ev.diff_hunks.slice(0, 1)) : ''}
                           </div>
-                        `).join('') || `<div class="list-path">最近触达于步骤 #${f.last_idx}</div>`}
+                        `).join('') || `<div class="list-path">${tr('最近触达于步骤', 'Last touched at step')} #${f.last_idx}</div>`}
                       </div>
                     </div>`;
                 }).join('') : `<div class="empty-state"><div class="empty-title">暂无匹配的文件活动</div></div>`}
@@ -4329,6 +4625,304 @@
       });
     }
 
+    // ---------- PROACTIVE ANOMALY ALERT ENGINE (Stall / Compaction / Cache Drop / Retries) ----------
+    const ALERT_RULES_KEY = 'agy_ctx_alert_rules';
+    const DEFAULT_ALERT_RULES = {
+      enabled: true,
+      silenceSec: 90,
+      ctxPct: 80,
+      cacheDropBelow: 50,
+      retryCount: 3,
+      sound: false,
+      desktopNotify: false,
+    };
+
+    function loadAlertRules() {
+      try {
+        const raw = localStorage.getItem(ALERT_RULES_KEY);
+        if (raw) return { ...DEFAULT_ALERT_RULES, ...JSON.parse(raw) };
+      } catch {}
+      return { ...DEFAULT_ALERT_RULES };
+    }
+
+    function saveAlertRules(rules) {
+      try { localStorage.setItem(ALERT_RULES_KEY, JSON.stringify(rules)); } catch {}
+    }
+
+    const alertEngine = {
+      rules: loadAlertRules(),
+      history: [],
+      unread: 0,
+      cooldowns: new Map(), // `${cid}:${key}` -> lastTsMs
+      seenDrops: new Set(),
+    };
+
+    function playAlertChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const notes = [587.33, 880.0];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.13);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.13);
+          gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.13 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.13 + 0.22);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.13);
+          osc.stop(now + idx * 0.13 + 0.24);
+        });
+        setTimeout(() => { try { ctx.close(); } catch {} }, 600);
+      } catch {}
+    }
+
+    function sendDesktopNotification(title, body) {
+      try {
+        if (typeof Notification === 'undefined') return;
+        if (Notification.permission === 'granted') {
+          new Notification(title, { body, silent: true });
+        }
+      } catch {}
+    }
+
+    function syncAlertBellBadge() {
+      const dot = $('alertBellDot');
+      const btn = $('alertBellBtn');
+      if (dot) {
+        dot.textContent = alertEngine.unread > 9 ? '9+' : String(alertEngine.unread || '');
+        dot.classList.toggle('show', alertEngine.unread > 0);
+      }
+      if (btn) btn.classList.toggle('active', alertEngine.rules.enabled && alertEngine.unread > 0);
+    }
+
+    function fireProactiveAlert({ cid, key, level, title, detail, targetTab }) {
+      const cdKey = `${cid}:${key}`;
+      const now = Date.now();
+      const prev = alertEngine.cooldowns.get(cdKey) || 0;
+      if (now - prev < 180_000) return;
+      alertEngine.cooldowns.set(cdKey, now);
+
+      alertEngine.history.unshift({
+        id: `${now}-${key}`,
+        ts: Math.floor(now / 1000),
+        level,
+        title,
+        detail,
+        targetTab: targetTab || 'live',
+      });
+      if (alertEngine.history.length > 30) alertEngine.history.pop();
+      alertEngine.unread++;
+      syncAlertBellBadge();
+      showToast(`⚠ ${title}`);
+
+      if (alertEngine.rules.sound) playAlertChime();
+      if (alertEngine.rules.desktopNotify) sendDesktopNotification(`AGY Context · ${title}`, detail);
+      if (typeof window.__agyRenderAlertHistory === 'function') window.__agyRenderAlertHistory();
+    }
+
+    function evaluateProactiveAlerts(data) {
+      if (!alertEngine.rules.enabled || !data?.active || !data.session) return;
+      const cid = data.session.conversation_id;
+      const isRunning = Boolean(data.session.is_running);
+      const stats = data.stats || {};
+      const ctx = data.context || {};
+      const r = alertEngine.rules;
+
+      if (isRunning && r.silenceSec > 0 && Number(stats.silence_seconds || 0) >= r.silenceSec) {
+        fireProactiveAlert({
+          cid,
+          key: 'silence',
+          level: 'critical',
+          title: tr(`会话已静默 ${fmtDuration(stats.silence_seconds)}`, `Session stalled for ${fmtDuration(stats.silence_seconds)}`),
+          detail: tr('请检查是否触发命令卡死、网络代理断连或待确认弹窗。', 'Check for a blocked command, proxy disconnect, or pending prompt.'),
+          targetTab: 'live',
+        });
+      }
+
+      if (r.ctxPct > 0 && Number(ctx.usage_pct || 0) >= r.ctxPct) {
+        fireProactiveAlert({
+          cid,
+          key: 'ctx_pct',
+          level: 'warning',
+          title: tr(`上下文占用已达 ${ctx.usage_pct}%`, `Context usage reached ${ctx.usage_pct}%`),
+          detail: tr(`建议执行 /compact 压缩上下文（当前 ${fmtNum(ctx.active_context_tokens)}）。`, `Consider running /compact (${fmtNum(ctx.active_context_tokens)} active).`),
+          targetTab: 'context',
+        });
+      }
+
+      if (r.cacheDropBelow > 0 && Array.isArray(ctx.cache_drop_events) && ctx.cache_drop_events.length) {
+        const latestDrop = ctx.cache_drop_events[0];
+        const hitPct = Math.round(Number(latestDrop.hit_rate || 0) * 100);
+        const dropKey = `${cid}:${latestDrop.step_index}`;
+        if (hitPct < r.cacheDropBelow && !alertEngine.seenDrops.has(dropKey)) {
+          alertEngine.seenDrops.add(dropKey);
+          fireProactiveAlert({
+            cid,
+            key: `cdrop_${latestDrop.step_index}`,
+            level: 'warning',
+            title: tr(`缓存命中跌至 ${hitPct}%（${latestDrop.cause_label}）`, `Cache hit dropped to ${hitPct}% (${latestDrop.cause_code})`),
+            detail: latestDrop.cause_detail || tr('点击前往上下文页查看归因详情。', 'Open Context tab to inspect root cause.'),
+            targetTab: 'context',
+          });
+        }
+      }
+
+      if (isRunning && r.retryCount > 0 && Number(stats.failure_count || 0) >= r.retryCount) {
+        fireProactiveAlert({
+          cid,
+          key: 'retries',
+          level: 'critical',
+          title: tr(`累计失败重试已达 ${stats.failure_count} 次`, `API retries reached ${stats.failure_count}`),
+          detail: stats.last_error?.summary || tr('上游模型可能处于限流或网络抖动状态。', 'Upstream model may be rate-limited or unstable.'),
+          targetTab: 'live',
+        });
+      }
+    }
+
+    function initAlertController() {
+      const modalHtml = `
+        <div id="alertBackdrop" class="upd-backdrop" role="dialog" aria-modal="true" aria-label="主动异常提醒设置">
+          <div class="upd-modal" style="max-width:480px">
+            <div class="upd-hdr">
+              <div class="upd-title" id="alertModalTitle">${tr('主动异常提醒规则', 'Proactive Alert Rules')}</div>
+              <button id="alertClose" class="upd-close" title="关闭 (Esc)">×</button>
+            </div>
+            <div class="rule-grid" id="alertRulesBox"></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
+              <span style="font-size:11px;font-weight:700;color:var(--text-muted)" id="alertHistTitle">${tr('本会话提醒记录', 'Triggered Alerts')}</span>
+              <button class="chip" id="alertBtnClear">${tr('清空记录', 'Clear')}</button>
+            </div>
+            <div class="alert-hist" id="alertHistList"></div>
+          </div>
+        </div>`;
+      document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+      const backdrop = $('alertBackdrop');
+      const rulesBox = $('alertRulesBox');
+      const histList = $('alertHistList');
+
+      function renderRulesForm() {
+        const r = alertEngine.rules;
+        const tEl = $('alertModalTitle');
+        if (tEl) tEl.textContent = tr('主动异常提醒规则', 'Proactive Alert Rules');
+        const hEl = $('alertHistTitle');
+        if (hEl) hEl.textContent = tr('本会话提醒记录', 'Triggered Alerts');
+        const cEl = $('alertBtnClear');
+        if (cEl) cEl.textContent = tr('清空记录', 'Clear');
+
+        const opt = (vals, cur, fmt) => vals.map((v) => `<option value="${v}" ${Number(cur) === v ? 'selected' : ''}>${v === 0 ? tr('关闭', 'Off') : fmt(v)}</option>`).join('');
+        rulesBox.innerHTML = `
+          <div class="rule-row">
+            <label><input type="checkbox" id="ruleEnabled" ${r.enabled ? 'checked' : ''} /> <strong>${tr('启用主动异常提醒', 'Enable Proactive Alerts')}</strong></label>
+            <span style="font-size:10px;color:var(--text-dim)">${tr('同规则 3 分钟冷却防刷屏', '3m cooldown per rule')}</span>
+          </div>
+          <div class="rule-row">
+            <span>${tr('静默卡死提醒阈值', 'Stall Silence Threshold')}</span>
+            <select class="rule-sel" id="ruleSilence">${opt([0, 30, 60, 90, 180], r.silenceSec, (v) => `${v}s`)}</select>
+          </div>
+          <div class="rule-row">
+            <span>${tr('上下文窗口压缩预警', 'Context Compaction Line')}</span>
+            <select class="rule-sel" id="ruleCtx">${opt([0, 60, 75, 80, 90], r.ctxPct, (v) => `${v}%`)}</select>
+          </div>
+          <div class="rule-row">
+            <span>${tr('缓存跌落告警阈值', 'Cache Hit Drop Below')}</span>
+            <select class="rule-sel" id="ruleCache">${opt([0, 40, 50, 65], r.cacheDropBelow, (v) => `< ${v}%`)}</select>
+          </div>
+          <div class="rule-row">
+            <span>${tr('累计失败重试阈值', 'Retry Storm Threshold')}</span>
+            <select class="rule-sel" id="ruleRetry">${opt([0, 2, 3, 5], r.retryCount, (v) => `>= ${v}`)}</select>
+          </div>
+          <div class="rule-row">
+            <label><input type="checkbox" id="ruleSound" ${r.sound ? 'checked' : ''} /> ${tr('柔和双音提示音 (Web Audio)', 'Soft Chime Sound (Web Audio)')}</label>
+            <button class="chip" id="ruleTestChime">${tr('试听', 'Test')}</button>
+          </div>
+          <div class="rule-row">
+            <label><input type="checkbox" id="ruleDesktop" ${r.desktopNotify ? 'checked' : ''} /> ${tr('系统桌面通知 (可选)', 'Desktop Notification (Opt-in)')}</label>
+            <span style="font-size:10px;color:var(--text-dim)">${typeof Notification !== 'undefined' ? Notification.permission : 'N/A'}</span>
+          </div>`;
+
+        const bindRule = () => {
+          alertEngine.rules = {
+            enabled: $('ruleEnabled').checked,
+            silenceSec: Number($('ruleSilence').value),
+            ctxPct: Number($('ruleCtx').value),
+            cacheDropBelow: Number($('ruleCache').value),
+            retryCount: Number($('ruleRetry').value),
+            sound: $('ruleSound').checked,
+            desktopNotify: $('ruleDesktop').checked,
+          };
+          saveAlertRules(alertEngine.rules);
+          syncAlertBellBadge();
+        };
+        ['ruleEnabled', 'ruleSilence', 'ruleCtx', 'ruleCache', 'ruleRetry', 'ruleSound'].forEach((id) => {
+          $(id)?.addEventListener('change', bindRule);
+        });
+        $('ruleDesktop')?.addEventListener('change', async () => {
+          if ($('ruleDesktop').checked && typeof Notification !== 'undefined' && Notification.permission === 'default') {
+            try { await Notification.requestPermission(); } catch {}
+          }
+          bindRule();
+          renderRulesForm();
+        });
+        $('ruleTestChime')?.addEventListener('click', () => {
+          playAlertChime();
+          showToast(tr('已播放柔和提示音', 'Played test chime'));
+        });
+      }
+
+      function renderAlertHistory() {
+        if (!histList) return;
+        if (!alertEngine.history.length) {
+          histList.innerHTML = `<div style="font-size:11px;color:var(--text-dim);text-align:center;padding:12px">${tr('暂无触发记录，当前会话运行平稳。', 'No alerts triggered yet. Session looks healthy.')}</div>`;
+          return;
+        }
+        histList.innerHTML = alertEngine.history.map((h) => `
+          <div class="list-item clickable" data-alert-tab="${esc(h.targetTab)}" style="border-left:3px solid ${h.level === 'critical' ? 'var(--red-strong)' : 'var(--yellow)'}">
+            <div class="list-top">
+              <span class="badge ${h.level === 'critical' ? 'badge-error' : 'badge-user'}">${h.level === 'critical' ? tr('严重', 'Crit') : tr('预警', 'Warn')}</span>
+              <span class="list-name" style="font-size:11px">${esc(h.title)}</span>
+              <span class="step-time">${fmtTime(h.ts)}</span>
+            </div>
+            <div class="list-path">${esc(h.detail)}</div>
+          </div>`).join('');
+        histList.querySelectorAll('[data-alert-tab]').forEach((el) => {
+          el.addEventListener('click', () => {
+            backdrop.classList.remove('open');
+            switchTab(el.dataset.alertTab);
+          });
+        });
+      }
+
+      window.__agyRenderAlertHistory = renderAlertHistory;
+      window.__agyRefreshAlertsI18n = () => { renderRulesForm(); renderAlertHistory(); };
+
+      function openAlerts() {
+        alertEngine.unread = 0;
+        syncAlertBellBadge();
+        renderRulesForm();
+        renderAlertHistory();
+        backdrop.classList.add('open');
+      }
+      function closeAlerts() { backdrop.classList.remove('open'); }
+
+      $('alertBellBtn')?.addEventListener('click', () => (backdrop.classList.contains('open') ? closeAlerts() : openAlerts()));
+      $('alertClose')?.addEventListener('click', closeAlerts);
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeAlerts(); });
+      $('alertBtnClear')?.addEventListener('click', () => {
+        alertEngine.history = [];
+        alertEngine.unread = 0;
+        syncAlertBellBadge();
+        renderAlertHistory();
+      });
+
+      syncAlertBellBadge();
+    }
+
     // ---------- KEYBOARD SHORTCUTS & THEME PREFERENCE SWITCHER ----------
     function initThemeAndShortcuts() {
       const themeBtn = $('themeBtn');
@@ -4362,25 +4956,38 @@
       syncThemeBtn();
 
       const helpModalHtml = `
-        <div id="helpBackdrop" class="upd-backdrop" role="dialog" aria-modal="true" aria-label="键盘快捷键说明">
+        <div id="helpBackdrop" class="upd-backdrop" role="dialog" aria-modal="true" aria-label="Keyboard Shortcuts">
           <div class="upd-modal" style="max-width:440px">
             <div class="upd-hdr">
-              <div class="upd-title">键盘快捷键</div>
-              <button id="helpClose" class="upd-close" title="关闭 (Esc)">×</button>
+              <div class="upd-title" id="helpModalTitle"></div>
+              <button id="helpClose" class="upd-close" title="Esc">×</button>
             </div>
-            <div class="shortcut-grid">
-              <div class="shortcut-row"><span>切换 5 个标签页</span><span><span class="kbd">1</span>–<span class="kbd">5</span></span></div>
-              <div class="shortcut-row"><span>聚焦当前页搜索</span><span class="kbd">/</span></div>
-              <div class="shortcut-row"><span>检查器上一条 / 下一条</span><span><span class="kbd">k</span> / <span class="kbd">j</span></span></div>
-              <div class="shortcut-row"><span>方向键上下切换</span><span><span class="kbd">↑</span> / <span class="kbd">↓</span></span></div>
-              <div class="shortcut-row"><span>切换主题（跟随/深/浅）</span><span class="kbd">t</span></div>
-              <div class="shortcut-row"><span>导出会话复盘报告</span><span class="kbd">e</span></div>
-              <div class="shortcut-row"><span>立即刷新数据</span><span class="kbd">r</span></div>
-              <div class="shortcut-row"><span>关闭弹窗 / 清空搜索</span><span class="kbd">Esc</span></div>
-            </div>
+            <div class="shortcut-grid" id="helpShortcutGrid"></div>
           </div>
         </div>`;
       document.body.insertAdjacentHTML('beforeend', helpModalHtml);
+
+      function renderHelpBody() {
+        const titleEl = $('helpModalTitle');
+        if (titleEl) titleEl.textContent = tr('键盘快捷键', 'Keyboard Shortcuts');
+        const gridEl = $('helpShortcutGrid');
+        if (!gridEl) return;
+        gridEl.innerHTML = `
+          <div class="shortcut-row"><span>${tr('切换 5 个标签页', 'Switch 5 tabs')}</span><span><span class="kbd">1</span>–<span class="kbd">5</span></span></div>
+          <div class="shortcut-row"><span>${tr('聚焦当前页搜索', 'Focus search')}</span><span class="kbd">/</span></div>
+          <div class="shortcut-row"><span>${tr('检查器上一条 / 下一条', 'Prev / Next item')}</span><span><span class="kbd">k</span> / <span class="kbd">j</span></span></div>
+          <div class="shortcut-row"><span>${tr('方向键上下切换', 'Arrow navigation')}</span><span><span class="kbd">↑</span> / <span class="kbd">↓</span></span></div>
+          <div class="shortcut-row"><span>${tr('切换主题（跟随/深/浅）', 'Cycle theme (Auto/Dark/Light)')}</span><span class="kbd">t</span></div>
+          <div class="shortcut-row"><span>${tr('切换中英文界面', 'Toggle Chinese / English')}</span><span class="kbd">l</span></div>
+          <div class="shortcut-row"><span>${tr('导出会话复盘报告', 'Export session report')}</span><span class="kbd">e</span></div>
+          <div class="shortcut-row"><span>${tr('立即刷新数据', 'Refresh now')}</span><span class="kbd">r</span></div>
+          <div class="shortcut-row"><span>${tr('关闭弹窗 / 清空搜索', 'Close modal / clear search')}</span><span class="kbd">Esc</span></div>`;
+      }
+      renderHelpBody();
+      window.__agyRefreshModalsI18n = () => {
+        renderHelpBody();
+        if (typeof window.__agyRefreshAlertsI18n === 'function') window.__agyRefreshAlertsI18n();
+      };
 
       const helpBackdrop = $('helpBackdrop');
       function openHelp() { helpBackdrop.classList.add('open'); }
@@ -4453,7 +5060,7 @@
 
         if (e.key === 'Escape') {
           let closed = false;
-          for (const id of ['expBackdrop', 'helpBackdrop', 'updBackdrop']) {
+          for (const id of ['expBackdrop', 'helpBackdrop', 'alertBackdrop', 'updBackdrop']) {
             const el = $(id);
             if (el && el.classList.contains('open')) {
               el.classList.remove('open');
@@ -4494,6 +5101,11 @@
         if (e.key === 't') {
           e.preventDefault();
           cycleThemePref();
+          return;
+        }
+        if (e.key === 'l') {
+          e.preventDefault();
+          toggleUiLang();
           return;
         }
         if (e.key === 'e') {
@@ -4586,8 +5198,8 @@
         $('tabFleetCnt').textContent = fleetCnt > 0 ? `(${fleetCnt})` : '';
 
         const cidShort = (data.session?.conversation_id || '').slice(0, 8);
-        const stateTag = isRunning ? '运行中' : '已结束';
-        elFooterLeft.textContent = `${stateTag} · ${cidShort} · 共 ${(data.steps || []).length}/${stats.total_steps} 步`;
+        const stateTag = isRunning ? tr('运行中', 'Running') : tr('已结束', 'Idle');
+        elFooterLeft.textContent = `${stateTag} · ${cidShort} · ${tr('共', '')} ${(data.steps || []).length}/${stats.total_steps} ${tr('步', 'steps')}`;
 
         const steps = data.steps || [];
         const latest = steps.length ? steps[steps.length - 1] : null;
@@ -4632,8 +5244,10 @@
         }
       }
 
-      const pollLbl = state.paused ? '已暂停' : (state.pollIntervalMs >= 10000 ? '静默 12s' : '2s');
-      elFooterRight.textContent = `${pollLbl}${data.cache_hit ? ' · ⚡缓存' : ''} · ${fmtTime(Date.now() / 1000)}`;
+      const pollLbl = state.paused ? tr('已暂停', 'Paused') : (state.pollIntervalMs >= 10000 ? tr('静默 12s', 'Idle 12s') : '2s');
+      elFooterRight.textContent = `${pollLbl}${data.cache_hit ? tr(' · ⚡缓存', ' · ⚡cached') : ''} · ${fmtTime(Date.now() / 1000)}`;
+
+      evaluateProactiveAlerts(data);
 
       if (state.tab === 'live') renderLive(data);
       else if (state.tab === 'context') renderContext(data);
@@ -4719,7 +5333,7 @@
 
     elPauseBtn.addEventListener('click', () => {
       state.paused = !state.paused;
-      elPauseBtn.textContent = state.paused ? '继续' : '暂停';
+      elPauseBtn.textContent = state.paused ? tr('继续', 'Resume') : tr('暂停', 'Pause');
       elPauseBtn.classList.toggle('active', state.paused);
       if (!state.paused) fetchActivity();
     });
@@ -5164,7 +5778,10 @@
       }, { passive: true });
     })();
 
+    applyStaticI18n();
+    $('langBtn')?.addEventListener('click', toggleUiLang);
     initExportController();
+    initAlertController();
     initThemeAndShortcuts();
 
     // Adaptive polling (2s when active, 12s idle backoff for finished sessions) + 1s silence ticker

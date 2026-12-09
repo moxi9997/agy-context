@@ -31,25 +31,38 @@
       syncThemeBtn();
 
       const helpModalHtml = `
-        <div id="helpBackdrop" class="upd-backdrop" role="dialog" aria-modal="true" aria-label="键盘快捷键说明">
+        <div id="helpBackdrop" class="upd-backdrop" role="dialog" aria-modal="true" aria-label="Keyboard Shortcuts">
           <div class="upd-modal" style="max-width:440px">
             <div class="upd-hdr">
-              <div class="upd-title">键盘快捷键</div>
-              <button id="helpClose" class="upd-close" title="关闭 (Esc)">×</button>
+              <div class="upd-title" id="helpModalTitle"></div>
+              <button id="helpClose" class="upd-close" title="Esc">×</button>
             </div>
-            <div class="shortcut-grid">
-              <div class="shortcut-row"><span>切换 5 个标签页</span><span><span class="kbd">1</span>–<span class="kbd">5</span></span></div>
-              <div class="shortcut-row"><span>聚焦当前页搜索</span><span class="kbd">/</span></div>
-              <div class="shortcut-row"><span>检查器上一条 / 下一条</span><span><span class="kbd">k</span> / <span class="kbd">j</span></span></div>
-              <div class="shortcut-row"><span>方向键上下切换</span><span><span class="kbd">↑</span> / <span class="kbd">↓</span></span></div>
-              <div class="shortcut-row"><span>切换主题（跟随/深/浅）</span><span class="kbd">t</span></div>
-              <div class="shortcut-row"><span>导出会话复盘报告</span><span class="kbd">e</span></div>
-              <div class="shortcut-row"><span>立即刷新数据</span><span class="kbd">r</span></div>
-              <div class="shortcut-row"><span>关闭弹窗 / 清空搜索</span><span class="kbd">Esc</span></div>
-            </div>
+            <div class="shortcut-grid" id="helpShortcutGrid"></div>
           </div>
         </div>`;
       document.body.insertAdjacentHTML('beforeend', helpModalHtml);
+
+      function renderHelpBody() {
+        const titleEl = $('helpModalTitle');
+        if (titleEl) titleEl.textContent = tr('键盘快捷键', 'Keyboard Shortcuts');
+        const gridEl = $('helpShortcutGrid');
+        if (!gridEl) return;
+        gridEl.innerHTML = `
+          <div class="shortcut-row"><span>${tr('切换 5 个标签页', 'Switch 5 tabs')}</span><span><span class="kbd">1</span>–<span class="kbd">5</span></span></div>
+          <div class="shortcut-row"><span>${tr('聚焦当前页搜索', 'Focus search')}</span><span class="kbd">/</span></div>
+          <div class="shortcut-row"><span>${tr('检查器上一条 / 下一条', 'Prev / Next item')}</span><span><span class="kbd">k</span> / <span class="kbd">j</span></span></div>
+          <div class="shortcut-row"><span>${tr('方向键上下切换', 'Arrow navigation')}</span><span><span class="kbd">↑</span> / <span class="kbd">↓</span></span></div>
+          <div class="shortcut-row"><span>${tr('切换主题（跟随/深/浅）', 'Cycle theme (Auto/Dark/Light)')}</span><span class="kbd">t</span></div>
+          <div class="shortcut-row"><span>${tr('切换中英文界面', 'Toggle Chinese / English')}</span><span class="kbd">l</span></div>
+          <div class="shortcut-row"><span>${tr('导出会话复盘报告', 'Export session report')}</span><span class="kbd">e</span></div>
+          <div class="shortcut-row"><span>${tr('立即刷新数据', 'Refresh now')}</span><span class="kbd">r</span></div>
+          <div class="shortcut-row"><span>${tr('关闭弹窗 / 清空搜索', 'Close modal / clear search')}</span><span class="kbd">Esc</span></div>`;
+      }
+      renderHelpBody();
+      window.__agyRefreshModalsI18n = () => {
+        renderHelpBody();
+        if (typeof window.__agyRefreshAlertsI18n === 'function') window.__agyRefreshAlertsI18n();
+      };
 
       const helpBackdrop = $('helpBackdrop');
       function openHelp() { helpBackdrop.classList.add('open'); }
@@ -122,7 +135,7 @@
 
         if (e.key === 'Escape') {
           let closed = false;
-          for (const id of ['expBackdrop', 'helpBackdrop', 'updBackdrop']) {
+          for (const id of ['expBackdrop', 'helpBackdrop', 'alertBackdrop', 'updBackdrop']) {
             const el = $(id);
             if (el && el.classList.contains('open')) {
               el.classList.remove('open');
@@ -163,6 +176,11 @@
         if (e.key === 't') {
           e.preventDefault();
           cycleThemePref();
+          return;
+        }
+        if (e.key === 'l') {
+          e.preventDefault();
+          toggleUiLang();
           return;
         }
         if (e.key === 'e') {

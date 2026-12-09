@@ -1328,6 +1328,71 @@
       box-shadow: 0 1px 0 rgba(15, 23, 42, 0.08);
     }
 
+    /* Turn Gantt / Flame Waterfall Timeline */
+    .gantt-wrap { display: flex; flex-direction: column; gap: 5px; }
+    .gantt-ruler {
+      display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9.5px;
+      color: var(--text-dim); padding: 0 44px 2px 76px; border-bottom: 1px dashed var(--line);
+    }
+    .gantt-row {
+      display: grid; grid-template-columns: 72px 1fr 44px; align-items: center; gap: 6px;
+      padding: 3px 5px; border-radius: 5px; cursor: pointer;
+      transition: background .12s ease, border-color .12s ease; border: 1px solid transparent;
+    }
+    .gantt-row:hover { background: var(--bg-hover-item); }
+    .gantt-row.selected { background: var(--bg-selected-ev); border-color: rgba(56, 189, 248, 0.45); }
+    .gantt-lbl {
+      font-family: var(--mono); font-size: 10px; color: var(--text-muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .gantt-track {
+      position: relative; height: 14px; border-radius: 4px;
+      background: rgba(148, 163, 184, 0.10); overflow: hidden;
+    }
+    .gantt-bar {
+      position: absolute; top: 1px; bottom: 1px; border-radius: 3px;
+      display: flex; overflow: hidden; min-width: 4px;
+    }
+    .gantt-dur { font-family: var(--mono); font-size: 10px; color: var(--fg); text-align: right; white-space: nowrap; }
+    .gantt-legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 10px; color: var(--text-muted); }
+
+    /* File Activity Real Unified Diff Hunks */
+    .file-diff-wrap { display: flex; flex-direction: column; gap: 5px; margin-top: 5px; }
+    .diff-hunk {
+      border: 1px solid var(--line); border-radius: 5px; overflow-x: auto;
+      background: var(--bg-deep); font-family: var(--mono); font-size: 10.5px; line-height: 1.48;
+      padding: 4px 0; user-select: text; cursor: text;
+    }
+    .diff-ln { padding: 0 8px; white-space: pre; }
+    .diff-ln.add { background: rgba(34, 197, 94, 0.14); color: var(--ok-fg); }
+    .diff-ln.del { background: rgba(239, 68, 68, 0.15); color: var(--err-fg); }
+    .diff-ln.ctx { color: var(--text-dim); }
+    :root[data-agy-theme="light"] .diff-hunk { background: #f8fafc; border-color: rgba(15, 23, 42, 0.09); }
+    :root[data-agy-theme="light"] .diff-ln.add { background: rgba(22, 163, 74, 0.11); color: #166534; }
+    :root[data-agy-theme="light"] .diff-ln.del { background: rgba(220, 38, 38, 0.10); color: #b91c1c; }
+    :root[data-agy-theme="light"] .gantt-track { background: rgba(15, 23, 42, 0.06); }
+
+    /* Proactive Alert Rules Bell Badge & History */
+    .alert-bell-btn { position: relative; }
+    .alert-dot {
+      display: none; position: absolute; top: -3px; right: -3px; min-width: 14px; height: 14px;
+      padding: 0 3px; border-radius: 999px; background: var(--red-strong); color: #fff;
+      font-family: var(--mono); font-size: 9px; font-weight: 700; align-items: center; justify-content: center;
+    }
+    .alert-dot.show { display: inline-flex; }
+    .rule-grid { display: flex; flex-direction: column; gap: 7px; }
+    .rule-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      background: var(--bg-code); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font-size: 11px;
+    }
+    .rule-row label { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--fg); }
+    .rule-sel {
+      background: var(--bg-elev); color: var(--fg); border: 1px solid var(--border-strong);
+      border-radius: 5px; padding: 2px 6px; font-family: var(--mono); font-size: 10.5px; outline: none;
+    }
+    .alert-hist { max-height: 22vh; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+    :root[data-agy-theme="light"] .rule-row { background: #f8f9fb; border-color: rgba(15, 23, 42, 0.08); }
+
     /* Session Export Modal & Keyboard Shortcuts Modal */
     .exp-modal { max-width: 560px; }
     .exp-pre {

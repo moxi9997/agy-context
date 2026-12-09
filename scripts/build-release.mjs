@@ -14,14 +14,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import { assembleUiHtml } from './build-ui.mjs';
+import { assembleInsightsHtml } from './build-insights.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 const GITHUB_REPO = 'moxi9997/agy-context';
 
-// Keep ui.html freshly assembled from modular ui/ sources before packaging
+// Keep ui.html and mcp/insights_app.html freshly assembled from modular sources before packaging
 if (fs.existsSync(path.join(REPO_ROOT, 'ui', 'styles.css'))) {
   fs.writeFileSync(path.join(REPO_ROOT, 'ui.html'), assembleUiHtml(), 'utf8');
+}
+if (fs.existsSync(path.join(REPO_ROOT, 'insights', 'styles.css'))) {
+  fs.writeFileSync(path.join(REPO_ROOT, 'mcp', 'insights_app.html'), assembleInsightsHtml(), 'utf8');
 }
 
 // Runtime plugin files distributed to end-users (explicit allowlist — never ships .git/.github/scripts/dist)

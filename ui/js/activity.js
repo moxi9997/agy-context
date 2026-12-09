@@ -6,10 +6,25 @@
     }
 
     function fileOpBadge(op) {
-      if (op === 'edit') return `<span class="badge badge-user">修改</span>`;
-      if (op === 'write') return `<span class="badge badge-model">写入</span>`;
-      if (op === 'read') return `<span class="badge badge-tool">读取</span>`;
-      return `<span class="badge badge-system">搜索</span>`;
+      if (op === 'edit') return `<span class="badge badge-user">${tr('修改', 'Edit')}</span>`;
+      if (op === 'write') return `<span class="badge badge-model">${tr('写入', 'Write')}</span>`;
+      if (op === 'read') return `<span class="badge badge-tool">${tr('读取', 'Read')}</span>`;
+      return `<span class="badge badge-system">${tr('搜索', 'Search')}</span>`;
+    }
+
+    function renderFileDiffHunks(hunks) {
+      if (!Array.isArray(hunks) || !hunks.length) return '';
+      return `<div class="file-diff-wrap">${hunks.map((h) => {
+        const rows = [];
+        for (const l of h.context_before || []) rows.push(`<div class="diff-ln ctx">  ${esc(l)}</div>`);
+        for (const l of h.old_lines || []) rows.push(`<div class="diff-ln del">- ${esc(l)}</div>`);
+        for (const l of h.new_lines || []) rows.push(`<div class="diff-ln add">+ ${esc(l)}</div>`);
+        for (const l of h.context_after || []) rows.push(`<div class="diff-ln ctx">  ${esc(l)}</div>`);
+        if (h.truncated) {
+          rows.push(`<div class="diff-ln ctx">  … (${tr('已截断预览，实际变更', 'Truncated preview, total')} -${h.old_total || 0}/+${h.new_total || 0} ${tr('行', 'lines')})</div>`);
+        }
+        return `<div class="diff-hunk">${rows.join('')}</div>`;
+      }).join('')}</div>`;
     }
 
     function renderFileInspector(list) {
@@ -45,46 +60,52 @@
             <span class="list-name" style="font-size:13px;flex:0 1 auto">${esc(f.basename)}</span>
             ${(f.added_lines || f.removed_lines) ? `<span class="diff-add">+${f.added_lines}</span><span class="diff-del">-${f.removed_lines}</span>` : ''}
             <div class="insp-nav">
-              <button class="icon-btn" id="fileInspJump" title="在实时流中查看最近一次操作">最近 #${f.last_idx} ↗</button>
-              <button class="icon-btn" id="fileInspPrev" ${pos <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↑ 上一个</button>
-              <button class="icon-btn" id="fileInspNext" ${pos >= items.length - 1 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↓ 下一个</button>
+              <button class="icon-btn" id="fileInspJump" title="${tr('在实时流中查看最近一次操作', 'Jump to latest step in Live Tail')}">${tr('最近', 'Latest')} #${f.last_idx} ↗</button>
+              <button class="icon-btn" id="fileInspPrev" ${pos <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↑ ${tr('上一个', 'Prev')}</button>
+              <button class="icon-btn" id="fileInspNext" ${pos >= items.length - 1 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↓ ${tr('下一个', 'Next')}</button>
             </div>
           </div>
 
           <div class="insp-section">
             <div class="insp-sec-hdr">
-              <span>文件路径</span>
-              <button class="chip" id="fileInspCopyPath">复制路径</button>
+              <span>${tr('文件路径', 'File Path')}</span>
+              <button class="chip" id="fileInspCopyPath">${tr('复制路径', 'Copy Path')}</button>
             </div>
             <div class="insp-code" style="padding:7px 10px;font-size:11px">${esc(f.path)}</div>
           </div>
 
           <div class="insp-meta-grid">
-            <div class="insp-kv"><span class="k">总操作次数</span><span class="v">${totalOps} 次</span></div>
-            <div class="insp-kv"><span class="k">修改 / 写入</span><span class="v">${f.edit || 0} / ${f.write || 0}</span></div>
-            <div class="insp-kv"><span class="k">读取 / 搜索</span><span class="v">${f.read || 0} / ${f.search || 0}</span></div>
-            <div class="insp-kv"><span class="k">估算行变更</span><span class="v"><span class="diff-add">+${f.added_lines || 0}</span> <span class="diff-del">-${f.removed_lines || 0}</span></span></div>
+            <div class="insp-kv"><span class="k">${tr('总操作次数', 'Total Ops')}</span><span class="v">${totalOps}</span></div>
+            <div class="insp-kv"><span class="k">${tr('修改 / 写入', 'Edit / Write')}</span><span class="v">${f.edit || 0} / ${f.write || 0}</span></div>
+            <div class="insp-kv"><span class="k">${tr('读取 / 搜索', 'Read / Search')}</span><span class="v">${f.read || 0} / ${f.search || 0}</span></div>
+            <div class="insp-kv"><span class="k">${tr('估算行变更', 'Est. Diff')}</span><span class="v"><span class="diff-add">+${f.added_lines || 0}</span> <span class="diff-del">-${f.removed_lines || 0}</span></span></div>
           </div>
 
           <div class="insp-section">
             <div class="insp-sec-hdr">
-              <span>操作时间线</span>
-              <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">${events.length} 条记录（点击定位实时流）</span>
+              <span>${tr('操作时间线 & Diff', 'Operation Timeline & Diff')}</span>
+              <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">${events.length} ${tr('条记录（点击定位实时流）', 'events (click to jump)')}</span>
             </div>
             <div class="row-list">
-              ${events.length ? events.map((ev) => `
-                <div class="file-tl-item" data-file-ev-step="${ev.idx}" title="点击定位实时流 #${ev.idx}">
+              ${events.length ? events.map((ev, evPos) => {
+                const hasDiff = Array.isArray(ev.diff_hunks) && ev.diff_hunks.length > 0;
+                const diffKey = `${f.path}#${ev.idx}`;
+                const diffOpen = hasDiff && (state.openDiffKeys.has(diffKey) || (evPos === 0 && !state.closedDiffKeys.has(diffKey)));
+                return `
+                <div class="file-tl-item" data-file-ev-step="${ev.idx}" title="${tr('点击定位实时流', 'Jump to Live Tail')} #${ev.idx}">
                   <div class="list-top">
                     <span class="step-idx">#${ev.idx}</span>
                     ${fileOpBadge(ev.op)}
                     <span class="badge-meta">${esc(ev.tool || ev.op)}</span>
                     ${(ev.added_lines || ev.removed_lines) ? `<span class="diff-add">+${ev.added_lines}</span><span class="diff-del">-${ev.removed_lines}</span>` : ''}
                     ${ev.duration_s ? `<span class="badge-meta">${fmtPreciseDur(ev.duration_s)}</span>` : ''}
+                    ${hasDiff ? `<button class="chip" data-toggle-diff="${esc(diffKey)}" style="padding:1px 6px;font-size:10px">${diffOpen ? 'Diff ▾' : 'Diff ▸'}</button>` : ''}
                     <span class="step-time">${fmtTime(ev.created_ts)}</span>
                   </div>
                   <div class="step-summary" style="font-size:11.5px">${esc(ev.summary)}</div>
-                </div>
-              `).join('') : `<div style="font-size:11px;color:var(--text-dim);padding:10px;text-align:center">最近一次触达于步骤 #${f.last_idx}</div>`}
+                  ${diffOpen ? renderFileDiffHunks(ev.diff_hunks) : ''}
+                </div>`;
+              }).join('') : `<div style="font-size:11px;color:var(--text-dim);padding:10px;text-align:center">${tr('最近一次触达于步骤', 'Last touched at step')} #${f.last_idx}</div>`}
             </div>
           </div>
         </div>
@@ -116,6 +137,24 @@
           navigator.clipboard?.writeText(f.path || '').then(() => showToast('已复制文件路径')).catch(() => {});
         });
       }
+      pane.querySelectorAll('[data-toggle-diff]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const key = btn.getAttribute('data-toggle-diff');
+          const currentlyOpen = state.openDiffKeys.has(key) || (events[0] && `${f.path}#${events[0].idx}` === key && !state.closedDiffKeys.has(key));
+          if (currentlyOpen) {
+            state.openDiffKeys.delete(key);
+            state.closedDiffKeys.add(key);
+          } else {
+            state.openDiffKeys.add(key);
+            state.closedDiffKeys.delete(key);
+          }
+          renderFileInspector(items);
+        });
+      });
+      pane.querySelectorAll('.file-diff-wrap').forEach((wrap) => {
+        wrap.addEventListener('click', (e) => e.stopPropagation());
+      });
       pane.querySelectorAll('[data-file-ev-step]').forEach((el) => {
         el.addEventListener('click', () => jumpToLiveStep(Number(el.dataset.fileEvStep)));
       });
@@ -264,9 +303,9 @@
             <div class="act-list-pane" data-act-sub="commands">
               <div class="card">
                 <div class="grid-3">
-                  <div class="stat-box"><span class="k">命令总数</span><span class="v">${cmds.total}</span></div>
-                  <div class="stat-box"><span class="k">成功 / 失败</span><span class="v"><span style="color:var(--green)">${cmds.succeeded}</span> / <span style="color:${cmds.failed > 0 ? 'var(--red)' : 'var(--text-muted)'}">${cmds.failed}</span></span></div>
-                  <div class="stat-box"><span class="k">累计耗时</span><span class="v">${fmtDuration(cmds.total_duration_s)}</span></div>
+                  <div class="stat-box"><span class="k">${tr('命令总数', 'Total Commands')}</span><span class="v">${cmds.total}</span></div>
+                  <div class="stat-box"><span class="k">${tr('成功 / 失败', 'OK / Failed')}</span><span class="v"><span style="color:var(--green)">${cmds.succeeded}</span> / <span style="color:${cmds.failed > 0 ? 'var(--red)' : 'var(--text-muted)'}">${cmds.failed}</span></span></div>
+                  <div class="stat-box"><span class="k">${tr('累计耗时', 'Total Duration')}</span><span class="v">${fmtDuration(cmds.total_duration_s)}</span></div>
                 </div>
                 ${progsHtml ? `<div style="display:flex;flex-wrap:wrap;gap:4px">${progsHtml}</div>` : ''}
               </div>
@@ -351,11 +390,11 @@
         const files = data.files || { totals: { read: 0, edit: 0, write: 0, search: 0, added_lines: 0, removed_lines: 0 }, unique_files: 0, items: [] };
         const t = files.totals || {};
         const opBtns = [
-          ['all', `全部 (${files.unique_files || 0})`],
-          ['edit', `修改 (${t.edit || 0})`],
-          ['write', `写入 (${t.write || 0})`],
-          ['read', `读取 (${t.read || 0})`],
-          ['search', `搜索 (${t.search || 0})`],
+          ['all', `${tr('全部', 'All')} (${files.unique_files || 0})`],
+          ['edit', `${tr('修改', 'Edit')} (${t.edit || 0})`],
+          ['write', `${tr('写入', 'Write')} (${t.write || 0})`],
+          ['read', `${tr('读取', 'Read')} (${t.read || 0})`],
+          ['search', `${tr('搜索', 'Search')} (${t.search || 0})`],
         ].map(([k, lbl]) => `<button class="chip ${state.fileOpFilter === k ? 'active' : ''}" data-fop="${k}">${lbl}</button>`).join('');
 
         const list = (files.items || []).filter((f) => {
@@ -370,10 +409,10 @@
         }
 
         const fileBadges = (f) => [
-          f.edit ? `<span class="badge badge-user">改 ${f.edit}</span>` : '',
-          f.write ? `<span class="badge badge-model">写 ${f.write}</span>` : '',
-          f.read ? `<span class="badge badge-tool">读 ${f.read}</span>` : '',
-          f.search ? `<span class="badge badge-system">搜 ${f.search}</span>` : '',
+          f.edit ? `<span class="badge badge-user">${tr('改', 'E')} ${f.edit}</span>` : '',
+          f.write ? `<span class="badge badge-model">${tr('写', 'W')} ${f.write}</span>` : '',
+          f.read ? `<span class="badge badge-tool">${tr('读', 'R')} ${f.read}</span>` : '',
+          f.search ? `<span class="badge badge-system">${tr('搜', 'S')} ${f.search}</span>` : '',
         ].filter(Boolean).join(' ');
 
         const prevActList = elActBody.querySelector('.act-list-pane');
@@ -387,9 +426,9 @@
             <div class="act-list-pane" data-act-sub="files">
               <div class="card">
                 <div class="grid-3">
-                  <div class="stat-box"><span class="k">涉及文件</span><span class="v">${files.unique_files || 0}</span></div>
-                  <div class="stat-box"><span class="k">改写 / 读取</span><span class="v">${(t.edit || 0) + (t.write || 0)} / ${t.read || 0}</span></div>
-                  <div class="stat-box"><span class="k">估算行数变化</span><span class="v"><span class="diff-add">+${t.added_lines || 0}</span> <span class="diff-del">-${t.removed_lines || 0}</span></span></div>
+                  <div class="stat-box"><span class="k">${tr('涉及文件', 'Files Touched')}</span><span class="v">${files.unique_files || 0}</span></div>
+                  <div class="stat-box"><span class="k">${tr('改写 / 读取', 'Writes / Reads')}</span><span class="v">${(t.edit || 0) + (t.write || 0)} / ${t.read || 0}</span></div>
+                  <div class="stat-box"><span class="k">${tr('估算行数变化', 'Est. Line Diff')}</span><span class="v"><span class="diff-add">+${t.added_lines || 0}</span> <span class="diff-del">-${t.removed_lines || 0}</span></span></div>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:4px">${opBtns}</div>
               </div>
@@ -406,7 +445,7 @@
                         ${fileBadges(f)}
                         ${(f.added_lines || f.removed_lines) ? `<span class="diff-add">+${f.added_lines}</span><span class="diff-del">-${f.removed_lines}</span>` : ''}
                       </div>
-                      <div class="list-path">${esc(f.short_path)} · 最近 #${f.last_idx}</div>
+                      <div class="list-path">${esc(f.short_path)} · ${tr('最近', 'last')} #${f.last_idx}</div>
                       <div class="file-inline-tl">
                         ${evs.slice(0, 8).map((ev) => `
                           <div class="file-tl-item" data-file-ev-step="${ev.idx}" style="padding:5px 7px">
@@ -416,8 +455,9 @@
                               <span class="step-summary" style="font-size:11px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ev.summary)}</span>
                               <span class="step-time">${fmtTime(ev.created_ts)}</span>
                             </div>
+                            ${ev.diff_hunks && ev.diff_hunks.length ? renderFileDiffHunks(ev.diff_hunks.slice(0, 1)) : ''}
                           </div>
-                        `).join('') || `<div class="list-path">最近触达于步骤 #${f.last_idx}</div>`}
+                        `).join('') || `<div class="list-path">${tr('最近触达于步骤', 'Last touched at step')} #${f.last_idx}</div>`}
                       </div>
                     </div>`;
                 }).join('') : `<div class="empty-state"><div class="empty-title">暂无匹配的文件活动</div></div>`}

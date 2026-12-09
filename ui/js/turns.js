@@ -1,3 +1,62 @@
+    function renderTurnGanttHtml(ut, selectedSubKey) {
+      const subs = Array.isArray(ut?.substeps) ? ut.substeps : [];
+      if (!subs.length) return '';
+      const calcSpan = subs.reduce((mx, sb, idx) => {
+        const off = Number.isFinite(Number(sb.offset_s)) ? Number(sb.offset_s) : idx * 0.5;
+        const end = Number.isFinite(Number(sb.end_s)) ? Number(sb.end_s) : (off + Math.max(0.05, Number(sb.total_s || 0)));
+        return Math.max(mx, end);
+      }, 0);
+      const span = Math.max(0.2, Number(ut.span_s || 0), calcSpan);
+      const rows = subs.map((sb, idx) => {
+        const sk = `${ut.turn_num}:${sb.sub_num}`;
+        const isSel = selectedSubKey === sk;
+        const off = Number.isFinite(Number(sb.offset_s)) ? Number(sb.offset_s) : 0;
+        const dur = Math.max(0.05, Number(sb.total_s || 0));
+        const leftPct = Math.min(96, Math.max(0, (off / span) * 100));
+        const widthPct = Math.min(100 - leftPct, Math.max(2.5, (dur / span) * 100));
+        const w = Number(sb.wait_s || 0);
+        const g = Number(sb.gen_s || 0);
+        const t = Number(sb.tool_s || 0);
+        const r = Number(sb.retry_s || 0);
+        const segTot = Math.max(0.01, w + g + t + r);
+        const tip = `#${sb.sub_num} ${sb.action_summary || ''} | +${fmtPreciseDur(off)} · ${fmtPreciseDur(dur)} (TTFT ${fmtPreciseDur(w)}, Gen ${fmtPreciseDur(g)}, Tool ${fmtPreciseDur(t)}${r > 0 ? `, Retry ${fmtPreciseDur(r)}` : ''})`;
+        return `
+          <div class="gantt-row${isSel ? ' selected' : ''}" data-tinsp-sub="${esc(sk)}" title="${esc(tip)}">
+            <span class="gantt-lbl">#${sb.sub_num} ${esc((sb.tools?.[0]?.name || sb.action_summary || 'step').slice(0, 10))}</span>
+            <div class="gantt-track">
+              <div class="gantt-bar" style="left:${leftPct.toFixed(1)}%;width:${widthPct.toFixed(1)}%">
+                <div style="width:${(w / segTot * 100).toFixed(1)}%;background:#3b82f6"></div>
+                <div style="width:${(g / segTot * 100).toFixed(1)}%;background:#22d3ee"></div>
+                <div style="width:${(t / segTot * 100).toFixed(1)}%;background:#f59e0b"></div>
+                <div style="width:${(r / segTot * 100).toFixed(1)}%;background:#ef4444"></div>
+              </div>
+            </div>
+            <span class="gantt-dur">${fmtPreciseDur(sb.total_s)}</span>
+          </div>`;
+      }).join('');
+      return `
+        <div class="insp-section">
+          <div class="insp-sec-hdr">
+            <span>${tr('甘特时间轴 (Waterfall)', 'Gantt Waterfall')}</span>
+            <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">${subs.length} ${tr('步', 'steps')} · ${fmtPreciseDur(span)}</span>
+          </div>
+          <div class="gantt-wrap">
+            <div class="gantt-ruler">
+              <span>0s</span>
+              <span>${fmtPreciseDur(span * 0.5)}</span>
+              <span>${fmtPreciseDur(span)}</span>
+            </div>
+            ${rows}
+            <div class="gantt-legend">
+              <span><span class="dot" style="display:inline-block;background:#3b82f6;margin-right:3px"></span>${tr('首字等待', 'TTFT')}</span>
+              <span><span class="dot" style="display:inline-block;background:#22d3ee;margin-right:3px"></span>${tr('模型生成', 'Gen')}</span>
+              <span><span class="dot" style="display:inline-block;background:#f59e0b;margin-right:3px"></span>${tr('工具执行', 'Tools')}</span>
+              <span><span class="dot" style="display:inline-block;background:#ef4444;margin-right:3px"></span>${tr('重试等待', 'Retry')}</span>
+            </div>
+          </div>
+        </div>`;
+    }
+
     function renderTurnsInspector(list) {
       const pane = $('turnsInspector');
       if (!pane) return;
@@ -43,12 +102,12 @@
 
       const subChipsHtml = subs.length ? `
         <div style="display:flex;flex-wrap:wrap;gap:4px">
-          <button class="chip ${!selSub ? 'active' : ''}" data-tinsp-sub="">本轮总览 (${subs.length} 步)</button>
+          <button class="chip ${!selSub ? 'active' : ''}" data-tinsp-sub="">${tr('本轮总览', 'Turn Overview')} (${subs.length} ${tr('步', 'steps')})</button>
           ${subs.map((sb) => {
             const sk = `${ut.turn_num}:${sb.sub_num}`;
             const act = state.selectedSubKey === sk ? ' active' : '';
             const hasErr = sb.errors && sb.errors.length ? ' style="border-color:var(--red-border);color:var(--red)"' : '';
-            return `<button class="chip${act}" data-tinsp-sub="${esc(sk)}"${hasErr}>第 ${sb.sub_num} 步 · ${fmtPreciseDur(sb.total_s)}</button>`;
+            return `<button class="chip${act}" data-tinsp-sub="${esc(sk)}"${hasErr}>${tr(`第 ${sb.sub_num} 步`, `Step ${sb.sub_num}`)} · ${fmtPreciseDur(sb.total_s)}</button>`;
           }).join('')}
         </div>` : '';
 
@@ -89,49 +148,50 @@
       pane.innerHTML = `
         <div class="insp-inner">
           <div class="insp-hdr">
-            <span class="step-idx" style="font-size:13px;color:var(--fg)">第 ${ut.turn_num} 轮${selSub ? ` · 第 ${selSub.sub_num} 步` : ''}</span>
+            <span class="step-idx" style="font-size:13px;color:var(--fg)">${tr(`第 ${ut.turn_num} 轮`, `Turn #${ut.turn_num}`)}${selSub ? ` · ${tr(`第 ${selSub.sub_num} 步`, `Step ${selSub.sub_num}`)}` : ''}</span>
             <span style="font-family:var(--mono);font-size:11px;color:var(--cyan)">${selSub ? fmtMsStamp(selSub.ts_ms) : fmtTime(ut.created_ts)}</span>
-            ${ut.retry_count > 0 ? `<span class="badge" style="background:var(--retry-bg);color:var(--retry-fg)">重试 ${ut.retry_count} 次</span>` : ''}
+            ${ut.retry_count > 0 ? `<span class="badge" style="background:var(--retry-bg);color:var(--retry-fg)">${tr(`重试 ${ut.retry_count} 次`, `${ut.retry_count} retries`)}</span>` : ''}
             <div class="insp-nav">
-              <button class="icon-btn" id="turnInspPrev" ${pos <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↑ 上一轮</button>
-              <button class="icon-btn" id="turnInspNext" ${pos >= items.length - 1 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↓ 下一轮</button>
+              <button class="icon-btn" id="turnInspPrev" ${pos <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↑ ${tr('上一轮', 'Prev')}</button>
+              <button class="icon-btn" id="turnInspNext" ${pos >= items.length - 1 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''}>↓ ${tr('下一轮', 'Next')}</button>
             </div>
           </div>
 
           <div class="insp-section">
             <div class="insp-sec-hdr">
-              <span>耗时拆解</span>
-              <strong style="font-family:var(--mono);color:var(--fg)">总计 ${fmtPreciseDur(target.total_s)}</strong>
+              <span>${tr('耗时拆解', 'Timing Breakdown')}</span>
+              <strong style="font-family:var(--mono);color:var(--fg)">${tr('总计', 'Total')} ${fmtPreciseDur(target.total_s)}</strong>
             </div>
             <div class="stack-bar" style="height:8px">
-              <div class="stack-seg" style="width:${(w / tot * 100).toFixed(1)}%;background:#3b82f6" title="首Token等待"></div>
-              <div class="stack-seg" style="width:${(g / tot * 100).toFixed(1)}%;background:#22d3ee" title="模型生成"></div>
-              <div class="stack-seg" style="width:${(t / tot * 100).toFixed(1)}%;background:#f59e0b" title="工具执行"></div>
-              <div class="stack-seg" style="width:${(r / tot * 100).toFixed(1)}%;background:#ef4444" title="重试等待"></div>
+              <div class="stack-seg" style="width:${(w / tot * 100).toFixed(1)}%;background:#3b82f6" title="${tr('首Token等待', 'TTFT Wait')}"></div>
+              <div class="stack-seg" style="width:${(g / tot * 100).toFixed(1)}%;background:#22d3ee" title="${tr('模型生成', 'Generation')}"></div>
+              <div class="stack-seg" style="width:${(t / tot * 100).toFixed(1)}%;background:#f59e0b" title="${tr('工具执行', 'Tool Exec')}"></div>
+              <div class="stack-seg" style="width:${(r / tot * 100).toFixed(1)}%;background:#ef4444" title="${tr('重试等待', 'Retry Wait')}"></div>
             </div>
             <div class="insp-meta-grid">
-              <div class="insp-kv"><span class="k" style="color:var(--blue)">首 Token 等待</span><span class="v">${fmtPreciseDur(w)}</span></div>
-              <div class="insp-kv"><span class="k" style="color:var(--cyan)">模型生成</span><span class="v">${fmtPreciseDur(g)}</span></div>
-              <div class="insp-kv"><span class="k" style="color:var(--yellow)">工具执行</span><span class="v">${fmtPreciseDur(t)}</span></div>
-              <div class="insp-kv"><span class="k" style="color:${r > 0 ? 'var(--red)' : 'var(--text-dim)'}">重试损耗</span><span class="v" style="${r > 0 ? 'color:var(--red)' : ''}">${fmtPreciseDur(r)}</span></div>
+              <div class="insp-kv"><span class="k" style="color:var(--blue)">${tr('首 Token 等待', 'TTFT Wait')}</span><span class="v">${fmtPreciseDur(w)}</span></div>
+              <div class="insp-kv"><span class="k" style="color:var(--cyan)">${tr('模型生成', 'Generation')}</span><span class="v">${fmtPreciseDur(g)}</span></div>
+              <div class="insp-kv"><span class="k" style="color:var(--yellow)">${tr('工具执行', 'Tool Exec')}</span><span class="v">${fmtPreciseDur(t)}</span></div>
+              <div class="insp-kv"><span class="k" style="color:${r > 0 ? 'var(--red)' : 'var(--text-dim)'}">${tr('重试损耗', 'Retry Overhead')}</span><span class="v" style="${r > 0 ? 'color:var(--red)' : ''}">${fmtPreciseDur(r)}</span></div>
             </div>
           </div>
 
           <div class="insp-meta-grid">
-            <div class="insp-kv"><span class="k">上下文 Token</span><span class="v">${target.context_tokens ? fmtNum(target.context_tokens) : '—'}</span></div>
-            <div class="insp-kv"><span class="k">输出 Token</span><span class="v">${target.output_tokens ? fmtNum(target.output_tokens) : '—'}</span></div>
-            <div class="insp-kv"><span class="k">缓存命中率</span><span class="v" style="color:var(--green)">${target.context_tokens ? fmtPct(target.cache_hit_rate) : '—'}</span></div>
-            <div class="insp-kv"><span class="k">输出速度</span><span class="v">${target.tps ? target.tps + ' tok/s' : '—'}</span></div>
+            <div class="insp-kv"><span class="k">${tr('上下文 Token', 'Context Tokens')}</span><span class="v">${target.context_tokens ? fmtNum(target.context_tokens) : '—'}</span></div>
+            <div class="insp-kv"><span class="k">${tr('输出 Token', 'Output Tokens')}</span><span class="v">${target.output_tokens ? fmtNum(target.output_tokens) : '—'}</span></div>
+            <div class="insp-kv"><span class="k">${tr('缓存命中率', 'Cache Hit')}</span><span class="v" style="color:var(--green)">${target.context_tokens ? fmtPct(target.cache_hit_rate) : '—'}</span></div>
+            <div class="insp-kv"><span class="k">${tr('输出速度', 'Speed')}</span><span class="v">${target.tps ? target.tps + ' tok/s' : '—'}</span></div>
           </div>
 
           <div class="insp-section">
             <div class="insp-sec-hdr">
-              <span>触发提示词</span>
-              <button class="chip" id="turnInspCopyTrig">复制</button>
+              <span>${tr('触发提示词', 'User Prompt')}</span>
+              <button class="chip" id="turnInspCopyTrig">${tr('复制', 'Copy')}</button>
             </div>
             <div class="step-summary" style="font-size:12px;line-height:1.55;user-select:text">${esc(ut.trigger || '—')}</div>
           </div>
 
+          ${renderTurnGanttHtml(ut, state.selectedSubKey)}
           ${subChipsHtml}
           ${detailBlocksHtml || `<div class="insp-section"><div style="font-size:11.5px;color:var(--text-dim)">${esc(ut.reply_preview || '本轮无额外子步骤详情')}</div></div>`}
         </div>
@@ -239,7 +299,10 @@
 
         let subsHtml = '';
         if (isOpen && Array.isArray(ut.substeps)) {
-          subsHtml = `<div class="substep-list">${ut.substeps.map((sb) => {
+          const narrowGantt = (!document.documentElement.classList.contains('layout-wide') && ut.substeps.length > 1)
+            ? `<div style="padding:4px 8px 0">${renderTurnGanttHtml(ut, state.selectedSubKey)}</div>`
+            : '';
+          subsHtml = `${narrowGantt}<div class="substep-list">${ut.substeps.map((sb) => {
             const skey = `${ut.turn_num}:${sb.sub_num}`;
             const dOpen = state.openSubsteps.has(skey);
             const subSel = state.selectedSubKey === skey;
@@ -325,10 +388,10 @@
         <div class="turns-split">
           <div class="turns-list-pane">
             <div class="turns-summary">
-              <div class="stat-box"><span class="k">总轮次</span><span class="v">${uts.length}</span></div>
-              <div class="stat-box"><span class="k">平均轮耗时</span><span class="v">${fmtPreciseDur(avgDur)}</span></div>
-              <div class="stat-box"><span class="k">平均缓存命中</span><span class="v" style="color:var(--green)">${fmtPct(avgCache)}</span></div>
-              <div class="stat-box"><span class="k">均速 / 重试</span><span class="v">${avgTps ? avgTps + ' t/s' : '—'}</span><span class="sub" style="${totalRetries > 0 ? 'color:var(--red)' : ''}">重试 ${totalRetries} 次</span></div>
+              <div class="stat-box"><span class="k">${tr('总轮次', 'Total Turns')}</span><span class="v">${uts.length}</span></div>
+              <div class="stat-box"><span class="k">${tr('平均轮耗时', 'Avg Duration')}</span><span class="v">${fmtPreciseDur(avgDur)}</span></div>
+              <div class="stat-box"><span class="k">${tr('平均缓存命中', 'Avg Cache Hit')}</span><span class="v" style="color:var(--green)">${fmtPct(avgCache)}</span></div>
+              <div class="stat-box"><span class="k">${tr('均速 / 重试', 'Speed / Retries')}</span><span class="v">${avgTps ? avgTps + ' t/s' : '—'}</span><span class="sub" style="${totalRetries > 0 ? 'color:var(--red)' : ''}">${tr('重试', 'Retries')} ${totalRetries}</span></div>
             </div>
             ${cardsHtml || `<div class="empty-state"><div class="empty-title">暂无匹配的轮次记录</div></div>`}
           </div>

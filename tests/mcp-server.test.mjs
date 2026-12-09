@@ -92,6 +92,7 @@ test('MCP stdio server handles initialize, tools/list, resources/list, and searc
     assert.ok(toolNames.includes('get_global_insights'), 'Missing get_global_insights tool');
     assert.ok(toolNames.includes('get_session_detail'), 'Missing get_session_detail tool');
     assert.ok(toolNames.includes('search_sessions'), 'Missing search_sessions tool');
+    assert.ok(toolNames.includes('compare_sessions'), 'Missing compare_sessions tool');
 
     const resources = byId.get(3)?.result?.resources || [];
     assert.ok(resources.some((r) => r.uri === 'ui://agy-context/insights.html'), 'Missing MCP App HTML resource');
@@ -115,6 +116,7 @@ test('Release allowlist includes only runtime files and excludes dev/test/docs a
   for (const rel of entries) {
     assert.ok(!rel.startsWith('tests/'), `Dev test file leaked into RUNTIME_FILES: ${rel}`);
     assert.ok(!rel.startsWith('ui/'), `Dev ui/ source leaked into RUNTIME_FILES: ${rel}`);
+    assert.ok(!rel.startsWith('insights/'), `Dev insights/ source leaked into RUNTIME_FILES: ${rel}`);
     assert.ok(!rel.startsWith('docs/'), `Docs asset leaked into RUNTIME_FILES: ${rel}`);
     assert.ok(fs.existsSync(path.join(REPO_ROOT, rel)), `Missing runtime file on disk: ${rel}`);
   }

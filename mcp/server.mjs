@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { readActivity, readAnalytics, searchCrossSessions } from '../reader.mjs';
+import { compareSessions, readActivity, readAnalytics, searchCrossSessions } from '../reader.mjs';
 import { applyUpdate, checkUpdate, getLocalVersion, GITHUB_REPO, RELEASES_PAGE } from '../updater.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -101,6 +101,22 @@ const TOOLS = [
     },
   },
   {
+    name: 'compare_sessions',
+    title: 'Compare Two Sessions (A/B)',
+    description: 'App-only tool to compare timing, TTFT, TPS, cache hit rate, tokens, cost, and retries between two sessions.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        session_a: { type: 'string' },
+        session_b: { type: 'string' },
+      },
+      required: ['session_a', 'session_b'],
+    },
+    _meta: {
+      ui: { visibility: ['app'] },
+    },
+  },
+  {
     name: 'check_update',
     title: 'Check Plugin Update',
     description: 'App-only tool to check GitHub Releases for a newer version of AGY Context.',
@@ -161,6 +177,9 @@ function buildGuardedSessionDetail({ selectedSession = '', limit = 120, viewMode
     if (data.files.items.length > 100) data.files.items = data.files.items.slice(0, 100);
     for (const f of data.files.items) {
       if (Array.isArray(f.events) && f.events.length > 12) f.events = f.events.slice(0, 12);
+      for (const ev of f.events || []) {
+        if (Array.isArray(ev.diff_hunks) && ev.diff_hunks.length > 2) ev.diff_hunks = ev.diff_hunks.slice(0, 2);
+      }
     }
   }
   if (Array.isArray(data?.context?.cache_drop_events) && data.context.cache_drop_events.length > 15) {
@@ -213,6 +232,9 @@ function buildGuardedSessionDetail({ selectedSession = '', limit = 120, viewMode
   }
   if (Buffer.byteLength(JSON.stringify(data), 'utf8') > 880_000) {
     data.steps = (data.steps || []).slice(-60);
+    for (const f of data?.files?.items || []) {
+      for (const ev of f.events || []) ev.diff_hunks = [];
+    }
     for (const ut of data?.user_turns || []) {
       if (Array.isArray(ut.substeps) && ut.substeps.length > 15) {
         ut.substeps = ut.substeps.slice(-15);
@@ -320,6 +342,16 @@ async function handleRequest(req) {
         const res = safeCall(() => searchCrossSessions({ query, kind, range, limit }));
         sendResult(id, {
           content: [{ type: 'text', text: `Found ${res?.total_matches || 0} matches across ${res?.scanned_sessions || 0} sessions.` }],
+          structuredContent: res,
+        });
+        return;
+      }
+
+      if (name === 'compare_sessions') {
+        const cleanId = (v) => (typeof v === 'string' && /^[a-zA-Z0-9_-]{4,80}$/.test(v.trim()) ? v.trim() : '');
+        const res = safeCall(() => compareSessions(cleanId(args.session_a), cleanId(args.session_b)));
+        sendResult(id, {
+          content: [{ type: 'text', text: res?.ok ? `Compared ${res.a?.title} vs ${res.b?.title}` : (res?.warning || 'Comparison failed') }],
           structuredContent: res,
         });
         return;

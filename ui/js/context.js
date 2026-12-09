@@ -84,8 +84,8 @@
       const cacheDropHtml = dropEvents.length
         ? `<div class="card" id="ctxCacheDropCard">
             <div class="card-hdr">
-              <span class="card-title">缓存跌落归因诊断</span>
-              <span class="card-sub">${dropEvents.length} 次 · 估算失效 ≈${fmtNum(totalLostCache)} tok</span>
+              <span class="card-title">${tr('缓存跌落归因诊断', 'Cache Drop Root-Cause Attribution')}</span>
+              <span class="card-sub">${dropEvents.length} ${tr('次', 'drops')} · ${tr('估算失效', 'Invalidated')} ≈${fmtNum(totalLostCache)} tok</span>
             </div>
             <div class="row-list">${dropEvents.slice(0, 8).map((ev) => {
               const matchedTurnIdx = turns.findIndex((t) => Number(t.step_index) === Number(ev.step_index));
@@ -251,8 +251,8 @@
         <div class="card" id="ctxBrowserCard">
           <div class="tl-toolbar">
             <div style="display:flex;align-items:center;gap:6px">
-              <span class="card-title">上下文浏览器</span>
-              <span class="badge-meta">${state.pinnedTurnIdx !== null && activeTurn ? `第 ${activeTurn.turn_num || activeTurnIdx + 1} 轮 · #${activeTurn.step_index}` : '当前 · 下一次请求'}</span>
+              <span class="card-title">${tr('上下文浏览器', 'Context Browser')}</span>
+              <span class="badge-meta">${state.pinnedTurnIdx !== null && activeTurn ? `${tr('第', 'Turn ')} ${activeTurn.turn_num || activeTurnIdx + 1} ${tr('轮', '')} · #${activeTurn.step_index}` : tr('当前 · 下一次请求', 'Live · Next request')}</span>
             </div>
             <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
               <span class="card-sub" style="font-family:var(--mono)">估算 ≈${fmtNum(estTotal)} / 实际 ${fmtNum(activeTurn?.total || ctx.active_context_tokens)}</span>
@@ -271,7 +271,7 @@
         </div>` : ''}
 
         <div class="card" id="ctxHeavyCard">
-          <div class="card-hdr"><span class="card-title">最占上下文步骤 (Top 8)</span><span class="card-sub">按估算 Token</span></div>
+          <div class="card-hdr"><span class="card-title">${tr('最占上下文步骤 (Top 8)', 'Heaviest Context Steps (Top 8)')}</span><span class="card-sub">${tr('按估算 Token', 'By est. tokens')}</span></div>
           <div class="row-list">${heavyHtml}</div>
         </div>
       `;
@@ -292,8 +292,8 @@
           <div class="ctx-col-left">
             <div class="card">
               <div class="card-hdr">
-                <span class="card-title">Token & 耗时双环总览</span>
-                <span class="card-sub">速度 ${ctx.avg_tps || 0} tok/s</span>
+                <span class="card-title">${tr('Token & 耗时双环总览', 'Token & Timing Overview')}</span>
+                <span class="card-sub">${tr('速度', 'Speed')} ${ctx.avg_tps || 0} tok/s</span>
               </div>
               <div class="donut-grid">
                 <div class="donut-row">
@@ -319,36 +319,36 @@
 
             <div class="card">
               <div class="card-hdr">
-                <span class="card-title">当前上下文与缓存</span>
-                <span class="card-sub">${esc(ctx.model || '未识别模型')}</span>
+                <span class="card-title">${tr('当前上下文与缓存', 'Active Context & Cache')}</span>
+                <span class="card-sub">${esc(ctx.model || tr('未识别模型', 'Unknown model'))}</span>
               </div>
               <div class="ctx-kpi-2">
                 <div class="stat-box">
-                  <span class="k">上下文窗口 (${fmtNum(ctx.target_limit)})</span>
+                  <span class="k">${tr('上下文窗口', 'Context Window')} (${fmtNum(ctx.target_limit)})</span>
                   <span class="v" style="color:${pctColor}">${pct}% <span style="font-size:11px;font-weight:500">(${fmtNum(ctx.active_context_tokens)})</span></span>
-                  <span class="sub">${esc(remTxt)} · 均值 +${fmtNum(ctx.avg_delta_per_turn)}/轮</span>
+                  <span class="sub">${esc(remTxt)} · ${tr('均值', 'Avg')} +${fmtNum(ctx.avg_delta_per_turn)}/${tr('轮', 'turn')}</span>
                 </div>
                 <div class="stat-box">
-                  <span class="k">缓存命中率 (最新 / 平均)</span>
+                  <span class="k">${tr('缓存命中率 (最新 / 平均)', 'Cache Hit Rate (Latest / Avg)')}</span>
                   <span class="v" style="color:var(--green)">${fmtPct(ctx.latest_cache_hit_rate)} <span style="font-size:11px;color:var(--text-muted)">/ ${fmtPct(ctx.avg_cache_hit_rate)}</span></span>
-                  <span class="sub">${dropEvents.length ? `<button class="link-inline" id="btnJumpCacheDrop">缓存跌落 ${ctx.cache_drop_count} 次 ↘</button>` : `缓存跌落 ${ctx.cache_drop_count} 次`} · 压缩 ${ctx.compaction_count} 次</span>
+                  <span class="sub">${dropEvents.length ? `<button class="link-inline" id="btnJumpCacheDrop">${tr('缓存跌落', 'Cache drops')} ${ctx.cache_drop_count} ${tr('次', '')} ↘</button>` : `${tr('缓存跌落', 'Cache drops')} ${ctx.cache_drop_count}`} · ${tr('压缩', 'Compactions')} ${ctx.compaction_count}</span>
                 </div>
               </div>
               <div class="grid-3">
                 <div class="stat-box">
-                  <span class="k">累计 Token</span>
+                  <span class="k">${tr('累计 Token', 'Cumulative Tokens')}</span>
                   <span class="v">${fmtNum(ctx.cumulative_tokens)}</span>
-                  <span class="sub">输出 ${fmtNum(ctx.total_output_tokens)}</span>
+                  <span class="sub">${tr('输出', 'Output')} ${fmtNum(ctx.total_output_tokens)}</span>
                 </div>
                 <div class="stat-box">
-                  <span class="k">吐字速度 TPS</span>
+                  <span class="k">${tr('吐字速度 TPS', 'Speed (TPS)')}</span>
                   <span class="v">${ctx.avg_tps || 0}</span>
-                  <span class="sub">峰值 ${ctx.peak_tps || 0} t/s</span>
+                  <span class="sub">${tr('峰值', 'Peak')} ${ctx.peak_tps || 0} t/s</span>
                 </div>
                 <div class="stat-box">
-                  <span class="k">估算费用 (参考)</span>
+                  <span class="k">${tr('估算费用 (参考)', 'Est. Cost')}</span>
                   <span class="v">${fmtCost(ctx.estimated_cost_usd)}</span>
-                  <span class="sub">按模型分阶梯估算</span>
+                  <span class="sub">${tr('按模型分阶梯估算', 'Tiered model pricing')}</span>
                 </div>
               </div>
               <div>
@@ -360,8 +360,8 @@
             <div class="card">
               <div class="tl-toolbar">
                 <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
-                  <span class="card-title">上下文时间线</span>
-                  <button class="chip ${!state.focusedCat ? 'active' : ''}" id="btnTlOverview">总览</button>
+                  <span class="card-title">${tr('上下文时间线', 'Context Timeline')}</span>
+                  <button class="chip ${!state.focusedCat ? 'active' : ''}" id="btnTlOverview">${tr('总览', 'Overview')}</button>
                   ${focusedCatObj ? `<span class="tl-focus-pill" id="btnClrFocus" style="border-color:${focusedCatObj.color};color:${focusedCatObj.color}" title="点击返回总览">● ${esc(focusedCatObj.label)} · ${focusedCatObj.pct}% ×</span>` : ''}
                 </div>
                 <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">

@@ -5,6 +5,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { assembleUiHtml } from '../scripts/build-ui.mjs';
+import { assembleInsightsHtml } from '../scripts/build-insights.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -13,6 +14,12 @@ test('ui.html is freshly built and matches modular ui/ sources', () => {
   const built = assembleUiHtml();
   const onDisk = fs.readFileSync(path.join(REPO_ROOT, 'ui.html'), 'utf8').replace(/\r\n/g, '\n');
   assert.equal(onDisk, built, 'Run `node scripts/build-ui.mjs` to sync ui.html with ui/ sources');
+});
+
+test('mcp/insights_app.html is freshly built and matches modular insights/ sources', () => {
+  const built = assembleInsightsHtml();
+  const onDisk = fs.readFileSync(path.join(REPO_ROOT, 'mcp/insights_app.html'), 'utf8').replace(/\r\n/g, '\n');
+  assert.equal(onDisk, built, 'Run `node scripts/build-insights.mjs` to sync mcp/insights_app.html with insights/ sources');
 });
 
 test('All inline <script> blocks in ui.html and mcp/insights_app.html are syntactically valid', () => {
@@ -33,9 +40,15 @@ test('ui.html has zero colliding host theme variables and supports both Light an
   assert.deepEqual(colliding, [], 'Found host-colliding CSS vars in ui.html');
   assert.ok(ui.includes(':root[data-agy-theme="light"]'), 'Missing light theme palette in ui.html');
   assert.ok(ui.includes('window.__agySetThemePref'), 'Missing manual theme preference API');
+  assert.ok(ui.includes('renderTurnGanttHtml'), 'Missing Turn Gantt waterfall renderer');
+  assert.ok(ui.includes('evaluateProactiveAlerts'), 'Missing proactive alert engine');
+  assert.ok(ui.includes('toggleUiLang'), 'Missing bilingual i18n toggle in ui.html');
 
   const app = fs.readFileSync(path.join(REPO_ROOT, 'mcp/insights_app.html'), 'utf8');
   assert.ok(app.includes(':root[data-theme="light"]'), 'Missing light theme palette in insights_app.html');
+  assert.ok(app.includes('renderCompareView'), 'Missing Session A/B Compare view in insights_app.html');
+  assert.ok(app.includes('buildPeriodReportMarkdown'), 'Missing Period Review Report generator in insights_app.html');
+  assert.ok(app.includes('toggleAppLang'), 'Missing bilingual i18n toggle in insights_app.html');
 });
 
 test('Export privacy redaction masks usernames, emails, and API tokens', () => {

@@ -25,12 +25,14 @@ jobs:
       - name: Syntax check Node.js modules
         shell: bash
         run: |
-          for f in reader.mjs updater.mjs sidecars/panel/main.mjs mcp/server.mjs scripts/build-ui.mjs scripts/build-release.mjs; do
+          for f in reader.mjs updater.mjs sidecars/panel/main.mjs mcp/server.mjs scripts/build-ui.mjs scripts/build-insights.mjs scripts/build-release.mjs; do
             node --check "$f"
           done
 
-      - name: Verify ui.html matches modular ui/ sources
-        run: node scripts/build-ui.mjs --check
+      - name: Verify ui.html and mcp/insights_app.html match modular sources
+        run: |
+          node scripts/build-ui.mjs --check
+          node scripts/build-insights.mjs --check
 
       - name: Run zero-dependency test suite
         run: node --test tests/*.test.mjs

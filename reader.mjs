@@ -1445,6 +1445,75 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
 }
 
 // ---------- Single-Pass SQLite Aggregator (Commands, Files, Skills, Fleet, 3-Level User Turns, Browser) ----------
+function buildCompactDiffHunks(argsDict, op) {
+  if (!argsDict || (op !== 'edit' && op !== 'write')) return [];
+  const capLine = (l) => (l.length > 200 ? `${l.slice(0, 199)}…` : l);
+  const splitLines = (s) => (s ? String(s).replace(/\r\n/g, '\n').split('\n') : []);
+
+  if (op === 'write') {
+    const raw = String(argsDict.Content || argsDict.CodeContent || '');
+    if (!raw.trim()) return [];
+    const lines = splitLines(raw);
+    return [{
+      context_before: [],
+      old_lines: [],
+      new_lines: lines.slice(0, 10).map(capLine),
+      context_after: [],
+      old_total: 0,
+      new_total: lines.length,
+      truncated: lines.length > 10,
+    }];
+  }
+
+  const pairs = [];
+  if (Array.isArray(argsDict.Edits)) {
+    for (const ed of argsDict.Edits) {
+      if (ed && typeof ed === 'object') {
+        pairs.push([String(ed.Target || ''), String(ed.Replacement || '')]);
+      }
+    }
+  } else if (Array.isArray(argsDict.ReplacementChunks)) {
+    for (const ch of argsDict.ReplacementChunks) {
+      if (ch && typeof ch === 'object') {
+        pairs.push([String(ch.TargetContent || ''), String(ch.ReplacementContent || '')]);
+      }
+    }
+  } else {
+    const t = String(argsDict.Target || argsDict.TargetContent || '');
+    const r = String(argsDict.Replacement || argsDict.ReplacementContent || '');
+    if (t || r) pairs.push([t, r]);
+  }
+
+  const hunks = [];
+  for (const [oldRaw, newRaw] of pairs.slice(0, 3)) {
+    const oldL = splitLines(oldRaw);
+    const newL = splitLines(newRaw);
+    let prefix = 0;
+    while (prefix < oldL.length && prefix < newL.length && oldL[prefix] === newL[prefix]) prefix++;
+    let suffix = 0;
+    while (
+      suffix < oldL.length - prefix &&
+      suffix < newL.length - prefix &&
+      oldL[oldL.length - 1 - suffix] === newL[newL.length - 1 - suffix]
+    ) suffix++;
+    const leadCtx = prefix > 0 ? [oldL[prefix - 1]] : [];
+    const tailCtx = suffix > 0 ? [oldL[oldL.length - suffix]] : [];
+    const oldMid = oldL.slice(prefix, oldL.length - suffix);
+    const newMid = newL.slice(prefix, newL.length - suffix);
+    const maxPerSide = 8;
+    hunks.push({
+      context_before: leadCtx.map(capLine),
+      old_lines: oldMid.slice(0, maxPerSide).map(capLine),
+      new_lines: newMid.slice(0, maxPerSide).map(capLine),
+      context_after: tailCtx.map(capLine),
+      old_total: oldMid.length,
+      new_total: newMid.length,
+      truncated: oldMid.length > maxPerSide || newMid.length > maxPerSide,
+    });
+  }
+  return hunks;
+}
+
 function analyzeSessionDb(sconn, ctxReport) {
   const commands = [];
   const programCounts = new Map();
@@ -1737,6 +1806,7 @@ function analyzeSessionDb(sconn, ctxReport) {
           const lineHint = (argsDict.StartLine || argsDict.EndLine)
             ? ` (L${argsDict.StartLine || 1}-${argsDict.EndLine || 'EOF'})`
             : (Array.isArray(argsDict.Edits) ? ` (${argsDict.Edits.length} 处替换)` : '');
+          const diffHunks = buildCompactDiffHunks(argsDict, op);
           rec.events.push({
             idx,
             op,
@@ -1746,6 +1816,7 @@ function analyzeSessionDb(sconn, ctxReport) {
             removed_lines: removed,
             created_ts: tsSec,
             duration_s: Math.round(durS * 100) / 100,
+            diff_hunks: diffHunks,
           });
           if (rec.events.length > 50) rec.events.shift();
         }
@@ -1812,8 +1883,22 @@ function analyzeSessionDb(sconn, ctxReport) {
   });
 
   const finalTurns = userTurns.map((ut) => {
-    for (const sb of ut.substeps) sb.total_s = Math.round((sb.model_s + sb.tool_s + sb.retry_s) * 100) / 100;
+    let cursor = 0;
+    const turnStartTs = Number(ut.created_ts || 0);
+    for (const sb of ut.substeps) {
+      sb.total_s = Math.round((sb.model_s + sb.tool_s + sb.retry_s) * 100) / 100;
+      const dur = Math.max(0.05, sb.total_s);
+      let off = cursor;
+      if (turnStartTs > 0 && sb.created_ts > 0 && sb.created_ts >= turnStartTs) {
+        const rel = sb.created_ts - turnStartTs;
+        if (rel > cursor && rel - cursor <= 180) off = rel;
+      }
+      sb.offset_s = Math.round(off * 100) / 100;
+      sb.end_s = Math.round((off + dur) * 100) / 100;
+      cursor = sb.end_s;
+    }
     const totS = ut.model_s + ut.tool_s + ut.retry_s;
+    const spanS = Math.max(totS, cursor);
     const avgTtft = ut.ttftList.length ? ut.ttftList.reduce((a, b) => a + b, 0) / ut.ttftList.length : 0;
     const genForTps = ut.gen_s > 0.2 ? ut.gen_s : Math.max(0.5, ut.model_s);
     const tps = ut.output_tokens >= 10 && genForTps > 0 ? Math.min(450, ut.output_tokens / genForTps) : 0;
@@ -1839,6 +1924,7 @@ function analyzeSessionDb(sconn, ctxReport) {
       tool_s: Math.round(ut.tool_s * 100) / 100,
       retry_s: Math.round(ut.retry_s * 100) / 100,
       total_s: Math.round(totS * 100) / 100,
+      span_s: Math.round(spanS * 100) / 100,
       reply_preview: ut.reply_preview,
       compacted: ut.compacted,
       substeps: ut.substeps.slice(-40),
@@ -2411,12 +2497,15 @@ export function readAnalytics(rangeName = '7d') {
   const dayTokens = new Map();
   const dayCost = new Map();
   const daySessions = new Map();
-  const modelTurns = new Map();
+  const modelStats = new Map();
   const toolTotals = new Map();
   const skillTotals = new Map();
   const progTotals = new Map();
   const projectMap = new Map();
   const bdTotals = { tools: 0, thinking: 0, model: 0, system: 0, user: 0 };
+
+  const prevCutoff = cutoff > 0 ? cutoff - (now - cutoff) : 0;
+  const prevAcc = { sessions: 0, tokens: 0, cost_usd: 0, in_tokens: 0, cache_tokens: 0, failures: 0 };
 
   let totalIn = 0, totalCache = 0, totalOut = 0, totalCostUsd = 0;
   let totalTurnsCnt = 0, totalToolCalls = 0;
@@ -2431,7 +2520,27 @@ export function readAnalytics(rangeName = '7d') {
     if (lmtTs === null && fs.existsSync(dbPath)) {
       try { lmtTs = getDbLastWriteMtime(dbPath); } catch { lmtTs = 0; }
     }
-    if (cutoff > 0 && lmtTs && lmtTs < cutoff) continue;
+    if (cutoff > 0 && lmtTs && lmtTs < cutoff) {
+      if (prevCutoff > 0 && lmtTs >= prevCutoff) {
+        const ptpath = findTranscriptPath(cid);
+        const prep = analyzeTranscript(ptpath, 'full', 512_000);
+        let pfail = 0;
+        if (fs.existsSync(dbPath)) {
+          try {
+            withRoDb(dbPath, (sc) => {
+              pfail = Number(sc.prepare('SELECT COUNT(*) AS c FROM steps WHERE step_type = 17').get()?.c || 0);
+            });
+          } catch {}
+        }
+        prevAcc.sessions++;
+        prevAcc.in_tokens += prep.total_input_tokens;
+        prevAcc.cache_tokens += prep.total_cache_read_tokens;
+        prevAcc.tokens += prep.total_input_tokens + prep.total_cache_read_tokens + prep.total_output_tokens;
+        prevAcc.cost_usd += Number(prep.estimated_cost_usd || 0);
+        prevAcc.failures += pfail;
+      }
+      continue;
+    }
 
     const isRunning = String(r.status || '').toUpperCase().includes('RUNNING');
     if (isRunning) runningCnt++;
@@ -2490,7 +2599,16 @@ export function readAnalytics(rangeName = '7d') {
       if (b.key in bdTotals) bdTotals[b.key] += b.tokens;
     }
     if (rep.avg_tps > 0) { tpsSum += rep.avg_tps; tpsCnt++; }
-    for (const mc of rep.model_counts) modelTurns.set(mc.name, (modelTurns.get(mc.name) || 0) + mc.turns);
+    const repTotalTurns = Math.max(1, rep.model_counts.reduce((acc, x) => acc + Number(x.turns || 0), 0));
+    for (const mc of rep.model_counts) {
+      const mRec = modelStats.get(mc.name) || { turns: 0, cache_sum: 0, tps_sum: 0, tps_cnt: 0, cost_usd: 0 };
+      const tCnt = Number(mc.turns || 0);
+      mRec.turns += tCnt;
+      mRec.cache_sum += Number(mc.cache_hit_rate || 0) * tCnt;
+      if (mc.avg_tps > 0) { mRec.tps_sum += Number(mc.avg_tps) * tCnt; mRec.tps_cnt += tCnt; }
+      mRec.cost_usd += sCost * (tCnt / repTotalTurns);
+      modelStats.set(mc.name, mRec);
+    }
     for (const [tn, tc] of rep.tool_counts) toolTotals.set(tn, (toolTotals.get(tn) || 0) + tc);
 
     let dayKey = '';
@@ -2502,9 +2620,13 @@ export function readAnalytics(rangeName = '7d') {
     }
 
     const wsLabel = extractWorkspaceLabel(r.workspace_uris);
-    const pRec = projectMap.get(wsLabel) || { sessions: 0, tokens: 0 };
+    const pRec = projectMap.get(wsLabel) || { sessions: 0, tokens: 0, cost_usd: 0, in_tokens: 0, cache_tokens: 0, failures: 0 };
     pRec.sessions++;
     pRec.tokens += sTok;
+    pRec.cost_usd += sCost;
+    pRec.in_tokens += sIn;
+    pRec.cache_tokens += sCache;
+    pRec.failures += failCnt;
     projectMap.set(wsLabel, pRec);
 
     sessionCards.push({
@@ -2566,16 +2688,33 @@ export function readAnalytics(rangeName = '7d') {
   }
 
   const denom = totalIn + totalCache;
-  const totalMTurns = Math.max(1, Array.from(modelTurns.values()).reduce((a, b) => a + b, 0));
-  const topModels = Array.from(modelTurns.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6)
-    .map(([name, turns]) => ({ name, turns, pct: Math.round((turns * 1000) / totalMTurns) / 10 }));
+  const totalMTurns = Math.max(1, Array.from(modelStats.values()).reduce((a, b) => a + b.turns, 0));
+  const topModels = Array.from(modelStats.entries())
+    .sort((a, b) => b[1].turns - a[1].turns)
+    .slice(0, 8)
+    .map(([name, m]) => ({
+      name,
+      turns: m.turns,
+      pct: Math.round((m.turns * 1000) / totalMTurns) / 10,
+      cache_hit_rate: m.turns > 0 ? Math.round((m.cache_sum / m.turns) * 10000) / 10000 : 0,
+      avg_tps: m.tps_cnt > 0 ? Math.round((m.tps_sum / m.tps_cnt) * 10) / 10 : 0,
+      cost_usd: Math.round(m.cost_usd * 100) / 100,
+    }));
 
   const projects = Array.from(projectMap.entries())
-    .map(([name, v]) => ({ name, sessions: v.sessions, tokens: v.tokens }))
+    .map(([name, v]) => {
+      const pDen = v.in_tokens + v.cache_tokens;
+      return {
+        name,
+        sessions: v.sessions,
+        tokens: v.tokens,
+        cost_usd: Math.round(v.cost_usd * 100) / 100,
+        cache_hit_rate: pDen > 0 ? Math.round((v.cache_tokens / pDen) * 10000) / 10000 : 0,
+        failures: v.failures,
+      };
+    })
     .sort((a, b) => b.tokens - a.tokens)
-    .slice(0, 10);
+    .slice(0, 12);
 
   const totBd = Math.max(1, Object.values(bdTotals).reduce((a, b) => a + b, 0));
   const grandTok = totalIn + totalCache + totalOut;
@@ -2597,6 +2736,31 @@ export function readAnalytics(rangeName = '7d') {
     { key: 'retry', label: '失败重试损耗', color: '#ef4444', sec: totalRetrySec, pct: Math.round((totalRetrySec * 1000) / totTime) / 10 },
   ];
 
+  const curCacheRate = denom > 0 ? Math.round((totalCache / denom) * 10000) / 10000 : 0;
+  const prevDenom = prevAcc.in_tokens + prevAcc.cache_tokens;
+  const prevCacheRate = prevDenom > 0 ? Math.round((prevAcc.cache_tokens / prevDenom) * 10000) / 10000 : 0;
+  const pctDelta = (cur, prev) => {
+    if (prev <= 0) return cur > 0 ? 100 : 0;
+    return Math.round(((cur - prev) / prev) * 1000) / 10;
+  };
+  out.period_compare = {
+    has_prev: cutoff > 0,
+    prev_kpi: {
+      session_count: prevAcc.sessions,
+      total_tokens: prevAcc.tokens,
+      estimated_cost_usd: Math.round(prevAcc.cost_usd * 100) / 100,
+      avg_cache_hit_rate: prevCacheRate,
+      total_failures: prevAcc.failures,
+    },
+    deltas: {
+      sessions_pct: pctDelta(sessionCards.length, prevAcc.sessions),
+      tokens_pct: pctDelta(grandTok, prevAcc.tokens),
+      cost_pct: pctDelta(totalCostUsd, prevAcc.cost_usd),
+      cache_pp: Math.round((curCacheRate - prevCacheRate) * 1000) / 10,
+      failures_pct: pctDelta(totalFailures, prevAcc.failures),
+    },
+  };
+
   out.kpi = {
     session_count: sessionCards.length,
     running_count: runningCnt,
@@ -2610,7 +2774,7 @@ export function readAnalytics(rangeName = '7d') {
     total_input_tokens: totalIn,
     total_cache_read_tokens: totalCache,
     total_output_tokens: totalOut,
-    avg_cache_hit_rate: denom > 0 ? Math.round((totalCache / denom) * 10000) / 10000 : 0,
+    avg_cache_hit_rate: curCacheRate,
     avg_tps: tpsCnt > 0 ? Math.round((tpsSum / tpsCnt) * 10) / 10 : 0,
     estimated_cost_usd: Math.round(totalCostUsd * 100) / 100,
     total_failures: totalFailures,
@@ -2801,6 +2965,86 @@ export function searchCrossSessions({ query = '', kind = 'all', range = '30d', l
   return out;
 }
 
+// ---------- Public API 4: Cross-Session A/B Comparison ----------
+function summarizeSessionForCompare(act) {
+  if (!act?.active || !act.session) return null;
+  const ctx = act.context || {};
+  const tsum = ctx.timing_summary || {};
+  const uts = act.user_turns || [];
+  const ttfts = uts.map((u) => Number(u.ttft_s || 0)).filter((v) => v > 0);
+  const avgTtft = ttfts.length ? Math.round((ttfts.reduce((a, b) => a + b, 0) / ttfts.length) * 100) / 100 : 0;
+  return {
+    conversation_id: act.session.conversation_id,
+    title: act.session.title,
+    is_running: Boolean(act.session.is_running),
+    model: ctx.model || '',
+    total_steps: act.stats?.total_steps || 0,
+    turn_count: uts.length || (ctx.turns || []).length,
+    total_duration_s: Math.round((tsum.total_s || 0) * 10) / 10,
+    wait_s: Math.round((tsum.wait_s || 0) * 10) / 10,
+    gen_s: Math.round((tsum.gen_s || 0) * 10) / 10,
+    tool_s: Math.round((tsum.tool_s || 0) * 10) / 10,
+    retry_s: Math.round((tsum.retry_s || 0) * 10) / 10,
+    avg_ttft_s: avgTtft,
+    avg_tps: Number(ctx.avg_tps || 0),
+    peak_tps: Number(ctx.peak_tps || 0),
+    avg_cache_hit_rate: Number(ctx.avg_cache_hit_rate || 0),
+    latest_cache_hit_rate: Number(ctx.latest_cache_hit_rate || 0),
+    cache_drop_count: Number(ctx.cache_drop_count || 0),
+    compaction_count: Number(ctx.compaction_count || 0),
+    cumulative_tokens: Number(ctx.cumulative_tokens || 0),
+    active_context_tokens: Number(ctx.active_context_tokens || 0),
+    total_output_tokens: Number(ctx.total_output_tokens || 0),
+    estimated_cost_usd: Number(ctx.estimated_cost_usd || 0),
+    failure_count: Number(act.stats?.failure_count || 0),
+    command_count: Number(act.commands?.total || 0),
+    file_count: Number(act.files?.unique_files || 0),
+    added_lines: Number(act.files?.totals?.added_lines || 0),
+    removed_lines: Number(act.files?.totals?.removed_lines || 0),
+    skills: (ctx.skills_loaded || []).map(([name]) => name),
+  };
+}
+
+export function compareSessions(sessionA, sessionB) {
+  const cidA = String(sessionA || '').trim();
+  const cidB = String(sessionB || '').trim();
+  if (!cidA || !cidB) {
+    return { ok: false, warning: '请选择两个有效会话进行对比', a: null, b: null, metrics: [] };
+  }
+  const actA = readActivity({ selectedSession: cidA, limit: 120, viewMode: 'full', ctxLimit: 512_000 });
+  const actB = readActivity({ selectedSession: cidB, limit: 120, viewMode: 'full', ctxLimit: 512_000 });
+  const a = summarizeSessionForCompare(actA);
+  const b = summarizeSessionForCompare(actB);
+  if (!a || !b) {
+    return { ok: false, warning: '无法加载其中一个或多个会话数据', a, b, metrics: [] };
+  }
+  const specs = [
+    { key: 'total_duration_s', higherBetter: false },
+    { key: 'avg_ttft_s', higherBetter: false },
+    { key: 'avg_tps', higherBetter: true },
+    { key: 'avg_cache_hit_rate', higherBetter: true },
+    { key: 'cache_drop_count', higherBetter: false },
+    { key: 'cumulative_tokens', higherBetter: false },
+    { key: 'active_context_tokens', higherBetter: false },
+    { key: 'estimated_cost_usd', higherBetter: false },
+    { key: 'failure_count', higherBetter: false },
+    { key: 'command_count', higherBetter: null },
+    { key: 'file_count', higherBetter: null },
+  ];
+  const metrics = specs.map(({ key, higherBetter }) => {
+    const va = Number(a[key] || 0);
+    const vb = Number(b[key] || 0);
+    const delta = Math.round((vb - va) * 10000) / 10000;
+    const deltaPct = va !== 0 ? Math.round(((vb - va) / Math.abs(va)) * 1000) / 10 : (vb !== 0 ? 100 : 0);
+    let better = 'tie';
+    if (higherBetter !== null && Math.abs(vb - va) > 1e-6) {
+      better = higherBetter ? (vb > va ? 'b' : 'a') : (vb < va ? 'b' : 'a');
+    }
+    return { key, val_a: va, val_b: vb, delta, delta_pct: deltaPct, better };
+  });
+  return { ok: true, checked_at: Date.now() / 1000, a, b, metrics, warning: null };
+}
+
 // Pure helpers exported for zero-dependency `node --test` unit test coverage
 export const __testables = {
   decodeVarint,
@@ -2812,6 +3056,8 @@ export const __testables = {
   extractWorkspaceLabel,
   getModelPricing,
   estimateCostUsd,
+  buildCompactDiffHunks,
   analyzeTranscript,
   analyzeSessionDb,
+  compareSessions,
 };

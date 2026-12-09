@@ -77,6 +77,8 @@
       openFilePaths: new Set(),
       selectedFilePath: null,
       fileListCache: [],
+      openDiffKeys: new Set(),
+      closedDiffKeys: new Set(),
 
       // Fleet tab
       fleetKind: 'all', // 'all' | 'delegation' | 'message' | 'task'
@@ -222,20 +224,20 @@
     function updateSilenceDisplay() {
       const data = state.lastData;
       if (!data || !data.active || !data.stats) {
-        elLblSilence.textContent = '静默时长';
+        elLblSilence.textContent = tr('静默时长', 'Silence');
         elValSilence.textContent = '—';
         elMSilence.className = 'metric';
         return;
       }
       const isRunning = Boolean(data.session && data.session.is_running);
       if (!isRunning) {
-        elLblSilence.textContent = '结束于';
-        elValSilence.textContent = fmtTime(data.stats.db_mtime) || '已结束';
+        elLblSilence.textContent = tr('结束于', 'Ended');
+        elValSilence.textContent = fmtTime(data.stats.db_mtime) || tr('已结束', 'Idle');
         elMSilence.className = 'metric';
         elPulse.className = 'pulse-dot done';
         return;
       }
-      elLblSilence.textContent = '静默时长';
+      elLblSilence.textContent = tr('静默时长', 'Silence');
       const sec = currentSilenceSeconds();
       elValSilence.textContent = fmtDuration(sec);
       elMSilence.className = 'metric';
@@ -266,7 +268,7 @@
       const isRunning = Boolean(current.is_running);
       elStatusPill.style.display = 'inline-block';
       elStatusPill.className = `status-pill ${isRunning ? 'running' : 'idle'}`;
-      elStatusPill.textContent = isRunning ? '运行中' : '已结束';
+      elStatusPill.textContent = isRunning ? tr('运行中', 'Running') : tr('已结束', 'Idle');
 
       const viewingOtherThanHost = Boolean(
         state.hostConversationId && current.conversation_id !== state.hostConversationId
@@ -315,6 +317,8 @@
       state.openFilePaths.clear();
       state.selectedFilePath = null;
       state.fileListCache = [];
+      state.openDiffKeys.clear();
+      state.closedDiffKeys.clear();
       state.pinnedTurnIdx = null;
       state.openTurns.clear();
       state.openSubsteps.clear();
