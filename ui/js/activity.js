@@ -71,7 +71,7 @@
               <span>${tr('文件路径', 'File Path')}</span>
               <button class="chip" id="fileInspCopyPath">${tr('复制路径', 'Copy Path')}</button>
             </div>
-            <div class="insp-code" style="padding:7px 10px;font-size:11px">${esc(f.path)}</div>
+            <div class="insp-code" id="fileInspPathBox" style="padding:7px 10px;font-size:11px;cursor:pointer" title="${tr('点击复制文件路径', 'Click to copy file path')}">${esc(f.path)}</div>
           </div>
 
           <div class="insp-meta-grid">
@@ -87,10 +87,10 @@
               <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">${events.length} ${tr('条记录（点击定位实时流）', 'events (click to jump)')}</span>
             </div>
             <div class="row-list">
-              ${events.length ? events.map((ev, evPos) => {
+              ${events.length ? events.map((ev) => {
                 const hasDiff = Array.isArray(ev.diff_hunks) && ev.diff_hunks.length > 0;
                 const diffKey = `${f.path}#${ev.idx}`;
-                const diffOpen = hasDiff && (state.openDiffKeys.has(diffKey) || (evPos === 0 && !state.closedDiffKeys.has(diffKey)));
+                const diffOpen = hasDiff && state.openDiffKeys.has(diffKey);
                 return `
                 <div class="file-tl-item" data-file-ev-step="${ev.idx}" title="${tr('点击定位实时流', 'Jump to Live Tail')} #${ev.idx}">
                   <div class="list-top">
@@ -131,25 +131,22 @@
           if (row) row.scrollIntoView({ block: 'nearest' });
         });
       }
+      const copyPathFn = () => {
+        navigator.clipboard?.writeText(f.path || '').then(() => showToast(tr('已复制文件路径', 'Copied file path'))).catch(() => {});
+      };
       const btnCopy = $('fileInspCopyPath');
-      if (btnCopy) {
-        btnCopy.addEventListener('click', () => {
-          navigator.clipboard?.writeText(f.path || '').then(() => showToast('已复制文件路径')).catch(() => {});
-        });
-      }
+      if (btnCopy) btnCopy.addEventListener('click', copyPathFn);
+      const pathBox = $('fileInspPathBox');
+      if (pathBox) pathBox.addEventListener('click', copyPathFn);
       pane.querySelectorAll('[data-toggle-diff]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const key = btn.getAttribute('data-toggle-diff');
-          const currentlyOpen = state.openDiffKeys.has(key) || (events[0] && `${f.path}#${events[0].idx}` === key && !state.closedDiffKeys.has(key));
-          if (currentlyOpen) {
-            state.openDiffKeys.delete(key);
-            state.closedDiffKeys.add(key);
-          } else {
-            state.openDiffKeys.add(key);
-            state.closedDiffKeys.delete(key);
-          }
+          const topBefore = pane.scrollTop;
+          if (state.openDiffKeys.has(key)) state.openDiffKeys.delete(key);
+          else state.openDiffKeys.add(key);
           renderFileInspector(items);
+          pane.scrollTop = topBefore;
         });
       });
       pane.querySelectorAll('.file-diff-wrap').forEach((wrap) => {
@@ -447,17 +444,22 @@
                       </div>
                       <div class="list-path">${esc(f.short_path)} · ${tr('最近', 'last')} #${f.last_idx}</div>
                       <div class="file-inline-tl">
-                        ${evs.slice(0, 8).map((ev) => `
+                        ${evs.slice(0, 8).map((ev) => {
+                          const hasDiff = Array.isArray(ev.diff_hunks) && ev.diff_hunks.length > 0;
+                          const dk = `${f.path}#${ev.idx}`;
+                          const dOpen = hasDiff && state.openDiffKeys.has(dk);
+                          return `
                           <div class="file-tl-item" data-file-ev-step="${ev.idx}" style="padding:5px 7px">
                             <div class="list-top">
                               <span class="step-idx">#${ev.idx}</span>
                               ${fileOpBadge(ev.op)}
                               <span class="step-summary" style="font-size:11px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ev.summary)}</span>
+                              ${hasDiff ? `<button class="chip" data-narrow-diff="${esc(dk)}" style="padding:0 5px;font-size:9.5px">${dOpen ? 'Diff ▾' : 'Diff ▸'}</button>` : ''}
                               <span class="step-time">${fmtTime(ev.created_ts)}</span>
                             </div>
-                            ${ev.diff_hunks && ev.diff_hunks.length ? renderFileDiffHunks(ev.diff_hunks.slice(0, 1)) : ''}
-                          </div>
-                        `).join('') || `<div class="list-path">${tr('最近触达于步骤', 'Last touched at step')} #${f.last_idx}</div>`}
+                            ${dOpen ? renderFileDiffHunks(ev.diff_hunks.slice(0, 1)) : ''}
+                          </div>`;
+                        }).join('') || `<div class="list-path">${tr('最近触达于步骤', 'Last touched at step')} #${f.last_idx}</div>`}
                       </div>
                     </div>`;
                 }).join('') : `<div class="empty-state"><div class="empty-title">暂无匹配的文件活动</div></div>`}
@@ -495,6 +497,15 @@
             const chev = card.querySelector('.file-chevron');
             if (chev) chev.textContent = willOpen ? '▾' : '▸';
             state.lastActSig = makeActSig(state.lastData);
+          });
+        });
+        elActBody.querySelectorAll('[data-narrow-diff]').forEach((btn) => {
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const dk = btn.getAttribute('data-narrow-diff');
+            if (state.openDiffKeys.has(dk)) state.openDiffKeys.delete(dk);
+            else state.openDiffKeys.add(dk);
+            renderActivity(state.lastData, true);
           });
         });
         elActBody.querySelectorAll('[data-file-ev-step]').forEach((el) => {

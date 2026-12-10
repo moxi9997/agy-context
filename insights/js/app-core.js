@@ -226,28 +226,29 @@ var C={range:"30d",analytics:null,selectedDate:"",selectedWs:"all",sortBy:"recen
 
       <div class="ws-chips">${at}</div>
       <section class="cards-wall">${Me}</section>
-    </div>`}function q0(){if(C.loadingSession&&!C.sessionData)return'<div class="wrap"><button class="btn" id="btnBackOverview" style="align-self:flex-start">\u2190 \u8FD4\u56DE\u4E0A\u4E0B\u6587\u6D1E\u5BDF</button><div class="loading">\u6B63\u5728\u52A0\u8F7D\u4F1A\u8BDD\u5168\u666F\u6570\u636E\u2026</div></div>';let e=C.sessionData;if(!e||!e.session)return'<div class="wrap"><button class="btn" id="btnBackOverview" style="align-self:flex-start">\u2190 \u8FD4\u56DE\u4E0A\u4E0B\u6587\u6D1E\u5BDF</button><div class="loading">\u672A\u627E\u5230\u4F1A\u8BDD\u6570\u636E</div></div>';let t=e.session,n=e.stats||{},o=e.context||{},r=(e.user_turns||[]).length,i="";return C.subTab==="stats"?i=L0(e):C.subTab==="context"?i=V0(e):C.subTab==="fleet"?i=Z0(e):C.subTab==="live"?i=F0(e):i=H0(e),`
+    </div>`}function q0(){if(C.loadingSession&&!C.sessionData)return`<div class="wrap"><button class="btn" id="btnBackOverview" style="align-self:flex-start">← ${trApp("返回上下文洞察","Back to Insights")}</button><div class="loading">${trApp("正在加载会话全景数据…","Loading session details…")}</div></div>`;let e=C.sessionData;if(!e||!e.session)return`<div class="wrap"><button class="btn" id="btnBackOverview" style="align-self:flex-start">← ${trApp("返回上下文洞察","Back to Insights")}</button><div class="loading">${trApp("未找到会话数据","Session not found")}</div></div>`;let t=e.session,n=e.stats||{},o=e.context||{},r=(e.user_turns||[]).length,i="";return C.subTab==="stats"?i=L0(e):C.subTab==="context"?i=V0(e):C.subTab==="fleet"?i=Z0(e):C.subTab==="live"?i=F0(e):i=H0(e),`
     <div class="wrap">
       <header class="topbar" style="padding-bottom:0">
         <div class="top-left">
-          ${C.auxWorkbench?"":'<button class="btn" id="btnBackOverview">\u2190 \u4E0A\u4E0B\u6587\u6D1E\u5BDF</button>'}
-          ${C.auxWorkbench&&Array.isArray(e.sessions)&&e.sessions.length>1?`<select id="auxSessionSel" class="cb-sel" style="max-width:220px">${e.sessions.map(s=>`<option value="${K(s.conversation_id)}" ${s.conversation_id===t.conversation_id?"selected":""}>${s.is_running?"\u25CF ":""}${K(s.title)}</option>`).join("")}</select>`:`<span class="page-title">${K(t.title)}</span>`}
-          <span class="tag-pill" style="${t.is_running?"color:var(--green)":""}">${t.is_running?"\u25CF \u8FD0\u884C\u4E2D \xB7 \u9759\u9ED8 "+Re(n.silence_seconds):"\u5DF2\u7ED3\u675F"}</span>
-          <span class="tag-pill">#${n.latest_step||0} \u6B65 \xB7 ${r} \u8F6E</span>
-          ${n.failure_count>0?`<span class="tpill fail">API \u91CD\u8BD5 ${n.failure_count}</span>`:""}
+          ${C.auxWorkbench?"":`<button class="btn" id="btnBackOverview">← ${trApp("上下文洞察","Insights")}</button>`}
+          ${C.auxWorkbench&&Array.isArray(e.sessions)&&e.sessions.length>1?`<select id="auxSessionSel" class="cb-sel" style="max-width:220px">${e.sessions.map(s=>`<option value="${K(s.conversation_id)}" ${s.conversation_id===t.conversation_id?"selected":""}>${s.is_running?"● ":""}${K(s.title)}</option>`).join("")}</select>`:`<span class="page-title">${K(t.title)}</span>`}
+          <span class="tag-pill" style="${t.is_running?"color:var(--green)":""}">${t.is_running?trApp("● 运行中 · 静默 ","● Running · Idle ")+Re(n.silence_seconds):trApp("已结束","Idle")}</span>
+          <span class="tag-pill">#${n.latest_step||0} ${trApp("步","steps")} · ${r} ${trApp("轮","turns")}</span>
+          ${n.failure_count>0?`<span class="tpill fail">${trApp("API 重试","Retries")} ${n.failure_count}</span>`:""}
         </div>
         <div class="top-left">
-          <button class="btn" id="btnToggleCcy" title="\u5207\u6362\u8D39\u7528\u5E01\u79CD ($ / \xA5)">${C.ccy==="CNY"?"\xA5":"$"}</button>
-          <button class="btn" id="btnToggleThemeApp" title="\u4E3B\u9898\u6A21\u5F0F">${C.themePref==="dark"?"\u263E":C.themePref==="light"?"\u2600":"\u25D0"}</button>
-          <button class="btn" id="btnExportMdApp" title="\u590D\u5236\u5F53\u524D\u4F1A\u8BDD Markdown \u590D\u76D8\u62A5\u544A\uFF08\u5DF2\u8131\u654F\uFF09">${C.exportDone?"\u2713 \u5DF2\u590D\u5236":"\u5BFC\u51FA MD"}</button>
-          <button class="btn" id="btnReloadSession">${C.loadingSession?"\u5237\u65B0\u4E2D\u2026":"\u21BB \u5237\u65B0"}</button>
+          <button class="btn" id="btnToggleLangApp">${getAppLang()==="en"?"中文":"EN"}</button>
+          <button class="btn" id="btnToggleCcy" title="${trApp("切换费用币种 ($ / ¥)","Toggle Currency")}">${C.ccy==="CNY"?"¥":"$"}</button>
+          <button class="btn" id="btnToggleThemeApp" title="${trApp("主题模式","Theme")}">${C.themePref==="dark"?"☾":C.themePref==="light"?"☀":"◐"}</button>
+          <button class="btn" id="btnExportMdApp" title="${trApp("复制当前会话 Markdown 复盘报告（已脱敏）","Copy Redacted Session Markdown")}">${C.exportDone?trApp("✓ 已复制","✓ Copied"):trApp("导出 MD","Export MD")}</button>
+          <button class="btn" id="btnReloadSession">${C.loadingSession?trApp("刷新中…","Syncing…"):trApp("↻ 刷新","↻ Refresh")}</button>
           ${C.auxWorkbench?`<button class="btn ${C.upd?.has_update?"has-upd":""}" id="btnOpenUpdate">v${K(e.plugin_meta?.version||"1.2.0")}</button>`:""}
         </div>
       </header>
       ${(e.diagnostics?.items?.length)?`<div style="display:flex;flex-direction:column;gap:6px">${e.diagnostics.items.map(di=>`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-radius:8px;font-size:12px;background:${di.level==="critical"?"rgba(239,68,68,0.12)":"rgba(234,179,8,0.11)"};border:1px solid ${di.level==="critical"?"rgba(239,68,68,0.4)":"rgba(234,179,8,0.36)"};color:${di.level==="critical"?"var(--red)":"var(--amber)"}"><span style="flex:1"><strong>\u26A0 ${K(di.title)}</strong>${di.suggestion?` \xB7 <span style="opacity:0.9">${K(di.suggestion)}</span>`:""}</span>${di.copy_cmd?`<button class="btn" data-diagcopy="${K(di.copy_cmd)}" style="padding:2px 8px;font-size:11px">\u590D\u5236 ${K(di.copy_cmd)}</button>`:""}</div>`).join("")}</div>`:""}
 
       <nav class="sub-nav">
-        ${[["live",`\u5B9E\u65F6\u6D41 (${(e.steps||[]).length})`],["context",`\u4E0A\u4E0B\u6587 (${o.usage_pct||0}%)`],["stats",`\u7EDF\u8BA1 (${r} \u8F6E)`],["fleet","\u7F16\u961F"],["activity","\u547D\u4EE4 & \u6587\u4EF6"]].map(([a,s])=>`<button class="sub-tab ${C.subTab===a?"active":""}" data-stab="${a}">${s}</button>`).join("")}
+        ${[["live",`${trApp("实时流","Live")} (${(e.steps||[]).length})`],["context",`${trApp("上下文","Context")} (${o.usage_pct||0}%)`],["stats",`${trApp("统计","Turns")} (${r})`],["fleet",trApp("编队","Fleet")],["activity",trApp("命令 & 文件","Cmds & Files")]].map(([a,s])=>`<button class="sub-tab ${C.subTab===a?"active":""}" data-stab="${a}">${s}</button>`).join("")}
       </nav>
 
       ${i}
@@ -502,8 +503,8 @@ ${K(a.summary)}</div>`:""}
       </div>`).join("")}
   </div>`}function H0(e){let t=e.commands?.items||[],n=e.files?.items||[];return`
     <div style="display:flex;gap:6px">
-      <button class="btn ${C.actMode==="commands"?"active":""}" data-amode="commands">\u547D\u4EE4\u6267\u884C (${e.commands?.total||0})</button>
-      <button class="btn ${C.actMode==="files"?"active":""}" data-amode="files">\u6587\u4EF6\u6D3B\u52A8 (${e.files?.unique_files||0})</button>
+      <button class="btn ${C.actMode==="commands"?"active":""}" data-amode="commands">${trApp("命令执行","Commands")} (${e.commands?.total||0})</button>
+      <button class="btn ${C.actMode==="files"?"active":""}" data-amode="files">${trApp("文件活动","Files")} (${e.files?.unique_files||0})</button>
     </div>
     <div style="display:flex;flex-direction:column;gap:7px">
       ${C.actMode==="commands"?t.map(o=>{let op=C.openCmdIdx.has(o.idx),fl=String(o.command||"").split(/\r?\n/).find(l=>l.trim())||"";return`<div class="l-step cat-tool" style="cursor:pointer" data-cmdidx="${o.idx}"><div style="display:flex;gap:8px;align-items:center" class="mono"><span class="dim">${op?"\u25BE":"\u25B8"}</span><strong>#${o.idx}</strong><span class="ws-tag">${K(o.program)}</span>${o.exit_code!==null&&o.exit_code!==void 0?`<span class="tpill ${o.exit_code===0?"":"fail"}">exit ${o.exit_code}</span>`:""}<span class="dim" style="margin-left:auto">${Re(o.duration_s)}</span></div>${o.summary?`<div style="font-size:12px;color:var(--text)">${K(o.summary)}</div>`:(!op&&fl?`<div class="mono muted" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">$ ${K(fl)}</div>`:"")}${op?`<div class="l-code" style="cursor:text;user-select:text">$ ${K(o.command)}</div>`:""}</div>`}).join(""):n.map(o=>{let op=C.openFilePaths.has(o.path),evs=Array.isArray(o.events)?o.events:[];return`<div class="l-step" style="cursor:pointer" data-fpath="${K(o.path)}"><div style="display:flex;gap:8px;align-items:center"><span class="mono dim">${op?"\u25BE":"\u25B8"}</span><strong>${K(o.basename)}</strong><span class="mono muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${K(o.short_path)}</span><span class="mono" style="margin-left:auto;white-space:nowrap"><span style="color:var(--green)">+${o.added_lines}</span> <span style="color:var(--red)">-${o.removed_lines}</span></span></div>${op?`<div style="display:flex;flex-direction:column;gap:4px;margin-top:6px;padding-top:6px;border-top:1px solid var(--border)">${evs.length?evs.map(ev=>`<div style="display:flex;flex-direction:column;gap:4px"><div class="mono" style="display:flex;gap:8px;align-items:center;font-size:11px;color:var(--text-muted)"><strong>#${ev.idx}</strong><span class="ws-tag">${K(ev.op)}</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)">${K(ev.summary)}</span>${(ev.added_lines||ev.removed_lines)?`<span><span style="color:var(--green)">+${ev.added_lines}</span> <span style="color:var(--red)">-${ev.removed_lines}</span></span>`:""}</div>${renderAppDiffHunks(ev.diff_hunks)}</div>`).join(""):`<div class="muted" style="font-size:11px">\u6700\u8FD1\u89E6\u8FBE\u4E8E\u6B65\u9AA4 #${o.last_idx}</div>`}</div>`:""}</div>`}).join("")}

@@ -81,17 +81,45 @@
           elAlertBar.textContent = `⚠ ${data.warning}`;
         } else if (diagItems.length) {
           const topD = diagItems[0];
-          elAlertBar.className = topD.level === 'critical' ? 'alert-bar show' : 'alert-bar show warn-tone';
-          elAlertBar.innerHTML = `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="flex:1"><strong>⚠ ${esc(topD.title)}</strong>${topD.suggestion ? ` · ${esc(topD.suggestion)}` : ''}</span>${topD.copy_cmd ? `<button class="chip" id="btnDiagCopy" style="padding:1px 7px">复制 ${esc(topD.copy_cmd)}</button>` : ''}</div>`;
+          const diagKind = String(topD.kind || topD.code || '');
+          const diagHay = `${diagKind} ${topD.title || ''}`;
+          const isDropDiag = diagKind === 'cache_drop' || diagHay.includes('缓存');
+          const isCtxDiag = diagKind === 'context_high' || diagHay.includes('上下文') || diagHay.includes('压缩');
+          const jumpLabel = isDropDiag ? tr('查看归因 ↗', 'Inspect Drops ↗') : (isCtxDiag ? tr('查看上下文 ↗', 'Open Context ↗') : tr('查看失败 ↗', 'View Errors ↗'));
+          elAlertBar.className = (topD.level === 'critical' ? 'alert-bar show clickable-bar' : 'alert-bar show warn-tone clickable-bar');
+          elAlertBar.innerHTML = `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%"><span style="flex:1;min-width:0"><strong>⚠ ${esc(topD.title)}</strong>${topD.suggestion ? ` · ${esc(topD.suggestion)}` : ''}</span><button class="chip" id="btnDiagJump" style="padding:1px 7px">${jumpLabel}</button>${topD.copy_cmd ? `<button class="chip" id="btnDiagCopy" style="padding:1px 7px">${tr('复制', 'Copy')} ${esc(topD.copy_cmd)}</button>` : ''}</div>`;
+          const doDiagJump = () => {
+            if (isDropDiag) {
+              switchTab('context');
+              setTimeout(() => $('ctxCacheDropCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+            } else if (isCtxDiag) {
+              switchTab('context');
+            } else {
+              switchTab('live');
+              state.filterCat = 'error';
+              document.querySelectorAll('#view-live .chip').forEach((c) => c.classList.toggle('active', c.dataset.cat === 'error'));
+              if (state.lastData) renderLive(state.lastData, true);
+            }
+          };
+          elAlertBar.onclick = (ev) => {
+            if (ev.target.closest('#btnDiagCopy')) return;
+            doDiagJump();
+          };
           const bdc = $('btnDiagCopy');
-          if (bdc) bdc.addEventListener('click', () => navigator.clipboard?.writeText(topD.copy_cmd).then(() => showToast(`已复制 ${topD.copy_cmd}`)).catch(() => {}));
+          if (bdc) bdc.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            navigator.clipboard?.writeText(topD.copy_cmd).then(() => showToast(`${tr('已复制', 'Copied')} ${topD.copy_cmd}`)).catch(() => {});
+          });
         } else if (isRunning && latest && latest.step_type === 17) {
-          elAlertBar.className = 'alert-bar show';
-          elAlertBar.textContent = `✕ 最新步骤 #${latest.idx} 发生重试/失败：${latest.summary}`;
+          elAlertBar.onclick = () => jumpToLiveStep(latest.idx);
+          elAlertBar.className = 'alert-bar show clickable-bar';
+          elAlertBar.textContent = `✕ ${tr(`最新步骤 #${latest.idx} 发生重试/失败：`, `Latest step #${latest.idx} failed: `)}${latest.summary}`;
         } else if (isRunning && stats.silence_seconds >= 90 && stats.last_error) {
-          elAlertBar.className = 'alert-bar show';
-          elAlertBar.textContent = `⚠ 已静默 ${fmtDuration(stats.silence_seconds)} · 最近一次失败 (#${stats.last_error.idx})：${stats.last_error.summary}`;
+          elAlertBar.onclick = () => jumpToLiveStep(stats.last_error.idx);
+          elAlertBar.className = 'alert-bar show clickable-bar';
+          elAlertBar.textContent = `⚠ ${tr(`已静默 ${fmtDuration(stats.silence_seconds)} · 最近一次失败 (#${stats.last_error.idx})：`, `Stalled ${fmtDuration(stats.silence_seconds)} · Last error (#${stats.last_error.idx}): `)}${stats.last_error.summary}`;
         } else {
+          elAlertBar.onclick = null;
           elAlertBar.className = 'alert-bar';
         }
         state.pollIntervalMs = (isRunning || data.has_running) ? 2000 : 12000;
@@ -651,7 +679,6 @@
     })();
 
     applyStaticI18n();
-    $('langBtn')?.addEventListener('click', toggleUiLang);
     initExportController();
     initAlertController();
     initThemeAndShortcuts();

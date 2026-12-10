@@ -1,34 +1,114 @@
-    // ---------- KEYBOARD SHORTCUTS & THEME PREFERENCE SWITCHER ----------
+    // ---------- KEYBOARD SHORTCUTS, PREFERENCES POPOVER & THEME SWITCHER ----------
     function initThemeAndShortcuts() {
-      const themeBtn = $('themeBtn');
-      const helpBtn = $('helpBtn');
+      const prefsBtn = $('prefsBtn');
+      const prefsMenu = $('prefsMenu');
 
       const THEME_META = {
-        auto: { icon: '◐', label: '跟随宿主', title: '主题：跟随宿主（点击切换深色/浅色，快捷键 t）' },
-        dark: { icon: '☾', label: '固定深色', title: '主题：固定深色（点击切换浅色，快捷键 t）' },
-        light: { icon: '☀', label: '固定浅色', title: '主题：固定浅色（点击恢复跟随宿主，快捷键 t）' },
+        auto: { icon: '◐', zh: '跟随', en: 'Auto' },
+        dark: { icon: '☾', zh: '深色', en: 'Dark' },
+        light: { icon: '☀', zh: '浅色', en: 'Light' },
       };
 
-      function syncThemeBtn() {
-        if (!themeBtn || typeof window.__agyGetThemePref !== 'function') return;
-        const pref = window.__agyGetThemePref();
-        const meta = THEME_META[pref] || THEME_META.auto;
-        themeBtn.textContent = meta.icon;
-        themeBtn.title = meta.title;
-        themeBtn.classList.toggle('active', pref !== 'auto');
+      function applyCurrency(nextCcy) {
+        state.currency = nextCcy === 'CNY' ? 'CNY' : 'USD';
+        try { localStorage.setItem('agy_ctx_ccy', state.currency); } catch {}
+        if (state.lastData) {
+          state.lastCtxSig = '';
+          state.lastFleetSig = '';
+          render(state.lastData);
+        }
+        renderPrefsMenu();
+        showToast(state.currency === 'CNY' ? tr('费用已切换为人民币 (¥)', 'Currency: CNY (¥)') : tr('费用已切换为美元 ($)', 'Currency: USD ($)'));
+      }
+
+      function applyThemePref(next) {
+        if (typeof window.__agySetThemePref !== 'function') return;
+        window.__agySetThemePref(next);
+        renderPrefsMenu();
+        const m = THEME_META[next] || THEME_META.auto;
+        showToast(tr(`主题已切换：${m.zh}`, `Theme: ${m.en}`));
       }
 
       function cycleThemePref() {
-        if (typeof window.__agyGetThemePref !== 'function' || typeof window.__agySetThemePref !== 'function') return;
+        if (typeof window.__agyGetThemePref !== 'function') return;
         const cur = window.__agyGetThemePref();
         const next = cur === 'auto' ? 'dark' : (cur === 'dark' ? 'light' : 'auto');
-        window.__agySetThemePref(next);
-        syncThemeBtn();
-        showToast(`主题已切换：${THEME_META[next].label}`);
+        applyThemePref(next);
       }
 
-      if (themeBtn) themeBtn.addEventListener('click', cycleThemePref);
-      syncThemeBtn();
+      function renderPrefsMenu() {
+        if (!prefsMenu) return;
+        const curTheme = typeof window.__agyGetThemePref === 'function' ? window.__agyGetThemePref() : 'auto';
+        const curLang = typeof getUiLang === 'function' ? getUiLang() : 'zh';
+        const curCcy = state.currency === 'CNY' ? 'CNY' : 'USD';
+        prefsMenu.innerHTML = `
+          <div class="prefs-row">
+            <span>${tr('主题', 'Theme')}</span>
+            <div class="tl-seg">
+              <button class="${curTheme === 'auto' ? 'active' : ''}" data-pref-theme="auto">${tr('跟随', 'Auto')}</button>
+              <button class="${curTheme === 'dark' ? 'active' : ''}" data-pref-theme="dark">${tr('深色', 'Dark')}</button>
+              <button class="${curTheme === 'light' ? 'active' : ''}" data-pref-theme="light">${tr('浅色', 'Light')}</button>
+            </div>
+          </div>
+          <div class="prefs-row">
+            <span>${tr('语言', 'Language')}</span>
+            <div class="tl-seg">
+              <button class="${curLang === 'zh' ? 'active' : ''}" data-pref-lang="zh">中文</button>
+              <button class="${curLang === 'en' ? 'active' : ''}" data-pref-lang="en">EN</button>
+            </div>
+          </div>
+          <div class="prefs-row">
+            <span>${tr('币种', 'Currency')}</span>
+            <div class="tl-seg">
+              <button class="${curCcy === 'USD' ? 'active' : ''}" data-pref-ccy="USD">$ USD</button>
+              <button class="${curCcy === 'CNY' ? 'active' : ''}" data-pref-ccy="CNY">¥ CNY</button>
+            </div>
+          </div>
+          <div class="prefs-sep"></div>
+          <button class="prefs-action" id="prefsOpenHelp" type="button">
+            <span>${tr('键盘快捷键说明', 'Keyboard Shortcuts')}</span>
+            <span class="kbd">?</span>
+          </button>`;
+
+        prefsMenu.querySelectorAll('[data-pref-theme]').forEach((b) => {
+          b.addEventListener('click', (e) => { e.stopPropagation(); applyThemePref(b.dataset.prefTheme); });
+        });
+        prefsMenu.querySelectorAll('[data-pref-lang]').forEach((b) => {
+          b.addEventListener('click', (e) => { e.stopPropagation(); setUiLang(b.dataset.prefLang); renderPrefsMenu(); });
+        });
+        prefsMenu.querySelectorAll('[data-pref-ccy]').forEach((b) => {
+          b.addEventListener('click', (e) => { e.stopPropagation(); applyCurrency(b.dataset.prefCcy); });
+        });
+        $('prefsOpenHelp')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closePrefs();
+          openHelp();
+        });
+      }
+
+      function closePrefs() {
+        if (prefsMenu) prefsMenu.classList.remove('open');
+        if (prefsBtn) prefsBtn.classList.remove('active');
+      }
+
+      if (prefsBtn && prefsMenu) {
+        prefsBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const willOpen = !prefsMenu.classList.contains('open');
+          if (willOpen) {
+            renderPrefsMenu();
+            prefsMenu.classList.add('open');
+            prefsBtn.classList.add('active');
+          } else {
+            closePrefs();
+          }
+        });
+        document.addEventListener('click', (e) => {
+          if (prefsMenu.classList.contains('open') && !prefsMenu.contains(e.target) && e.target !== prefsBtn) {
+            closePrefs();
+          }
+        });
+      }
 
       const helpModalHtml = `
         <div id="helpBackdrop" class="upd-backdrop" role="dialog" aria-modal="true" aria-label="Keyboard Shortcuts">
@@ -61,13 +141,13 @@
       renderHelpBody();
       window.__agyRefreshModalsI18n = () => {
         renderHelpBody();
+        renderPrefsMenu();
         if (typeof window.__agyRefreshAlertsI18n === 'function') window.__agyRefreshAlertsI18n();
       };
 
       const helpBackdrop = $('helpBackdrop');
       function openHelp() { helpBackdrop.classList.add('open'); }
       function closeHelp() { helpBackdrop.classList.remove('open'); }
-      if (helpBtn) helpBtn.addEventListener('click', () => (helpBackdrop.classList.contains('open') ? closeHelp() : openHelp()));
       $('helpClose').addEventListener('click', closeHelp);
       helpBackdrop.addEventListener('click', (e) => { if (e.target === helpBackdrop) closeHelp(); });
 
@@ -134,6 +214,10 @@
         const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(e.target && e.target.isContentEditable);
 
         if (e.key === 'Escape') {
+          if (prefsMenu && prefsMenu.classList.contains('open')) {
+            closePrefs();
+            return;
+          }
           let closed = false;
           for (const id of ['expBackdrop', 'helpBackdrop', 'alertBackdrop', 'updBackdrop']) {
             const el = $(id);

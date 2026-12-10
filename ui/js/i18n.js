@@ -34,10 +34,8 @@
       setTxt('followBtn', '跟随', 'Follow');
       setTxt('pauseBtn', state.paused ? '继续' : '暂停', state.paused ? 'Resume' : 'Pause');
       setTxt('exportBtn', '导出', 'Export');
-      setTxt('langBtn', 'EN', '中');
-      setTitle('langBtn', '切换界面语言 (中文 / English，快捷键 l)', 'Switch Language (中文 / English, shortcut l)');
+      setTitle('prefsBtn', '偏好设置（主题 / 语言 / 币种 / 快捷键）', 'Preferences (Theme / Language / Currency / Shortcuts)');
       setTitle('exportBtn', '导出会话复盘报告 (快捷键 e)', 'Export Session Report (shortcut e)');
-      setTitle('helpBtn', '键盘快捷键 (快捷键 ?)', 'Keyboard Shortcuts (shortcut ?)');
       setTitle('alertBellBtn', '主动异常提醒规则与记录', 'Proactive Alert Rules & History');
 
       // KPI labels

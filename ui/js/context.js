@@ -4,7 +4,7 @@
       const activeTurnIdx = (state.pinnedTurnIdx !== null && state.pinnedTurnIdx < turns.length)
         ? state.pinnedTurnIdx
         : (turns.length ? turns.length - 1 : null);
-      const ctxSig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${ctx?.active_context_tokens ?? 0}|${turns.length}|${state.viewMode}|${state.ctxLimit}|${state.timelineMode}|${state.timelineGran}|${state.timelineOverlay}|${state.focusedCat || ''}|${activeTurnIdx}|${Array.from(state.openBrowserKeys).join(',')}|${state.openBrowserItemId || ''}|${state.browserRenderMode}|${state.browserSort}|${state.browserMode}|${state.browserCompare}|${state.currency}|${state.browserQuery}`;
+      const ctxSig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${ctx?.active_context_tokens ?? 0}|${turns.length}|${state.viewMode}|${state.ctxLimit}|${state.timelineMode}|${state.timelineGran}|${state.timelineOverlay}|${state.focusedCat || ''}|${activeTurnIdx}|${Array.from(state.openBrowserKeys).join(',')}|${state.openBrowserItemId || ''}|${state.browserRenderMode}|${state.browserSort}|${state.browserMode}|${state.browserCompare}|${state.expandAllDrops ? 1 : 0}|${state.currency}|${state.browserQuery}`;
       if (!force && ctxSig === state.lastCtxSig) return;
       state.lastCtxSig = ctxSig;
       if (!data?.active || !ctx) {
@@ -81,31 +81,34 @@
         if (ev.cause_code === 'large_injection') return `<span class="badge badge-error">${esc(ev.cause_label)}</span>`;
         return `<span class="badge badge-user">${esc(ev.cause_label)}</span>`;
       };
+      const visibleDrops = state.expandAllDrops ? dropEvents.slice(0, 12) : dropEvents.slice(0, 2);
+      const hiddenDropCount = Math.max(0, Math.min(dropEvents.length, 12) - 2);
       const cacheDropHtml = dropEvents.length
         ? `<div class="card" id="ctxCacheDropCard">
             <div class="card-hdr">
               <span class="card-title">${tr('缓存跌落归因诊断', 'Cache Drop Root-Cause Attribution')}</span>
               <span class="card-sub">${dropEvents.length} ${tr('次', 'drops')} · ${tr('估算失效', 'Invalidated')} ≈${fmtNum(totalLostCache)} tok</span>
             </div>
-            <div class="row-list">${dropEvents.slice(0, 8).map((ev) => {
+            <div class="row-list">${visibleDrops.map((ev) => {
               const matchedTurnIdx = turns.findIndex((t) => Number(t.step_index) === Number(ev.step_index));
               return `
                 <div class="cdrop-item ${causeClass(ev.cause_code)}">
                   <div class="cdrop-top">
                     <span class="step-idx">#${ev.step_index}</span>
-                    <span class="badge-meta">第 ${ev.turn_num || 1} 轮</span>
+                    <span class="badge-meta">${tr(`第 ${ev.turn_num || 1} 轮`, `Turn #${ev.turn_num || 1}`)}</span>
                     ${causeBadge(ev)}
                     <span class="cdrop-drop">${fmtPct(ev.prev_hit_rate)} → ${fmtPct(ev.hit_rate)} (-${ev.drop_pct}%)</span>
-                    <span class="badge-meta" style="margin-left:auto">失效 ≈${fmtNum(ev.lost_cache_tokens)}</span>
+                    <span class="badge-meta" style="margin-left:auto">${tr('失效', 'Lost')} ≈${fmtNum(ev.lost_cache_tokens)}</span>
                   </div>
                   <div class="cdrop-detail">${esc(ev.cause_detail)}</div>
                   <div class="cdrop-tip">💡 ${esc(ev.suggestion)}</div>
                   <div class="cdrop-actions">
-                    ${matchedTurnIdx >= 0 ? `<button class="chip" data-pin-turn="${matchedTurnIdx}">时间线聚焦</button>` : ''}
-                    <button class="chip" data-jump-step="${ev.step_index}">定位步骤 #${ev.step_index} ↗</button>
+                    ${matchedTurnIdx >= 0 ? `<button class="chip" data-pin-turn="${matchedTurnIdx}">${tr('时间线聚焦', 'Focus Timeline')}</button>` : ''}
+                    <button class="chip" data-jump-step="${ev.step_index}">${tr('定位步骤', 'Jump to')} #${ev.step_index} ↗</button>
                   </div>
                 </div>`;
             }).join('')}</div>
+            ${hiddenDropCount > 0 ? `<button class="chip" id="btnToggleAllDrops" style="align-self:flex-start">${state.expandAllDrops ? tr('收起至最新 2 条 ▴', 'Show top 2 ▴') : tr(`展开其余 ${hiddenDropCount} 条 ▾`, `Show ${hiddenDropCount} more ▾`)}</button>` : ''}
           </div>`
         : '';
 
@@ -569,6 +572,13 @@
         btnJumpDrop.addEventListener('click', () => {
           const card = $('ctxCacheDropCard');
           if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+      const btnToggleDrops = $('btnToggleAllDrops');
+      if (btnToggleDrops) {
+        btnToggleDrops.addEventListener('click', () => {
+          state.expandAllDrops = !state.expandAllDrops;
+          renderContext(state.lastData, true, { id: 'ctxCacheDropCard' });
         });
       }
       elCtxBody.querySelectorAll('[data-jump-step]').forEach((el) => {

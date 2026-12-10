@@ -1401,6 +1401,33 @@
     .alert-hist { max-height: 22vh; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
     :root[data-agy-theme="light"] .rule-row { background: #f8f9fb; border-color: rgba(15, 23, 42, 0.08); }
 
+    /* Compact Header Preferences Popover */
+    .prefs-anchor { position: relative; display: inline-flex; }
+    .prefs-pop {
+      display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 60;
+      width: 248px; padding: 10px; border-radius: 10px;
+      background: var(--bg-modal); border: 1px solid var(--border-strong);
+      box-shadow: 0 14px 36px rgba(2, 6, 23, 0.55);
+      flex-direction: column; gap: 8px;
+    }
+    .prefs-pop.open { display: flex; }
+    .prefs-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11px; color: var(--text-muted);
+    }
+    .prefs-row .tl-seg button { padding: 2.5px 7px; font-size: 10.5px; }
+    .prefs-sep { height: 1px; background: var(--line); margin: 1px 0; }
+    .prefs-action {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-code); color: var(--fg); border: 1px solid var(--line);
+      border-radius: 6px; padding: 5px 8px; font-size: 11px; cursor: pointer; font-family: var(--sans);
+    }
+    .prefs-action:hover { border-color: var(--border-strong); background: var(--bg-hover-item); }
+    :root[data-agy-theme="light"] .prefs-pop { box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14); }
+    :root[data-agy-theme="light"] .prefs-action { background: #f8f9fb; border-color: rgba(15, 23, 42, 0.08); }
+    .alert-bar.clickable-bar { cursor: pointer; }
+    .alert-bar.clickable-bar:hover { filter: brightness(1.06); }
+
     /* Session Export Modal & Keyboard Shortcuts Modal */
     .exp-modal { max-width: 560px; }
     .exp-pre {
@@ -1604,13 +1631,13 @@
           <button id="liveBtn" class="icon-btn live-jump" style="display:none" title="切回当前运行中的会话">运行中</button>
           <button id="followBtn" class="icon-btn active" title="实时流新步骤自动保持在顶部">跟随</button>
           <button id="pauseBtn" class="icon-btn" title="暂停/恢复自动刷新">暂停</button>
-          <button id="ccyBtn" class="icon-btn" title="切换费用显示币种 ($ / ¥)">$</button>
-          <button id="langBtn" class="icon-btn" title="切换界面语言 (中文 / English，快捷键 l)">EN</button>
-          <button id="themeBtn" class="icon-btn" title="主题模式：跟随宿主（点击切换深色/浅色，快捷键 t）">◐</button>
           <button id="alertBellBtn" class="icon-btn alert-bell-btn" title="主动异常提醒规则与记录">🔔<span id="alertBellDot" class="alert-dot"></span></button>
           <button id="exportBtn" class="icon-btn" title="导出会话复盘报告 (快捷键 e)">导出</button>
-          <button id="helpBtn" class="icon-btn" title="键盘快捷键 (快捷键 ?)">?</button>
-          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v1.5.0</button>
+          <div class="prefs-anchor">
+            <button id="prefsBtn" class="icon-btn" title="偏好设置（主题 / 语言 / 币种 / 快捷键）">⚙</button>
+            <div id="prefsMenu" class="prefs-pop" role="menu" aria-label="偏好设置"></div>
+          </div>
+          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v1.5.1</button>
         </div>
       </div>
 
@@ -1758,10 +1785,8 @@
       setTxt('followBtn', '跟随', 'Follow');
       setTxt('pauseBtn', state.paused ? '继续' : '暂停', state.paused ? 'Resume' : 'Pause');
       setTxt('exportBtn', '导出', 'Export');
-      setTxt('langBtn', 'EN', '中');
-      setTitle('langBtn', '切换界面语言 (中文 / English，快捷键 l)', 'Switch Language (中文 / English, shortcut l)');
+      setTitle('prefsBtn', '偏好设置（主题 / 语言 / 币种 / 快捷键）', 'Preferences (Theme / Language / Currency / Shortcuts)');
       setTitle('exportBtn', '导出会话复盘报告 (快捷键 e)', 'Export Session Report (shortcut e)');
-      setTitle('helpBtn', '键盘快捷键 (快捷键 ?)', 'Keyboard Shortcuts (shortcut ?)');
       setTitle('alertBellBtn', '主动异常提醒规则与记录', 'Proactive Alert Rules & History');
 
       // KPI labels
@@ -1900,6 +1925,7 @@
       browserSort: 'size', // 'size' | 'count' | 'name'
       browserMode: 'full', // 'full' | 'delta'
       browserCompare: 'step', // 'step' | 'turn'
+      expandAllDrops: false,
       currency: localStorage.getItem('agy_ctx_ccy') || 'USD', // 'USD' | 'CNY'
       pollIntervalMs: 2000,
 
@@ -1908,6 +1934,7 @@
       turnsQuery: '',
       openTurns: new Set(),
       openSubsteps: new Set(),
+      openGanttTurns: new Set(),
       selectedTurnNum: null,
       selectedSubKey: null,
       turnsListCache: [],
@@ -2165,9 +2192,11 @@
       state.fileListCache = [];
       state.openDiffKeys.clear();
       state.closedDiffKeys.clear();
+      state.expandAllDrops = false;
       state.pinnedTurnIdx = null;
       state.openTurns.clear();
       state.openSubsteps.clear();
+      state.openGanttTurns.clear();
       state.selectedTurnNum = null;
       state.selectedSubKey = null;
       state.turnsListCache = [];
@@ -2190,6 +2219,22 @@
     }
 
     // ---------- TAB 1: LIVE TAIL ----------
+    function localizeStepLabel(st) {
+      if (getUiLang() !== 'en') return st.label || '';
+      const map = {
+        '工具调用': 'Tool',
+        '模型回复': 'Model',
+        '模型消息': 'Model',
+        '模型思考': 'Thinking',
+        '用户输入': 'User',
+        '模型重试': 'Retry',
+        '失败重试': 'Retry',
+        '系统事件': 'System',
+        '上下文压缩': 'Compaction',
+      };
+      return map[st.label] || st.label || '';
+    }
+
     function renderLiveInspector(ordered) {
       if (!elLiveInspector) return;
       const list = Array.isArray(ordered) ? ordered : [];
@@ -2198,8 +2243,8 @@
           <div class="insp-inner">
             <div class="empty-state">
               <div class="empty-icon">◎</div>
-              <div class="empty-title">步骤详情检查器</div>
-              <div class="empty-desc">选择左侧任意步骤查看完整命令、参数与执行详情。</div>
+              <div class="empty-title">${tr('步骤详情检查器', 'Step Detail Inspector')}</div>
+              <div class="empty-desc">${tr('选择左侧任意步骤查看完整命令、参数与执行详情。', 'Select any step on the left to inspect full command, arguments, and details.')}</div>
             </div>
           </div>`;
         return;
@@ -2221,7 +2266,7 @@
         ? (st.exit_code === 0 ? `<span class="badge badge-exit-ok">exit 0</span>` : `<span class="badge badge-exit-err">exit ${st.exit_code}</span>`)
         : '';
       const attemptBadge = st.attempt !== null && st.attempt !== undefined
-        ? `<span class="badge badge-error">第 ${st.attempt} 次重试</span>`
+        ? `<span class="badge badge-error">${tr(`第 ${st.attempt} 次重试`, `Retry #${st.attempt}`)}</span>`
         : '';
       const cmdPrefix = st.tool_name === 'run_command' || String(st.summary || '').startsWith('run_command') ? '$ ' : '→ ';
       const detailText = st.detail && st.detail !== st.summary && st.detail !== st.command ? st.detail : '';
@@ -2231,36 +2276,36 @@
         <div class="insp-inner">
         <div class="insp-hdr">
           <span class="step-idx" style="font-size:13px;color:var(--fg)">#${st.idx}</span>
-          <span class="badge badge-${esc(cat)}">${esc(st.label)}</span>
+          <span class="badge badge-${esc(cat)}">${esc(localizeStepLabel(st))}</span>
           ${st.tool_name ? `<span class="badge-meta">${esc(st.tool_name)}</span>` : ''}
           ${attemptBadge}${exitBadge}
           <span class="step-time" style="margin-left:0">${esc(timeStr)}</span>
           <div class="insp-nav">
-            <button class="icon-btn" id="liveInspPrev" ${curPos <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''} title="更新的一步">↑ 较新</button>
-            <button class="icon-btn" id="liveInspNext" ${curPos >= list.length - 1 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''} title="更早的一步">↓ 较早</button>
+            <button class="icon-btn" id="liveInspPrev" ${curPos <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''} title="${tr('更新的一步', 'Newer step')}">↑ ${tr('较新', 'Newer')}</button>
+            <button class="icon-btn" id="liveInspNext" ${curPos >= list.length - 1 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''} title="${tr('更早的一步', 'Older step')}">↓ ${tr('较早', 'Older')}</button>
           </div>
         </div>
 
         <div class="insp-meta-grid">
-          <div class="insp-kv"><span class="k">步骤编号</span><span class="v">#${st.idx}</span></div>
-          <div class="insp-kv"><span class="k">工具 / 类型</span><span class="v">${esc(st.tool_name || st.label)}</span></div>
-          <div class="insp-kv"><span class="k">执行耗时</span><span class="v">${esc(durStr)}</span></div>
-          <div class="insp-kv"><span class="k">退出码</span><span class="v" style="${st.exit_code && st.exit_code !== 0 ? 'color:var(--red)' : (st.exit_code === 0 ? 'color:var(--green)' : '')}">${esc(exitStr)}</span></div>
+          <div class="insp-kv"><span class="k">${tr('步骤编号', 'Step')}</span><span class="v">#${st.idx}</span></div>
+          <div class="insp-kv"><span class="k">${tr('工具 / 类型', 'Tool / Kind')}</span><span class="v">${esc(st.tool_name || localizeStepLabel(st))}</span></div>
+          <div class="insp-kv"><span class="k">${tr('执行耗时', 'Duration')}</span><span class="v">${esc(durStr)}</span></div>
+          <div class="insp-kv"><span class="k">${tr('退出码', 'Exit Code')}</span><span class="v" style="${st.exit_code && st.exit_code !== 0 ? 'color:var(--red)' : (st.exit_code === 0 ? 'color:var(--green)' : '')}">${esc(exitStr)}</span></div>
         </div>
 
         <div class="insp-section">
           <div class="insp-sec-hdr">
-            <span>步骤摘要</span>
-            <button class="chip" id="liveInspCopySum">复制摘要</button>
+            <span>${tr('步骤摘要', 'Summary')}</span>
+            <button class="chip" id="liveInspCopySum">${tr('复制摘要', 'Copy')}</button>
           </div>
-          <div class="step-summary" style="font-size:12.5px;line-height:1.55;user-select:text">${esc(st.summary || st.label)}</div>
+          <div class="step-summary" style="font-size:12.5px;line-height:1.55;user-select:text">${esc(st.summary || localizeStepLabel(st))}</div>
         </div>
 
         ${st.command ? `
         <div class="insp-section">
           <div class="insp-sec-hdr">
-            <span>执行命令 / 调用目标</span>
-            <button class="chip" id="liveInspCopyCmd">复制命令</button>
+            <span>${tr('执行命令 / 调用目标', 'Command / Target')}</span>
+            <button class="chip" id="liveInspCopyCmd">${tr('复制命令', 'Copy Cmd')}</button>
           </div>
           <div class="insp-code">${esc(cmdPrefix + st.command)}</div>
         </div>` : ''}
@@ -2268,8 +2313,8 @@
         ${detailText ? `
         <div class="insp-section">
           <div class="insp-sec-hdr">
-            <span>完整详情 · ${detailLines} 行</span>
-            <button class="chip" id="liveInspCopyDet">复制全文</button>
+            <span>${tr('完整详情', 'Full Details')} · ${detailLines} ${tr('行', 'lines')}</span>
+            <button class="chip" id="liveInspCopyDet">${tr('复制全文', 'Copy All')}</button>
           </div>
           <pre class="insp-pre">${esc(detailText)}</pre>
         </div>` : ''}
@@ -2358,7 +2403,7 @@
         const cat = st.category || 'other';
         const timeStr = fmtTime(st.created_ts);
         const durBadge = st.duration_s && st.duration_s >= 1 ? `<span class="badge-meta">${fmtDuration(st.duration_s)}</span>` : '';
-        const attemptBadge = st.attempt !== null && st.attempt !== undefined ? `<span class="badge badge-error">第 ${st.attempt} 次重试</span>` : '';
+        const attemptBadge = st.attempt !== null && st.attempt !== undefined ? `<span class="badge badge-error">${tr(`第 ${st.attempt} 次重试`, `Retry #${st.attempt}`)}</span>` : '';
         const exitBadge = st.exit_code !== null && st.exit_code !== undefined && st.exit_code !== 0 ? `<span class="badge badge-exit-err">exit ${st.exit_code}</span>` : '';
         let cmdBlock = '';
         if (st.command) {
@@ -2371,11 +2416,11 @@
           <div class="step cat-${esc(cat)}${isExpanded ? ' expanded' : ''}${isSelected ? ' selected' : ''}" data-idx="${st.idx}">
             <div class="step-top">
               <span class="step-idx">#${st.idx}</span>
-              <span class="badge badge-${esc(cat)}">${esc(st.label)}</span>
+              <span class="badge badge-${esc(cat)}">${esc(localizeStepLabel(st))}</span>
               ${attemptBadge}${exitBadge}${durBadge}
               <span class="step-time">${esc(timeStr)}</span>
             </div>
-            <div class="step-summary">${esc(st.summary || st.label)}</div>
+            <div class="step-summary">${esc(st.summary || localizeStepLabel(st))}</div>
             ${cmdBlock}${detailBlock}
           </div>`;
       }).join('');
@@ -2656,45 +2701,43 @@
     function renderTurnGanttHtml(ut, selectedSubKey) {
       const subs = Array.isArray(ut?.substeps) ? ut.substeps : [];
       if (!subs.length) return '';
+      const isOpen = state.openGanttTurns.has(ut.turn_num);
       const calcSpan = subs.reduce((mx, sb, idx) => {
         const off = Number.isFinite(Number(sb.offset_s)) ? Number(sb.offset_s) : idx * 0.5;
         const end = Number.isFinite(Number(sb.end_s)) ? Number(sb.end_s) : (off + Math.max(0.05, Number(sb.total_s || 0)));
         return Math.max(mx, end);
       }, 0);
       const span = Math.max(0.2, Number(ut.span_s || 0), calcSpan);
-      const rows = subs.map((sb, idx) => {
-        const sk = `${ut.turn_num}:${sb.sub_num}`;
-        const isSel = selectedSubKey === sk;
-        const off = Number.isFinite(Number(sb.offset_s)) ? Number(sb.offset_s) : 0;
-        const dur = Math.max(0.05, Number(sb.total_s || 0));
-        const leftPct = Math.min(96, Math.max(0, (off / span) * 100));
-        const widthPct = Math.min(100 - leftPct, Math.max(2.5, (dur / span) * 100));
-        const w = Number(sb.wait_s || 0);
-        const g = Number(sb.gen_s || 0);
-        const t = Number(sb.tool_s || 0);
-        const r = Number(sb.retry_s || 0);
-        const segTot = Math.max(0.01, w + g + t + r);
-        const tip = `#${sb.sub_num} ${sb.action_summary || ''} | +${fmtPreciseDur(off)} · ${fmtPreciseDur(dur)} (TTFT ${fmtPreciseDur(w)}, Gen ${fmtPreciseDur(g)}, Tool ${fmtPreciseDur(t)}${r > 0 ? `, Retry ${fmtPreciseDur(r)}` : ''})`;
-        return `
-          <div class="gantt-row${isSel ? ' selected' : ''}" data-tinsp-sub="${esc(sk)}" title="${esc(tip)}">
-            <span class="gantt-lbl">#${sb.sub_num} ${esc((sb.tools?.[0]?.name || sb.action_summary || 'step').slice(0, 10))}</span>
-            <div class="gantt-track">
-              <div class="gantt-bar" style="left:${leftPct.toFixed(1)}%;width:${widthPct.toFixed(1)}%">
-                <div style="width:${(w / segTot * 100).toFixed(1)}%;background:#3b82f6"></div>
-                <div style="width:${(g / segTot * 100).toFixed(1)}%;background:#22d3ee"></div>
-                <div style="width:${(t / segTot * 100).toFixed(1)}%;background:#f59e0b"></div>
-                <div style="width:${(r / segTot * 100).toFixed(1)}%;background:#ef4444"></div>
+      let bodyHtml = '';
+      if (isOpen) {
+        const rows = subs.map((sb, idx) => {
+          const sk = `${ut.turn_num}:${sb.sub_num}`;
+          const isSel = selectedSubKey === sk;
+          const off = Number.isFinite(Number(sb.offset_s)) ? Number(sb.offset_s) : 0;
+          const dur = Math.max(0.05, Number(sb.total_s || 0));
+          const leftPct = Math.min(96, Math.max(0, (off / span) * 100));
+          const widthPct = Math.min(100 - leftPct, Math.max(2.5, (dur / span) * 100));
+          const w = Number(sb.wait_s || 0);
+          const g = Number(sb.gen_s || 0);
+          const t = Number(sb.tool_s || 0);
+          const r = Number(sb.retry_s || 0);
+          const segTot = Math.max(0.01, w + g + t + r);
+          const tip = `#${sb.sub_num} ${sb.action_summary || ''} | +${fmtPreciseDur(off)} · ${fmtPreciseDur(dur)} (TTFT ${fmtPreciseDur(w)}, Gen ${fmtPreciseDur(g)}, Tool ${fmtPreciseDur(t)}${r > 0 ? `, Retry ${fmtPreciseDur(r)}` : ''})`;
+          return `
+            <div class="gantt-row${isSel ? ' selected' : ''}" data-tinsp-sub="${esc(sk)}" title="${esc(tip)}">
+              <span class="gantt-lbl">#${sb.sub_num} ${esc((sb.tools?.[0]?.name || sb.action_summary || 'step').slice(0, 10))}</span>
+              <div class="gantt-track">
+                <div class="gantt-bar" style="left:${leftPct.toFixed(1)}%;width:${widthPct.toFixed(1)}%">
+                  <div style="width:${(w / segTot * 100).toFixed(1)}%;background:#3b82f6"></div>
+                  <div style="width:${(g / segTot * 100).toFixed(1)}%;background:#22d3ee"></div>
+                  <div style="width:${(t / segTot * 100).toFixed(1)}%;background:#f59e0b"></div>
+                  <div style="width:${(r / segTot * 100).toFixed(1)}%;background:#ef4444"></div>
+                </div>
               </div>
-            </div>
-            <span class="gantt-dur">${fmtPreciseDur(sb.total_s)}</span>
-          </div>`;
-      }).join('');
-      return `
-        <div class="insp-section">
-          <div class="insp-sec-hdr">
-            <span>${tr('甘特时间轴 (Waterfall)', 'Gantt Waterfall')}</span>
-            <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">${subs.length} ${tr('步', 'steps')} · ${fmtPreciseDur(span)}</span>
-          </div>
+              <span class="gantt-dur">${fmtPreciseDur(sb.total_s)}</span>
+            </div>`;
+        }).join('');
+        bodyHtml = `
           <div class="gantt-wrap">
             <div class="gantt-ruler">
               <span>0s</span>
@@ -2708,7 +2751,15 @@
               <span><span class="dot" style="display:inline-block;background:#f59e0b;margin-right:3px"></span>${tr('工具执行', 'Tools')}</span>
               <span><span class="dot" style="display:inline-block;background:#ef4444;margin-right:3px"></span>${tr('重试等待', 'Retry')}</span>
             </div>
+          </div>`;
+      }
+      return `
+        <div class="insp-section">
+          <div class="insp-sec-hdr" data-toggle-gantt="${ut.turn_num}" style="cursor:pointer;user-select:none" title="${isOpen ? tr('点击收起甘特时间轴', 'Collapse Gantt waterfall') : tr('点击展开甘特时间轴', 'Expand Gantt waterfall')}">
+            <span><span style="color:var(--text-dim);margin-right:4px">${isOpen ? '▾' : '▸'}</span>${tr('甘特时间轴 (Waterfall)', 'Gantt Waterfall')}</span>
+            <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">${subs.length} ${tr('步', 'steps')} · ${fmtPreciseDur(span)} · <span style="color:var(--cyan)">${isOpen ? tr('收起', 'Hide') : tr('展开', 'Show')}</span></span>
           </div>
+          ${bodyHtml}
         </div>`;
     }
 
@@ -2772,27 +2823,27 @@
         if (!hasAny) return '';
         return `
           <div class="insp-section">
-            <div class="insp-sec-hdr">
-              <span>第 ${sb.sub_num} 步 · ${esc(sb.action_summary || '模型执行')}</span>
-              <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">${fmtMsStamp(sb.ts_ms)} · ${fmtPreciseDur(sb.total_s)}</span>
-            </div>
-            ${sb.errors?.length ? `<div style="color:var(--err-fg);font-family:var(--mono);font-size:11px;background:var(--red-bg);border:1px solid var(--red-border);border-radius:5px;padding:6px 8px">✕ 重试：${sb.errors.map(esc).join(' | ')}</div>` : ''}
-            ${sb.reply_text ? `
-              <div>
-                <div class="insp-sec-hdr" style="margin-bottom:4px">
-                  <span style="font-size:10.5px;color:var(--text-dim)">模型回答 · ${sb.reply_chars || sb.reply_text.length} 字符</span>
-                  <button class="chip" data-tinsp-copy="reply:${sb.sub_num}">复制回答</button>
-                </div>
-                <pre class="insp-pre" style="max-height:240px">${esc(sb.reply_text)}</pre>
-              </div>` : ''}
-            ${sb.thought_text ? `
-              <div>
-                <div style="font-size:10.5px;color:var(--text-dim);margin-bottom:4px">思考摘要</div>
-                <pre class="insp-pre" style="max-height:180px;color:var(--text-muted)">${esc(sb.thought_text)}</pre>
-              </div>` : ''}
-            ${sb.tools?.length ? `
-              <div style="display:flex;flex-direction:column;gap:4px">
-                <div style="font-size:10.5px;color:var(--text-dim)">工具调用 (${sb.tools.length})</div>
+              <div class="insp-sec-hdr">
+                <span>${tr(`第 ${sb.sub_num} 步`, `Step ${sb.sub_num}`)} · ${esc(sb.action_summary || tr('模型执行', 'Model Execution'))}</span>
+                <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">${fmtMsStamp(sb.ts_ms)} · ${fmtPreciseDur(sb.total_s)}</span>
+              </div>
+              ${sb.errors?.length ? `<div style="color:var(--err-fg);font-family:var(--mono);font-size:11px;background:var(--red-bg);border:1px solid var(--red-border);border-radius:5px;padding:6px 8px">✕ ${tr('重试', 'Retry')}：${sb.errors.map(esc).join(' | ')}</div>` : ''}
+              ${sb.reply_text ? `
+                <div>
+                  <div class="insp-sec-hdr" style="margin-bottom:4px">
+                    <span style="font-size:10.5px;color:var(--text-dim)">${tr('模型回答', 'Model Response')} · ${sb.reply_chars || sb.reply_text.length} ${tr('字符', 'chars')}</span>
+                    <button class="chip" data-tinsp-copy="reply:${sb.sub_num}">${tr('复制回答', 'Copy Reply')}</button>
+                  </div>
+                  <pre class="insp-pre" style="max-height:240px">${esc(sb.reply_text)}</pre>
+                </div>` : ''}
+              ${sb.thought_text ? `
+                <div>
+                  <div style="font-size:10.5px;color:var(--text-dim);margin-bottom:4px">${tr('思考摘要', 'Reasoning Summary')}</div>
+                  <pre class="insp-pre" style="max-height:180px;color:var(--text-muted)">${esc(sb.thought_text)}</pre>
+                </div>` : ''}
+              ${sb.tools?.length ? `
+                <div style="display:flex;flex-direction:column;gap:4px">
+                  <div style="font-size:10.5px;color:var(--text-dim)">${tr('工具调用', 'Tool Calls')} (${sb.tools.length})</div>
                 ${sb.tools.map((tl) => `
                   <div class="insp-code" style="padding:6px 9px;font-size:11px">#${tl.idx} [${esc(tl.name)}] ${esc(tl.command || tl.summary)} ${tl.exit_code !== null && tl.exit_code !== undefined ? `(exit ${tl.exit_code})` : ''} · ${fmtPreciseDur(tl.dur_s)}</div>
                 `).join('')}
@@ -2876,6 +2927,17 @@
       if (copyTrig) {
         copyTrig.addEventListener('click', () => navigator.clipboard?.writeText(ut.trigger || '').then(() => showToast('已复制触发提示词')).catch(() => {}));
       }
+      pane.querySelectorAll('[data-toggle-gantt]').forEach((hdr) => {
+        hdr.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const n = Number(hdr.dataset.toggleGantt);
+          const topBefore = pane.scrollTop;
+          if (state.openGanttTurns.has(n)) state.openGanttTurns.delete(n);
+          else state.openGanttTurns.add(n);
+          renderTurnsInspector(items);
+          pane.scrollTop = topBefore;
+        });
+      });
       pane.querySelectorAll('[data-tinsp-sub]').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.selectedSubKey = btn.dataset.tinspSub || null;
@@ -2895,7 +2957,7 @@
 
     function renderTurns(data, force = false, anchorSpec = null) {
       const uts = data?.user_turns || [];
-      const sig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${uts.length}|${state.turnsOrder}|${state.turnsQuery}|${Array.from(state.openTurns).join(',')}|${Array.from(state.openSubsteps).join(',')}`;
+      const sig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${uts.length}|${state.turnsOrder}|${state.turnsQuery}|${Array.from(state.openTurns).join(',')}|${Array.from(state.openSubsteps).join(',')}|${Array.from(state.openGanttTurns).join(',')}`;
       if (!force && sig === state.lastTurnsSig) return;
       state.lastTurnsSig = sig;
 
@@ -2974,20 +3036,20 @@
             return `
               <div class="substep-item${subSel ? ' selected' : ''}" data-subkey="${esc(skey)}" data-turn-parent="${ut.turn_num}">
                 <div class="list-top tcard-top" style="font-family:var(--mono);font-size:10.5px">
-                  <span style="color:var(--fg)">第 ${sb.sub_num} 步<span class="sub-toggle-hint"> · <span style="color:var(--cyan)">${dOpen ? '收起' : '详情'}</span></span></span>
+                  <span style="color:var(--fg)">${tr(`第 ${sb.sub_num} 步`, `Step ${sb.sub_num}`)}<span class="sub-toggle-hint"> · <span style="color:var(--cyan)">${dOpen ? tr('收起', 'Hide') : tr('详情', 'Details')}</span></span></span>
                   <span style="color:var(--text-dim)">${fmtMsStamp(sb.ts_ms)}</span>
                   <span style="margin-left:auto">${drawSegBar(sb.wait_s, sb.gen_s, sb.tool_s, sb.retry_s)}</span>
                   <strong style="color:var(--fg);white-space:nowrap;flex-shrink:0">${fmtPreciseDur(sb.total_s)}</strong>
                 </div>
                 <div style="font-size:11px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(sb.action_summary)}</div>
                 <div class="tcard-metrics" style="font-size:10px">
-                  <span>上下文 <strong>${sb.context_tokens ? fmtNum(sb.context_tokens) : '—'}</strong></span>
-                  <span>输出 <strong>${sb.output_tokens ? fmtNum(sb.output_tokens) : '—'}</strong></span>
-                  <span>缓存 <strong>${sb.context_tokens ? fmtPct(sb.cache_hit_rate) : '—'}</strong></span>
-                  <span>首tok <strong>${fmtPreciseDur(sb.ttft_s)}</strong></span>
-                  <span>模型 <strong>${fmtPreciseDur(sb.model_s)}</strong></span>
-                  <span>速度 <strong>${sb.tps ? sb.tps + ' tok/s' : '—'}</strong></span>
-                  <span>工具 <strong>${fmtPreciseDur(sb.tool_s)}</strong></span>
+                  <span>${tr('上下文', 'Ctx')} <strong>${sb.context_tokens ? fmtNum(sb.context_tokens) : '—'}</strong></span>
+                  <span>${tr('输出', 'Out')} <strong>${sb.output_tokens ? fmtNum(sb.output_tokens) : '—'}</strong></span>
+                  <span>${tr('缓存', 'Hit')} <strong>${sb.context_tokens ? fmtPct(sb.cache_hit_rate) : '—'}</strong></span>
+                  <span>${tr('首tok', 'TTFT')} <strong>${fmtPreciseDur(sb.ttft_s)}</strong></span>
+                  <span>${tr('模型', 'Model')} <strong>${fmtPreciseDur(sb.model_s)}</strong></span>
+                  <span>${tr('速度', 'TPS')} <strong>${sb.tps ? sb.tps + ' tok/s' : '—'}</strong></span>
+                  <span>${tr('工具', 'Tool')} <strong>${fmtPreciseDur(sb.tool_s)}</strong></span>
                 </div>
               </div>
               ${detHtml}`;
@@ -2998,24 +3060,24 @@
           <div class="tcard ${isOpen ? 'open' : ''}${isSel ? ' selected' : ''}" data-turn-card="${ut.turn_num}">
             <div class="tcard-main" data-turn-num="${ut.turn_num}">
               <div class="list-top tcard-top">
-                <span class="step-idx" style="color:var(--fg)">${isOpen ? '▾' : '▸'} 第 ${ut.turn_num} 轮</span>
+                <span class="step-idx" style="color:var(--fg)">${isOpen ? '▾' : '▸'} ${tr(`第 ${ut.turn_num} 轮`, `Turn #${ut.turn_num}`)}</span>
                 <span style="font-family:var(--mono);font-size:10.5px;color:var(--cyan)">${fmtTime(ut.created_ts)}</span>
-                ${ut.retry_count > 0 ? `<span class="badge" style="background:var(--retry-bg);color:var(--retry-fg)">重试 ${ut.retry_count} 次</span>` : ''}
+                ${ut.retry_count > 0 ? `<span class="badge" style="background:var(--retry-bg);color:var(--retry-fg)">${tr(`重试 ${ut.retry_count} 次`, `${ut.retry_count} retries`)}</span>` : ''}
                 <span style="margin-left:auto;display:flex;align-items:center;gap:6px;flex-shrink:0">
                   ${drawSegBar(ut.wait_s, ut.gen_s, ut.tool_s, ut.retry_s)}
                   <strong style="font-family:var(--mono);font-size:11px;white-space:nowrap">${fmtPreciseDur(ut.total_s)}</strong>
                 </span>
               </div>
               <div style="font-size:12px;font-weight:600;color:var(--fg)">${esc(ut.trigger)}</div>
-              <div style="display:flex;flex-wrap:wrap;gap:3px">${pills || `<span style="color:var(--text-muted);font-size:11px">${esc(ut.reply_preview || '直接回复')}</span>`}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:3px">${pills || `<span style="color:var(--text-muted);font-size:11px">${esc(ut.reply_preview || tr('直接回复', 'Direct reply'))}</span>`}</div>
               <div class="tcard-metrics">
-                <span>上下文 <strong>${fmtNum(ut.context_tokens)}</strong></span>
-                <span>输出 <strong>${fmtNum(ut.output_tokens)}</strong></span>
-                <span>缓存 <strong>${fmtPct(ut.cache_hit_rate)}</strong></span>
-                <span>首tok <strong>${fmtPreciseDur(ut.ttft_s)}</strong></span>
-                <span>模型 <strong>${fmtPreciseDur(ut.model_s)}</strong></span>
-                <span>速度 <strong>${ut.tps ? ut.tps + ' tok/s' : '—'}</strong></span>
-                <span>工具 <strong>${fmtPreciseDur(ut.tool_s)}</strong></span>
+                <span>${tr('上下文', 'Ctx')} <strong>${fmtNum(ut.context_tokens)}</strong></span>
+                <span>${tr('输出', 'Out')} <strong>${fmtNum(ut.output_tokens)}</strong></span>
+                <span>${tr('缓存', 'Hit')} <strong>${fmtPct(ut.cache_hit_rate)}</strong></span>
+                <span>${tr('首tok', 'TTFT')} <strong>${fmtPreciseDur(ut.ttft_s)}</strong></span>
+                <span>${tr('模型', 'Model')} <strong>${fmtPreciseDur(ut.model_s)}</strong></span>
+                <span>${tr('速度', 'TPS')} <strong>${ut.tps ? ut.tps + ' tok/s' : '—'}</strong></span>
+                <span>${tr('工具', 'Tool')} <strong>${fmtPreciseDur(ut.tool_s)}</strong></span>
               </div>
             </div>
             ${subsHtml}
@@ -3070,6 +3132,15 @@
           renderTurns(state.lastData, true, { attr: 'data-turn-card', val: n });
         });
       });
+      elTurnsBody.querySelectorAll('.turns-list-pane [data-toggle-gantt]').forEach((hdr) => {
+        hdr.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const n = Number(hdr.dataset.toggleGantt);
+          if (state.openGanttTurns.has(n)) state.openGanttTurns.delete(n);
+          else state.openGanttTurns.add(n);
+          renderTurns(state.lastData, true, { attr: 'data-toggle-gantt', val: n });
+        });
+      });
       elTurnsBody.querySelectorAll('[data-subkey]').forEach((el) => {
         el.addEventListener('click', (ev) => {
           ev.stopPropagation();
@@ -3093,7 +3164,7 @@
       const activeTurnIdx = (state.pinnedTurnIdx !== null && state.pinnedTurnIdx < turns.length)
         ? state.pinnedTurnIdx
         : (turns.length ? turns.length - 1 : null);
-      const ctxSig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${ctx?.active_context_tokens ?? 0}|${turns.length}|${state.viewMode}|${state.ctxLimit}|${state.timelineMode}|${state.timelineGran}|${state.timelineOverlay}|${state.focusedCat || ''}|${activeTurnIdx}|${Array.from(state.openBrowserKeys).join(',')}|${state.openBrowserItemId || ''}|${state.browserRenderMode}|${state.browserSort}|${state.browserMode}|${state.browserCompare}|${state.currency}|${state.browserQuery}`;
+      const ctxSig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${ctx?.active_context_tokens ?? 0}|${turns.length}|${state.viewMode}|${state.ctxLimit}|${state.timelineMode}|${state.timelineGran}|${state.timelineOverlay}|${state.focusedCat || ''}|${activeTurnIdx}|${Array.from(state.openBrowserKeys).join(',')}|${state.openBrowserItemId || ''}|${state.browserRenderMode}|${state.browserSort}|${state.browserMode}|${state.browserCompare}|${state.expandAllDrops ? 1 : 0}|${state.currency}|${state.browserQuery}`;
       if (!force && ctxSig === state.lastCtxSig) return;
       state.lastCtxSig = ctxSig;
       if (!data?.active || !ctx) {
@@ -3170,31 +3241,34 @@
         if (ev.cause_code === 'large_injection') return `<span class="badge badge-error">${esc(ev.cause_label)}</span>`;
         return `<span class="badge badge-user">${esc(ev.cause_label)}</span>`;
       };
+      const visibleDrops = state.expandAllDrops ? dropEvents.slice(0, 12) : dropEvents.slice(0, 2);
+      const hiddenDropCount = Math.max(0, Math.min(dropEvents.length, 12) - 2);
       const cacheDropHtml = dropEvents.length
         ? `<div class="card" id="ctxCacheDropCard">
             <div class="card-hdr">
               <span class="card-title">${tr('缓存跌落归因诊断', 'Cache Drop Root-Cause Attribution')}</span>
               <span class="card-sub">${dropEvents.length} ${tr('次', 'drops')} · ${tr('估算失效', 'Invalidated')} ≈${fmtNum(totalLostCache)} tok</span>
             </div>
-            <div class="row-list">${dropEvents.slice(0, 8).map((ev) => {
+            <div class="row-list">${visibleDrops.map((ev) => {
               const matchedTurnIdx = turns.findIndex((t) => Number(t.step_index) === Number(ev.step_index));
               return `
                 <div class="cdrop-item ${causeClass(ev.cause_code)}">
                   <div class="cdrop-top">
                     <span class="step-idx">#${ev.step_index}</span>
-                    <span class="badge-meta">第 ${ev.turn_num || 1} 轮</span>
+                    <span class="badge-meta">${tr(`第 ${ev.turn_num || 1} 轮`, `Turn #${ev.turn_num || 1}`)}</span>
                     ${causeBadge(ev)}
                     <span class="cdrop-drop">${fmtPct(ev.prev_hit_rate)} → ${fmtPct(ev.hit_rate)} (-${ev.drop_pct}%)</span>
-                    <span class="badge-meta" style="margin-left:auto">失效 ≈${fmtNum(ev.lost_cache_tokens)}</span>
+                    <span class="badge-meta" style="margin-left:auto">${tr('失效', 'Lost')} ≈${fmtNum(ev.lost_cache_tokens)}</span>
                   </div>
                   <div class="cdrop-detail">${esc(ev.cause_detail)}</div>
                   <div class="cdrop-tip">💡 ${esc(ev.suggestion)}</div>
                   <div class="cdrop-actions">
-                    ${matchedTurnIdx >= 0 ? `<button class="chip" data-pin-turn="${matchedTurnIdx}">时间线聚焦</button>` : ''}
-                    <button class="chip" data-jump-step="${ev.step_index}">定位步骤 #${ev.step_index} ↗</button>
+                    ${matchedTurnIdx >= 0 ? `<button class="chip" data-pin-turn="${matchedTurnIdx}">${tr('时间线聚焦', 'Focus Timeline')}</button>` : ''}
+                    <button class="chip" data-jump-step="${ev.step_index}">${tr('定位步骤', 'Jump to')} #${ev.step_index} ↗</button>
                   </div>
                 </div>`;
             }).join('')}</div>
+            ${hiddenDropCount > 0 ? `<button class="chip" id="btnToggleAllDrops" style="align-self:flex-start">${state.expandAllDrops ? tr('收起至最新 2 条 ▴', 'Show top 2 ▴') : tr(`展开其余 ${hiddenDropCount} 条 ▾`, `Show ${hiddenDropCount} more ▾`)}</button>` : ''}
           </div>`
         : '';
 
@@ -3660,6 +3734,13 @@
           if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
       }
+      const btnToggleDrops = $('btnToggleAllDrops');
+      if (btnToggleDrops) {
+        btnToggleDrops.addEventListener('click', () => {
+          state.expandAllDrops = !state.expandAllDrops;
+          renderContext(state.lastData, true, { id: 'ctxCacheDropCard' });
+        });
+      }
       elCtxBody.querySelectorAll('[data-jump-step]').forEach((el) => {
         el.addEventListener('click', (ev) => {
           ev.stopPropagation();
@@ -3750,7 +3831,13 @@
       };
 
       const filteredTasks = tasks.filter((t) => state.fleetTaskFilter === 'all' || t.status === state.fleetTaskFilter);
-      const taskStatusLabel = { in_progress: ['进行中', 'badge-tool'], pending: ['待处理', 'badge-system'], done: ['已完成', 'badge-model'], failed: ['失败', 'badge-error'], skipped: ['跳过', 'badge-system'] };
+      const taskStatusLabel = {
+        in_progress: [tr('进行中', 'Active'), 'badge-tool'],
+        pending: [tr('待处理', 'Pending'), 'badge-system'],
+        done: [tr('已完成', 'Done'), 'badge-model'],
+        failed: [tr('失败', 'Failed'), 'badge-error'],
+        skipped: [tr('跳过', 'Skipped'), 'badge-system'],
+      };
 
       const q = state.fleetQuery.trim().toLowerCase();
       const filteredEvents = events.filter((e) => {
@@ -3763,17 +3850,17 @@
       });
       const selEv = filteredEvents.find((e) => e.idx === state.fleetSelectedEvIdx) || filteredEvents[0] || null;
       const kindBadge = (k) => {
-        if (k === 'delegation') return `<span class="badge" style="color:var(--purple);background:var(--purple-bg)">委派</span>`;
-        if (k === 'message') return `<span class="badge badge-model">消息</span>`;
-        return `<span class="badge badge-tool">后台任务</span>`;
+        if (k === 'delegation') return `<span class="badge" style="color:var(--purple);background:var(--purple-bg)">${tr('委派', 'Delegate')}</span>`;
+        if (k === 'message') return `<span class="badge badge-model">${tr('消息', 'Msg')}</span>`;
+        return `<span class="badge badge-tool">${tr('后台任务', 'Task')}</span>`;
       };
 
       const fleetWideNow = document.documentElement.classList.contains('layout-wide');
       const fleetInspectorCardHtml = `
         <div class="card" id="fleetInspectorCard">
           <div class="card-hdr">
-            <span class="card-title">事件检查</span>
-            <span class="card-sub">显示 ${filteredEvents.length}/${events.length}</span>
+            <span class="card-title">${tr('事件检查', 'Event Inspector')}</span>
+            <span class="card-sub">${tr('显示', 'Showing')} ${filteredEvents.length}/${events.length}</span>
           </div>
           <div class="inspector-split">
             <div class="row-list" style="max-height:240px;overflow-y:auto">
@@ -3823,15 +3910,15 @@
           <div class="fleet-col-left">
             <div class="card">
               <div class="card-hdr">
-                <span class="card-title">Agent 网络</span>
-                <span class="card-sub">${membersCount} 个 Agent · 上下文 ${fmtNum(curCtx.active_context_tokens || 0)}</span>
+                <span class="card-title">${tr('Agent 网络', 'Agent Network')}</span>
+                <span class="card-sub">${membersCount} ${tr('个 Agent · 上下文', 'agents · ctx')} ${fmtNum(curCtx.active_context_tokens || 0)}</span>
               </div>
               <div class="legend" style="font-size:10px">
-                <span class="legend-item"><span class="dot" style="background:#38bdf8"></span>工具</span>
-                <span class="legend-item"><span class="dot" style="background:#4ade80"></span>回复</span>
-                <span class="legend-item"><span class="dot" style="background:#a78bfa"></span>思考</span>
-                <span class="legend-item"><span class="dot" style="background:#facc15"></span>用户</span>
-                <span class="legend-item"><span class="dot" style="background:#f97316"></span>系统</span>
+                <span class="legend-item"><span class="dot" style="background:#38bdf8"></span>${tr('工具', 'Tools')}</span>
+                <span class="legend-item"><span class="dot" style="background:#4ade80"></span>${tr('回复', 'Reply')}</span>
+                <span class="legend-item"><span class="dot" style="background:#a78bfa"></span>${tr('思考', 'Think')}</span>
+                <span class="legend-item"><span class="dot" style="background:#facc15"></span>${tr('用户', 'User')}</span>
+                <span class="legend-item"><span class="dot" style="background:#f97316"></span>${tr('系统', 'Sys')}</span>
               </div>
               <div class="agent-net-canvas">
                 ${fleet.parent ? renderNodeCard(fleet.parent, false, '父') : ''}
@@ -3843,8 +3930,8 @@
 
             <div class="card">
               <div class="card-hdr">
-                <span class="card-title">跨 Agent 协作</span>
-                <span class="card-sub">${events.length} 条记录 · ${membersCount} 条泳道</span>
+                <span class="card-title">${tr('跨 Agent 协作', 'Cross-Agent Collaboration')}</span>
+                <span class="card-sub">${events.length} ${tr('条记录', 'events')} · ${membersCount} ${tr('条泳道', 'lanes')}</span>
               </div>
               <div class="row-list">
                 <div class="lane-row">
@@ -3868,11 +3955,11 @@
 
             <div class="card">
               <div class="card-hdr">
-                <span class="card-title">协作任务</span>
-                <span class="card-sub">${filteredTasks.length}/${tasks.length} 个工作项</span>
+                <span class="card-title">${tr('协作任务', 'Shared Tasks')}</span>
+                <span class="card-sub">${filteredTasks.length}/${tasks.length} ${tr('个工作项', 'items')}</span>
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:4px">
-                ${[['all','全部'],['in_progress','进行中'],['pending','待处理'],['done','已完成']].map(([k, lbl]) => `
+                ${[['all', tr('全部', 'All')], ['in_progress', tr('进行中', 'Active')], ['pending', tr('待处理', 'Pending')], ['done', tr('已完成', 'Done')]].map(([k, lbl]) => `
                   <button class="chip ${state.fleetTaskFilter === k ? 'active' : ''}" data-ftask="${k}">${lbl}</button>
                 `).join('')}
               </div>
@@ -3991,7 +4078,7 @@
               <span>${tr('文件路径', 'File Path')}</span>
               <button class="chip" id="fileInspCopyPath">${tr('复制路径', 'Copy Path')}</button>
             </div>
-            <div class="insp-code" style="padding:7px 10px;font-size:11px">${esc(f.path)}</div>
+            <div class="insp-code" id="fileInspPathBox" style="padding:7px 10px;font-size:11px;cursor:pointer" title="${tr('点击复制文件路径', 'Click to copy file path')}">${esc(f.path)}</div>
           </div>
 
           <div class="insp-meta-grid">
@@ -4007,10 +4094,10 @@
               <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">${events.length} ${tr('条记录（点击定位实时流）', 'events (click to jump)')}</span>
             </div>
             <div class="row-list">
-              ${events.length ? events.map((ev, evPos) => {
+              ${events.length ? events.map((ev) => {
                 const hasDiff = Array.isArray(ev.diff_hunks) && ev.diff_hunks.length > 0;
                 const diffKey = `${f.path}#${ev.idx}`;
-                const diffOpen = hasDiff && (state.openDiffKeys.has(diffKey) || (evPos === 0 && !state.closedDiffKeys.has(diffKey)));
+                const diffOpen = hasDiff && state.openDiffKeys.has(diffKey);
                 return `
                 <div class="file-tl-item" data-file-ev-step="${ev.idx}" title="${tr('点击定位实时流', 'Jump to Live Tail')} #${ev.idx}">
                   <div class="list-top">
@@ -4051,25 +4138,22 @@
           if (row) row.scrollIntoView({ block: 'nearest' });
         });
       }
+      const copyPathFn = () => {
+        navigator.clipboard?.writeText(f.path || '').then(() => showToast(tr('已复制文件路径', 'Copied file path'))).catch(() => {});
+      };
       const btnCopy = $('fileInspCopyPath');
-      if (btnCopy) {
-        btnCopy.addEventListener('click', () => {
-          navigator.clipboard?.writeText(f.path || '').then(() => showToast('已复制文件路径')).catch(() => {});
-        });
-      }
+      if (btnCopy) btnCopy.addEventListener('click', copyPathFn);
+      const pathBox = $('fileInspPathBox');
+      if (pathBox) pathBox.addEventListener('click', copyPathFn);
       pane.querySelectorAll('[data-toggle-diff]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const key = btn.getAttribute('data-toggle-diff');
-          const currentlyOpen = state.openDiffKeys.has(key) || (events[0] && `${f.path}#${events[0].idx}` === key && !state.closedDiffKeys.has(key));
-          if (currentlyOpen) {
-            state.openDiffKeys.delete(key);
-            state.closedDiffKeys.add(key);
-          } else {
-            state.openDiffKeys.add(key);
-            state.closedDiffKeys.delete(key);
-          }
+          const topBefore = pane.scrollTop;
+          if (state.openDiffKeys.has(key)) state.openDiffKeys.delete(key);
+          else state.openDiffKeys.add(key);
           renderFileInspector(items);
+          pane.scrollTop = topBefore;
         });
       });
       pane.querySelectorAll('.file-diff-wrap').forEach((wrap) => {
@@ -4367,17 +4451,22 @@
                       </div>
                       <div class="list-path">${esc(f.short_path)} · ${tr('最近', 'last')} #${f.last_idx}</div>
                       <div class="file-inline-tl">
-                        ${evs.slice(0, 8).map((ev) => `
+                        ${evs.slice(0, 8).map((ev) => {
+                          const hasDiff = Array.isArray(ev.diff_hunks) && ev.diff_hunks.length > 0;
+                          const dk = `${f.path}#${ev.idx}`;
+                          const dOpen = hasDiff && state.openDiffKeys.has(dk);
+                          return `
                           <div class="file-tl-item" data-file-ev-step="${ev.idx}" style="padding:5px 7px">
                             <div class="list-top">
                               <span class="step-idx">#${ev.idx}</span>
                               ${fileOpBadge(ev.op)}
                               <span class="step-summary" style="font-size:11px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(ev.summary)}</span>
+                              ${hasDiff ? `<button class="chip" data-narrow-diff="${esc(dk)}" style="padding:0 5px;font-size:9.5px">${dOpen ? 'Diff ▾' : 'Diff ▸'}</button>` : ''}
                               <span class="step-time">${fmtTime(ev.created_ts)}</span>
                             </div>
-                            ${ev.diff_hunks && ev.diff_hunks.length ? renderFileDiffHunks(ev.diff_hunks.slice(0, 1)) : ''}
-                          </div>
-                        `).join('') || `<div class="list-path">${tr('最近触达于步骤', 'Last touched at step')} #${f.last_idx}</div>`}
+                            ${dOpen ? renderFileDiffHunks(ev.diff_hunks.slice(0, 1)) : ''}
+                          </div>`;
+                        }).join('') || `<div class="list-path">${tr('最近触达于步骤', 'Last touched at step')} #${f.last_idx}</div>`}
                       </div>
                     </div>`;
                 }).join('') : `<div class="empty-state"><div class="empty-title">暂无匹配的文件活动</div></div>`}
@@ -4415,6 +4504,15 @@
             const chev = card.querySelector('.file-chevron');
             if (chev) chev.textContent = willOpen ? '▾' : '▸';
             state.lastActSig = makeActSig(state.lastData);
+          });
+        });
+        elActBody.querySelectorAll('[data-narrow-diff]').forEach((btn) => {
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const dk = btn.getAttribute('data-narrow-diff');
+            if (state.openDiffKeys.has(dk)) state.openDiffKeys.delete(dk);
+            else state.openDiffKeys.add(dk);
+            renderActivity(state.lastData, true);
           });
         });
         elActBody.querySelectorAll('[data-file-ev-step]').forEach((el) => {
@@ -4655,6 +4753,7 @@
       unread: 0,
       cooldowns: new Map(), // `${cid}:${key}` -> lastTsMs
       seenDrops: new Set(),
+      baselines: new Map(), // cid -> { failureCount, ctxAbove, initialized }
     };
 
     function playAlertChime() {
@@ -4733,6 +4832,20 @@
       const ctx = data.context || {};
       const r = alertEngine.rules;
 
+      // First snapshot for a session only establishes the baseline so historical drops/retries never false-alarm on open
+      let base = alertEngine.baselines.get(cid);
+      if (!base) {
+        const drops = Array.isArray(ctx.cache_drop_events) ? ctx.cache_drop_events : [];
+        for (const ev of drops) alertEngine.seenDrops.add(`${cid}:${ev.step_index}`);
+        base = {
+          failureCount: Number(stats.failure_count || 0),
+          ctxAbove: r.ctxPct > 0 && Number(ctx.usage_pct || 0) >= r.ctxPct,
+          initialized: true,
+        };
+        alertEngine.baselines.set(cid, base);
+        return;
+      }
+
       if (isRunning && r.silenceSec > 0 && Number(stats.silence_seconds || 0) >= r.silenceSec) {
         fireProactiveAlert({
           cid,
@@ -4744,7 +4857,9 @@
         });
       }
 
-      if (r.ctxPct > 0 && Number(ctx.usage_pct || 0) >= r.ctxPct) {
+      const nowCtxAbove = r.ctxPct > 0 && Number(ctx.usage_pct || 0) >= r.ctxPct;
+      if (nowCtxAbove && !base.ctxAbove) {
+        base.ctxAbove = true;
         fireProactiveAlert({
           cid,
           key: 'ctx_pct',
@@ -4753,6 +4868,8 @@
           detail: tr(`建议执行 /compact 压缩上下文（当前 ${fmtNum(ctx.active_context_tokens)}）。`, `Consider running /compact (${fmtNum(ctx.active_context_tokens)} active).`),
           targetTab: 'context',
         });
+      } else if (!nowCtxAbove) {
+        base.ctxAbove = false;
       }
 
       if (r.cacheDropBelow > 0 && Array.isArray(ctx.cache_drop_events) && ctx.cache_drop_events.length) {
@@ -4772,15 +4889,19 @@
         }
       }
 
-      if (isRunning && r.retryCount > 0 && Number(stats.failure_count || 0) >= r.retryCount) {
+      const curFail = Number(stats.failure_count || 0);
+      if (isRunning && r.retryCount > 0 && curFail >= r.retryCount && curFail > base.failureCount) {
+        base.failureCount = curFail;
         fireProactiveAlert({
           cid,
           key: 'retries',
           level: 'critical',
-          title: tr(`累计失败重试已达 ${stats.failure_count} 次`, `API retries reached ${stats.failure_count}`),
+          title: tr(`累计失败重试已达 ${curFail} 次`, `API retries reached ${curFail}`),
           detail: stats.last_error?.summary || tr('上游模型可能处于限流或网络抖动状态。', 'Upstream model may be rate-limited or unstable.'),
           targetTab: 'live',
         });
+      } else if (curFail > base.failureCount) {
+        base.failureCount = curFail;
       }
     }
 
@@ -4923,37 +5044,117 @@
       syncAlertBellBadge();
     }
 
-    // ---------- KEYBOARD SHORTCUTS & THEME PREFERENCE SWITCHER ----------
+    // ---------- KEYBOARD SHORTCUTS, PREFERENCES POPOVER & THEME SWITCHER ----------
     function initThemeAndShortcuts() {
-      const themeBtn = $('themeBtn');
-      const helpBtn = $('helpBtn');
+      const prefsBtn = $('prefsBtn');
+      const prefsMenu = $('prefsMenu');
 
       const THEME_META = {
-        auto: { icon: '◐', label: '跟随宿主', title: '主题：跟随宿主（点击切换深色/浅色，快捷键 t）' },
-        dark: { icon: '☾', label: '固定深色', title: '主题：固定深色（点击切换浅色，快捷键 t）' },
-        light: { icon: '☀', label: '固定浅色', title: '主题：固定浅色（点击恢复跟随宿主，快捷键 t）' },
+        auto: { icon: '◐', zh: '跟随', en: 'Auto' },
+        dark: { icon: '☾', zh: '深色', en: 'Dark' },
+        light: { icon: '☀', zh: '浅色', en: 'Light' },
       };
 
-      function syncThemeBtn() {
-        if (!themeBtn || typeof window.__agyGetThemePref !== 'function') return;
-        const pref = window.__agyGetThemePref();
-        const meta = THEME_META[pref] || THEME_META.auto;
-        themeBtn.textContent = meta.icon;
-        themeBtn.title = meta.title;
-        themeBtn.classList.toggle('active', pref !== 'auto');
+      function applyCurrency(nextCcy) {
+        state.currency = nextCcy === 'CNY' ? 'CNY' : 'USD';
+        try { localStorage.setItem('agy_ctx_ccy', state.currency); } catch {}
+        if (state.lastData) {
+          state.lastCtxSig = '';
+          state.lastFleetSig = '';
+          render(state.lastData);
+        }
+        renderPrefsMenu();
+        showToast(state.currency === 'CNY' ? tr('费用已切换为人民币 (¥)', 'Currency: CNY (¥)') : tr('费用已切换为美元 ($)', 'Currency: USD ($)'));
+      }
+
+      function applyThemePref(next) {
+        if (typeof window.__agySetThemePref !== 'function') return;
+        window.__agySetThemePref(next);
+        renderPrefsMenu();
+        const m = THEME_META[next] || THEME_META.auto;
+        showToast(tr(`主题已切换：${m.zh}`, `Theme: ${m.en}`));
       }
 
       function cycleThemePref() {
-        if (typeof window.__agyGetThemePref !== 'function' || typeof window.__agySetThemePref !== 'function') return;
+        if (typeof window.__agyGetThemePref !== 'function') return;
         const cur = window.__agyGetThemePref();
         const next = cur === 'auto' ? 'dark' : (cur === 'dark' ? 'light' : 'auto');
-        window.__agySetThemePref(next);
-        syncThemeBtn();
-        showToast(`主题已切换：${THEME_META[next].label}`);
+        applyThemePref(next);
       }
 
-      if (themeBtn) themeBtn.addEventListener('click', cycleThemePref);
-      syncThemeBtn();
+      function renderPrefsMenu() {
+        if (!prefsMenu) return;
+        const curTheme = typeof window.__agyGetThemePref === 'function' ? window.__agyGetThemePref() : 'auto';
+        const curLang = typeof getUiLang === 'function' ? getUiLang() : 'zh';
+        const curCcy = state.currency === 'CNY' ? 'CNY' : 'USD';
+        prefsMenu.innerHTML = `
+          <div class="prefs-row">
+            <span>${tr('主题', 'Theme')}</span>
+            <div class="tl-seg">
+              <button class="${curTheme === 'auto' ? 'active' : ''}" data-pref-theme="auto">${tr('跟随', 'Auto')}</button>
+              <button class="${curTheme === 'dark' ? 'active' : ''}" data-pref-theme="dark">${tr('深色', 'Dark')}</button>
+              <button class="${curTheme === 'light' ? 'active' : ''}" data-pref-theme="light">${tr('浅色', 'Light')}</button>
+            </div>
+          </div>
+          <div class="prefs-row">
+            <span>${tr('语言', 'Language')}</span>
+            <div class="tl-seg">
+              <button class="${curLang === 'zh' ? 'active' : ''}" data-pref-lang="zh">中文</button>
+              <button class="${curLang === 'en' ? 'active' : ''}" data-pref-lang="en">EN</button>
+            </div>
+          </div>
+          <div class="prefs-row">
+            <span>${tr('币种', 'Currency')}</span>
+            <div class="tl-seg">
+              <button class="${curCcy === 'USD' ? 'active' : ''}" data-pref-ccy="USD">$ USD</button>
+              <button class="${curCcy === 'CNY' ? 'active' : ''}" data-pref-ccy="CNY">¥ CNY</button>
+            </div>
+          </div>
+          <div class="prefs-sep"></div>
+          <button class="prefs-action" id="prefsOpenHelp" type="button">
+            <span>${tr('键盘快捷键说明', 'Keyboard Shortcuts')}</span>
+            <span class="kbd">?</span>
+          </button>`;
+
+        prefsMenu.querySelectorAll('[data-pref-theme]').forEach((b) => {
+          b.addEventListener('click', (e) => { e.stopPropagation(); applyThemePref(b.dataset.prefTheme); });
+        });
+        prefsMenu.querySelectorAll('[data-pref-lang]').forEach((b) => {
+          b.addEventListener('click', (e) => { e.stopPropagation(); setUiLang(b.dataset.prefLang); renderPrefsMenu(); });
+        });
+        prefsMenu.querySelectorAll('[data-pref-ccy]').forEach((b) => {
+          b.addEventListener('click', (e) => { e.stopPropagation(); applyCurrency(b.dataset.prefCcy); });
+        });
+        $('prefsOpenHelp')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closePrefs();
+          openHelp();
+        });
+      }
+
+      function closePrefs() {
+        if (prefsMenu) prefsMenu.classList.remove('open');
+        if (prefsBtn) prefsBtn.classList.remove('active');
+      }
+
+      if (prefsBtn && prefsMenu) {
+        prefsBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const willOpen = !prefsMenu.classList.contains('open');
+          if (willOpen) {
+            renderPrefsMenu();
+            prefsMenu.classList.add('open');
+            prefsBtn.classList.add('active');
+          } else {
+            closePrefs();
+          }
+        });
+        document.addEventListener('click', (e) => {
+          if (prefsMenu.classList.contains('open') && !prefsMenu.contains(e.target) && e.target !== prefsBtn) {
+            closePrefs();
+          }
+        });
+      }
 
       const helpModalHtml = `
         <div id="helpBackdrop" class="upd-backdrop" role="dialog" aria-modal="true" aria-label="Keyboard Shortcuts">
@@ -4986,13 +5187,13 @@
       renderHelpBody();
       window.__agyRefreshModalsI18n = () => {
         renderHelpBody();
+        renderPrefsMenu();
         if (typeof window.__agyRefreshAlertsI18n === 'function') window.__agyRefreshAlertsI18n();
       };
 
       const helpBackdrop = $('helpBackdrop');
       function openHelp() { helpBackdrop.classList.add('open'); }
       function closeHelp() { helpBackdrop.classList.remove('open'); }
-      if (helpBtn) helpBtn.addEventListener('click', () => (helpBackdrop.classList.contains('open') ? closeHelp() : openHelp()));
       $('helpClose').addEventListener('click', closeHelp);
       helpBackdrop.addEventListener('click', (e) => { if (e.target === helpBackdrop) closeHelp(); });
 
@@ -5059,6 +5260,10 @@
         const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(e.target && e.target.isContentEditable);
 
         if (e.key === 'Escape') {
+          if (prefsMenu && prefsMenu.classList.contains('open')) {
+            closePrefs();
+            return;
+          }
           let closed = false;
           for (const id of ['expBackdrop', 'helpBackdrop', 'alertBackdrop', 'updBackdrop']) {
             const el = $(id);
@@ -5209,17 +5414,45 @@
           elAlertBar.textContent = `⚠ ${data.warning}`;
         } else if (diagItems.length) {
           const topD = diagItems[0];
-          elAlertBar.className = topD.level === 'critical' ? 'alert-bar show' : 'alert-bar show warn-tone';
-          elAlertBar.innerHTML = `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="flex:1"><strong>⚠ ${esc(topD.title)}</strong>${topD.suggestion ? ` · ${esc(topD.suggestion)}` : ''}</span>${topD.copy_cmd ? `<button class="chip" id="btnDiagCopy" style="padding:1px 7px">复制 ${esc(topD.copy_cmd)}</button>` : ''}</div>`;
+          const diagKind = String(topD.kind || topD.code || '');
+          const diagHay = `${diagKind} ${topD.title || ''}`;
+          const isDropDiag = diagKind === 'cache_drop' || diagHay.includes('缓存');
+          const isCtxDiag = diagKind === 'context_high' || diagHay.includes('上下文') || diagHay.includes('压缩');
+          const jumpLabel = isDropDiag ? tr('查看归因 ↗', 'Inspect Drops ↗') : (isCtxDiag ? tr('查看上下文 ↗', 'Open Context ↗') : tr('查看失败 ↗', 'View Errors ↗'));
+          elAlertBar.className = (topD.level === 'critical' ? 'alert-bar show clickable-bar' : 'alert-bar show warn-tone clickable-bar');
+          elAlertBar.innerHTML = `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%"><span style="flex:1;min-width:0"><strong>⚠ ${esc(topD.title)}</strong>${topD.suggestion ? ` · ${esc(topD.suggestion)}` : ''}</span><button class="chip" id="btnDiagJump" style="padding:1px 7px">${jumpLabel}</button>${topD.copy_cmd ? `<button class="chip" id="btnDiagCopy" style="padding:1px 7px">${tr('复制', 'Copy')} ${esc(topD.copy_cmd)}</button>` : ''}</div>`;
+          const doDiagJump = () => {
+            if (isDropDiag) {
+              switchTab('context');
+              setTimeout(() => $('ctxCacheDropCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+            } else if (isCtxDiag) {
+              switchTab('context');
+            } else {
+              switchTab('live');
+              state.filterCat = 'error';
+              document.querySelectorAll('#view-live .chip').forEach((c) => c.classList.toggle('active', c.dataset.cat === 'error'));
+              if (state.lastData) renderLive(state.lastData, true);
+            }
+          };
+          elAlertBar.onclick = (ev) => {
+            if (ev.target.closest('#btnDiagCopy')) return;
+            doDiagJump();
+          };
           const bdc = $('btnDiagCopy');
-          if (bdc) bdc.addEventListener('click', () => navigator.clipboard?.writeText(topD.copy_cmd).then(() => showToast(`已复制 ${topD.copy_cmd}`)).catch(() => {}));
+          if (bdc) bdc.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            navigator.clipboard?.writeText(topD.copy_cmd).then(() => showToast(`${tr('已复制', 'Copied')} ${topD.copy_cmd}`)).catch(() => {});
+          });
         } else if (isRunning && latest && latest.step_type === 17) {
-          elAlertBar.className = 'alert-bar show';
-          elAlertBar.textContent = `✕ 最新步骤 #${latest.idx} 发生重试/失败：${latest.summary}`;
+          elAlertBar.onclick = () => jumpToLiveStep(latest.idx);
+          elAlertBar.className = 'alert-bar show clickable-bar';
+          elAlertBar.textContent = `✕ ${tr(`最新步骤 #${latest.idx} 发生重试/失败：`, `Latest step #${latest.idx} failed: `)}${latest.summary}`;
         } else if (isRunning && stats.silence_seconds >= 90 && stats.last_error) {
-          elAlertBar.className = 'alert-bar show';
-          elAlertBar.textContent = `⚠ 已静默 ${fmtDuration(stats.silence_seconds)} · 最近一次失败 (#${stats.last_error.idx})：${stats.last_error.summary}`;
+          elAlertBar.onclick = () => jumpToLiveStep(stats.last_error.idx);
+          elAlertBar.className = 'alert-bar show clickable-bar';
+          elAlertBar.textContent = `⚠ ${tr(`已静默 ${fmtDuration(stats.silence_seconds)} · 最近一次失败 (#${stats.last_error.idx})：`, `Stalled ${fmtDuration(stats.silence_seconds)} · Last error (#${stats.last_error.idx}): `)}${stats.last_error.summary}`;
         } else {
+          elAlertBar.onclick = null;
           elAlertBar.className = 'alert-bar';
         }
         state.pollIntervalMs = (isRunning || data.has_running) ? 2000 : 12000;
@@ -5779,7 +6012,6 @@
     })();
 
     applyStaticI18n();
-    $('langBtn')?.addEventListener('click', toggleUiLang);
     initExportController();
     initAlertController();
     initThemeAndShortcuts();

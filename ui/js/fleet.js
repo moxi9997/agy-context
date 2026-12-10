@@ -58,7 +58,13 @@
       };
 
       const filteredTasks = tasks.filter((t) => state.fleetTaskFilter === 'all' || t.status === state.fleetTaskFilter);
-      const taskStatusLabel = { in_progress: ['进行中', 'badge-tool'], pending: ['待处理', 'badge-system'], done: ['已完成', 'badge-model'], failed: ['失败', 'badge-error'], skipped: ['跳过', 'badge-system'] };
+      const taskStatusLabel = {
+        in_progress: [tr('进行中', 'Active'), 'badge-tool'],
+        pending: [tr('待处理', 'Pending'), 'badge-system'],
+        done: [tr('已完成', 'Done'), 'badge-model'],
+        failed: [tr('失败', 'Failed'), 'badge-error'],
+        skipped: [tr('跳过', 'Skipped'), 'badge-system'],
+      };
 
       const q = state.fleetQuery.trim().toLowerCase();
       const filteredEvents = events.filter((e) => {
@@ -71,17 +77,17 @@
       });
       const selEv = filteredEvents.find((e) => e.idx === state.fleetSelectedEvIdx) || filteredEvents[0] || null;
       const kindBadge = (k) => {
-        if (k === 'delegation') return `<span class="badge" style="color:var(--purple);background:var(--purple-bg)">委派</span>`;
-        if (k === 'message') return `<span class="badge badge-model">消息</span>`;
-        return `<span class="badge badge-tool">后台任务</span>`;
+        if (k === 'delegation') return `<span class="badge" style="color:var(--purple);background:var(--purple-bg)">${tr('委派', 'Delegate')}</span>`;
+        if (k === 'message') return `<span class="badge badge-model">${tr('消息', 'Msg')}</span>`;
+        return `<span class="badge badge-tool">${tr('后台任务', 'Task')}</span>`;
       };
 
       const fleetWideNow = document.documentElement.classList.contains('layout-wide');
       const fleetInspectorCardHtml = `
         <div class="card" id="fleetInspectorCard">
           <div class="card-hdr">
-            <span class="card-title">事件检查</span>
-            <span class="card-sub">显示 ${filteredEvents.length}/${events.length}</span>
+            <span class="card-title">${tr('事件检查', 'Event Inspector')}</span>
+            <span class="card-sub">${tr('显示', 'Showing')} ${filteredEvents.length}/${events.length}</span>
           </div>
           <div class="inspector-split">
             <div class="row-list" style="max-height:240px;overflow-y:auto">
@@ -131,15 +137,15 @@
           <div class="fleet-col-left">
             <div class="card">
               <div class="card-hdr">
-                <span class="card-title">Agent 网络</span>
-                <span class="card-sub">${membersCount} 个 Agent · 上下文 ${fmtNum(curCtx.active_context_tokens || 0)}</span>
+                <span class="card-title">${tr('Agent 网络', 'Agent Network')}</span>
+                <span class="card-sub">${membersCount} ${tr('个 Agent · 上下文', 'agents · ctx')} ${fmtNum(curCtx.active_context_tokens || 0)}</span>
               </div>
               <div class="legend" style="font-size:10px">
-                <span class="legend-item"><span class="dot" style="background:#38bdf8"></span>工具</span>
-                <span class="legend-item"><span class="dot" style="background:#4ade80"></span>回复</span>
-                <span class="legend-item"><span class="dot" style="background:#a78bfa"></span>思考</span>
-                <span class="legend-item"><span class="dot" style="background:#facc15"></span>用户</span>
-                <span class="legend-item"><span class="dot" style="background:#f97316"></span>系统</span>
+                <span class="legend-item"><span class="dot" style="background:#38bdf8"></span>${tr('工具', 'Tools')}</span>
+                <span class="legend-item"><span class="dot" style="background:#4ade80"></span>${tr('回复', 'Reply')}</span>
+                <span class="legend-item"><span class="dot" style="background:#a78bfa"></span>${tr('思考', 'Think')}</span>
+                <span class="legend-item"><span class="dot" style="background:#facc15"></span>${tr('用户', 'User')}</span>
+                <span class="legend-item"><span class="dot" style="background:#f97316"></span>${tr('系统', 'Sys')}</span>
               </div>
               <div class="agent-net-canvas">
                 ${fleet.parent ? renderNodeCard(fleet.parent, false, '父') : ''}
@@ -151,8 +157,8 @@
 
             <div class="card">
               <div class="card-hdr">
-                <span class="card-title">跨 Agent 协作</span>
-                <span class="card-sub">${events.length} 条记录 · ${membersCount} 条泳道</span>
+                <span class="card-title">${tr('跨 Agent 协作', 'Cross-Agent Collaboration')}</span>
+                <span class="card-sub">${events.length} ${tr('条记录', 'events')} · ${membersCount} ${tr('条泳道', 'lanes')}</span>
               </div>
               <div class="row-list">
                 <div class="lane-row">
@@ -176,11 +182,11 @@
 
             <div class="card">
               <div class="card-hdr">
-                <span class="card-title">协作任务</span>
-                <span class="card-sub">${filteredTasks.length}/${tasks.length} 个工作项</span>
+                <span class="card-title">${tr('协作任务', 'Shared Tasks')}</span>
+                <span class="card-sub">${filteredTasks.length}/${tasks.length} ${tr('个工作项', 'items')}</span>
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:4px">
-                ${[['all','全部'],['in_progress','进行中'],['pending','待处理'],['done','已完成']].map(([k, lbl]) => `
+                ${[['all', tr('全部', 'All')], ['in_progress', tr('进行中', 'Active')], ['pending', tr('待处理', 'Pending')], ['done', tr('已完成', 'Done')]].map(([k, lbl]) => `
                   <button class="chip ${state.fleetTaskFilter === k ? 'active' : ''}" data-ftask="${k}">${lbl}</button>
                 `).join('')}
               </div>

@@ -1,4 +1,20 @@
     // ---------- TAB 1: LIVE TAIL ----------
+    function localizeStepLabel(st) {
+      if (getUiLang() !== 'en') return st.label || '';
+      const map = {
+        '工具调用': 'Tool',
+        '模型回复': 'Model',
+        '模型消息': 'Model',
+        '模型思考': 'Thinking',
+        '用户输入': 'User',
+        '模型重试': 'Retry',
+        '失败重试': 'Retry',
+        '系统事件': 'System',
+        '上下文压缩': 'Compaction',
+      };
+      return map[st.label] || st.label || '';
+    }
+
     function renderLiveInspector(ordered) {
       if (!elLiveInspector) return;
       const list = Array.isArray(ordered) ? ordered : [];
@@ -7,8 +23,8 @@
           <div class="insp-inner">
             <div class="empty-state">
               <div class="empty-icon">◎</div>
-              <div class="empty-title">步骤详情检查器</div>
-              <div class="empty-desc">选择左侧任意步骤查看完整命令、参数与执行详情。</div>
+              <div class="empty-title">${tr('步骤详情检查器', 'Step Detail Inspector')}</div>
+              <div class="empty-desc">${tr('选择左侧任意步骤查看完整命令、参数与执行详情。', 'Select any step on the left to inspect full command, arguments, and details.')}</div>
             </div>
           </div>`;
         return;
@@ -30,7 +46,7 @@
         ? (st.exit_code === 0 ? `<span class="badge badge-exit-ok">exit 0</span>` : `<span class="badge badge-exit-err">exit ${st.exit_code}</span>`)
         : '';
       const attemptBadge = st.attempt !== null && st.attempt !== undefined
-        ? `<span class="badge badge-error">第 ${st.attempt} 次重试</span>`
+        ? `<span class="badge badge-error">${tr(`第 ${st.attempt} 次重试`, `Retry #${st.attempt}`)}</span>`
         : '';
       const cmdPrefix = st.tool_name === 'run_command' || String(st.summary || '').startsWith('run_command') ? '$ ' : '→ ';
       const detailText = st.detail && st.detail !== st.summary && st.detail !== st.command ? st.detail : '';
@@ -40,36 +56,36 @@
         <div class="insp-inner">
         <div class="insp-hdr">
           <span class="step-idx" style="font-size:13px;color:var(--fg)">#${st.idx}</span>
-          <span class="badge badge-${esc(cat)}">${esc(st.label)}</span>
+          <span class="badge badge-${esc(cat)}">${esc(localizeStepLabel(st))}</span>
           ${st.tool_name ? `<span class="badge-meta">${esc(st.tool_name)}</span>` : ''}
           ${attemptBadge}${exitBadge}
           <span class="step-time" style="margin-left:0">${esc(timeStr)}</span>
           <div class="insp-nav">
-            <button class="icon-btn" id="liveInspPrev" ${curPos <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''} title="更新的一步">↑ 较新</button>
-            <button class="icon-btn" id="liveInspNext" ${curPos >= list.length - 1 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''} title="更早的一步">↓ 较早</button>
+            <button class="icon-btn" id="liveInspPrev" ${curPos <= 0 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''} title="${tr('更新的一步', 'Newer step')}">↑ ${tr('较新', 'Newer')}</button>
+            <button class="icon-btn" id="liveInspNext" ${curPos >= list.length - 1 ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''} title="${tr('更早的一步', 'Older step')}">↓ ${tr('较早', 'Older')}</button>
           </div>
         </div>
 
         <div class="insp-meta-grid">
-          <div class="insp-kv"><span class="k">步骤编号</span><span class="v">#${st.idx}</span></div>
-          <div class="insp-kv"><span class="k">工具 / 类型</span><span class="v">${esc(st.tool_name || st.label)}</span></div>
-          <div class="insp-kv"><span class="k">执行耗时</span><span class="v">${esc(durStr)}</span></div>
-          <div class="insp-kv"><span class="k">退出码</span><span class="v" style="${st.exit_code && st.exit_code !== 0 ? 'color:var(--red)' : (st.exit_code === 0 ? 'color:var(--green)' : '')}">${esc(exitStr)}</span></div>
+          <div class="insp-kv"><span class="k">${tr('步骤编号', 'Step')}</span><span class="v">#${st.idx}</span></div>
+          <div class="insp-kv"><span class="k">${tr('工具 / 类型', 'Tool / Kind')}</span><span class="v">${esc(st.tool_name || localizeStepLabel(st))}</span></div>
+          <div class="insp-kv"><span class="k">${tr('执行耗时', 'Duration')}</span><span class="v">${esc(durStr)}</span></div>
+          <div class="insp-kv"><span class="k">${tr('退出码', 'Exit Code')}</span><span class="v" style="${st.exit_code && st.exit_code !== 0 ? 'color:var(--red)' : (st.exit_code === 0 ? 'color:var(--green)' : '')}">${esc(exitStr)}</span></div>
         </div>
 
         <div class="insp-section">
           <div class="insp-sec-hdr">
-            <span>步骤摘要</span>
-            <button class="chip" id="liveInspCopySum">复制摘要</button>
+            <span>${tr('步骤摘要', 'Summary')}</span>
+            <button class="chip" id="liveInspCopySum">${tr('复制摘要', 'Copy')}</button>
           </div>
-          <div class="step-summary" style="font-size:12.5px;line-height:1.55;user-select:text">${esc(st.summary || st.label)}</div>
+          <div class="step-summary" style="font-size:12.5px;line-height:1.55;user-select:text">${esc(st.summary || localizeStepLabel(st))}</div>
         </div>
 
         ${st.command ? `
         <div class="insp-section">
           <div class="insp-sec-hdr">
-            <span>执行命令 / 调用目标</span>
-            <button class="chip" id="liveInspCopyCmd">复制命令</button>
+            <span>${tr('执行命令 / 调用目标', 'Command / Target')}</span>
+            <button class="chip" id="liveInspCopyCmd">${tr('复制命令', 'Copy Cmd')}</button>
           </div>
           <div class="insp-code">${esc(cmdPrefix + st.command)}</div>
         </div>` : ''}
@@ -77,8 +93,8 @@
         ${detailText ? `
         <div class="insp-section">
           <div class="insp-sec-hdr">
-            <span>完整详情 · ${detailLines} 行</span>
-            <button class="chip" id="liveInspCopyDet">复制全文</button>
+            <span>${tr('完整详情', 'Full Details')} · ${detailLines} ${tr('行', 'lines')}</span>
+            <button class="chip" id="liveInspCopyDet">${tr('复制全文', 'Copy All')}</button>
           </div>
           <pre class="insp-pre">${esc(detailText)}</pre>
         </div>` : ''}
@@ -167,7 +183,7 @@
         const cat = st.category || 'other';
         const timeStr = fmtTime(st.created_ts);
         const durBadge = st.duration_s && st.duration_s >= 1 ? `<span class="badge-meta">${fmtDuration(st.duration_s)}</span>` : '';
-        const attemptBadge = st.attempt !== null && st.attempt !== undefined ? `<span class="badge badge-error">第 ${st.attempt} 次重试</span>` : '';
+        const attemptBadge = st.attempt !== null && st.attempt !== undefined ? `<span class="badge badge-error">${tr(`第 ${st.attempt} 次重试`, `Retry #${st.attempt}`)}</span>` : '';
         const exitBadge = st.exit_code !== null && st.exit_code !== undefined && st.exit_code !== 0 ? `<span class="badge badge-exit-err">exit ${st.exit_code}</span>` : '';
         let cmdBlock = '';
         if (st.command) {
@@ -180,11 +196,11 @@
           <div class="step cat-${esc(cat)}${isExpanded ? ' expanded' : ''}${isSelected ? ' selected' : ''}" data-idx="${st.idx}">
             <div class="step-top">
               <span class="step-idx">#${st.idx}</span>
-              <span class="badge badge-${esc(cat)}">${esc(st.label)}</span>
+              <span class="badge badge-${esc(cat)}">${esc(localizeStepLabel(st))}</span>
               ${attemptBadge}${exitBadge}${durBadge}
               <span class="step-time">${esc(timeStr)}</span>
             </div>
-            <div class="step-summary">${esc(st.summary || st.label)}</div>
+            <div class="step-summary">${esc(st.summary || localizeStepLabel(st))}</div>
             ${cmdBlock}${detailBlock}
           </div>`;
       }).join('');

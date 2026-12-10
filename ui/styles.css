@@ -1393,6 +1393,33 @@
     .alert-hist { max-height: 22vh; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
     :root[data-agy-theme="light"] .rule-row { background: #f8f9fb; border-color: rgba(15, 23, 42, 0.08); }
 
+    /* Compact Header Preferences Popover */
+    .prefs-anchor { position: relative; display: inline-flex; }
+    .prefs-pop {
+      display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 60;
+      width: 248px; padding: 10px; border-radius: 10px;
+      background: var(--bg-modal); border: 1px solid var(--border-strong);
+      box-shadow: 0 14px 36px rgba(2, 6, 23, 0.55);
+      flex-direction: column; gap: 8px;
+    }
+    .prefs-pop.open { display: flex; }
+    .prefs-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11px; color: var(--text-muted);
+    }
+    .prefs-row .tl-seg button { padding: 2.5px 7px; font-size: 10.5px; }
+    .prefs-sep { height: 1px; background: var(--line); margin: 1px 0; }
+    .prefs-action {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-code); color: var(--fg); border: 1px solid var(--line);
+      border-radius: 6px; padding: 5px 8px; font-size: 11px; cursor: pointer; font-family: var(--sans);
+    }
+    .prefs-action:hover { border-color: var(--border-strong); background: var(--bg-hover-item); }
+    :root[data-agy-theme="light"] .prefs-pop { box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14); }
+    :root[data-agy-theme="light"] .prefs-action { background: #f8f9fb; border-color: rgba(15, 23, 42, 0.08); }
+    .alert-bar.clickable-bar { cursor: pointer; }
+    .alert-bar.clickable-bar:hover { filter: brightness(1.06); }
+
     /* Session Export Modal & Keyboard Shortcuts Modal */
     .exp-modal { max-width: 560px; }
     .exp-pre {

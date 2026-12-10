@@ -28,6 +28,7 @@
       unread: 0,
       cooldowns: new Map(), // `${cid}:${key}` -> lastTsMs
       seenDrops: new Set(),
+      baselines: new Map(), // cid -> { failureCount, ctxAbove, initialized }
     };
 
     function playAlertChime() {
@@ -106,6 +107,20 @@
       const ctx = data.context || {};
       const r = alertEngine.rules;
 
+      // First snapshot for a session only establishes the baseline so historical drops/retries never false-alarm on open
+      let base = alertEngine.baselines.get(cid);
+      if (!base) {
+        const drops = Array.isArray(ctx.cache_drop_events) ? ctx.cache_drop_events : [];
+        for (const ev of drops) alertEngine.seenDrops.add(`${cid}:${ev.step_index}`);
+        base = {
+          failureCount: Number(stats.failure_count || 0),
+          ctxAbove: r.ctxPct > 0 && Number(ctx.usage_pct || 0) >= r.ctxPct,
+          initialized: true,
+        };
+        alertEngine.baselines.set(cid, base);
+        return;
+      }
+
       if (isRunning && r.silenceSec > 0 && Number(stats.silence_seconds || 0) >= r.silenceSec) {
         fireProactiveAlert({
           cid,
@@ -117,7 +132,9 @@
         });
       }
 
-      if (r.ctxPct > 0 && Number(ctx.usage_pct || 0) >= r.ctxPct) {
+      const nowCtxAbove = r.ctxPct > 0 && Number(ctx.usage_pct || 0) >= r.ctxPct;
+      if (nowCtxAbove && !base.ctxAbove) {
+        base.ctxAbove = true;
         fireProactiveAlert({
           cid,
           key: 'ctx_pct',
@@ -126,6 +143,8 @@
           detail: tr(`建议执行 /compact 压缩上下文（当前 ${fmtNum(ctx.active_context_tokens)}）。`, `Consider running /compact (${fmtNum(ctx.active_context_tokens)} active).`),
           targetTab: 'context',
         });
+      } else if (!nowCtxAbove) {
+        base.ctxAbove = false;
       }
 
       if (r.cacheDropBelow > 0 && Array.isArray(ctx.cache_drop_events) && ctx.cache_drop_events.length) {
@@ -145,15 +164,19 @@
         }
       }
 
-      if (isRunning && r.retryCount > 0 && Number(stats.failure_count || 0) >= r.retryCount) {
+      const curFail = Number(stats.failure_count || 0);
+      if (isRunning && r.retryCount > 0 && curFail >= r.retryCount && curFail > base.failureCount) {
+        base.failureCount = curFail;
         fireProactiveAlert({
           cid,
           key: 'retries',
           level: 'critical',
-          title: tr(`累计失败重试已达 ${stats.failure_count} 次`, `API retries reached ${stats.failure_count}`),
+          title: tr(`累计失败重试已达 ${curFail} 次`, `API retries reached ${curFail}`),
           detail: stats.last_error?.summary || tr('上游模型可能处于限流或网络抖动状态。', 'Upstream model may be rate-limited or unstable.'),
           targetTab: 'live',
         });
+      } else if (curFail > base.failureCount) {
+        base.failureCount = curFail;
       }
     }
 

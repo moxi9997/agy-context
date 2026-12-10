@@ -54,6 +54,7 @@
       browserSort: 'size', // 'size' | 'count' | 'name'
       browserMode: 'full', // 'full' | 'delta'
       browserCompare: 'step', // 'step' | 'turn'
+      expandAllDrops: false,
       currency: localStorage.getItem('agy_ctx_ccy') || 'USD', // 'USD' | 'CNY'
       pollIntervalMs: 2000,
 
@@ -62,6 +63,7 @@
       turnsQuery: '',
       openTurns: new Set(),
       openSubsteps: new Set(),
+      openGanttTurns: new Set(),
       selectedTurnNum: null,
       selectedSubKey: null,
       turnsListCache: [],
@@ -319,9 +321,11 @@
       state.fileListCache = [];
       state.openDiffKeys.clear();
       state.closedDiffKeys.clear();
+      state.expandAllDrops = false;
       state.pinnedTurnIdx = null;
       state.openTurns.clear();
       state.openSubsteps.clear();
+      state.openGanttTurns.clear();
       state.selectedTurnNum = null;
       state.selectedSubKey = null;
       state.turnsListCache = [];
