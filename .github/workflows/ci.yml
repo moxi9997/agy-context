@@ -25,7 +25,7 @@ jobs:
       - name: Syntax check Node.js modules
         shell: bash
         run: |
-          for f in reader.mjs updater.mjs sidecars/panel/main.mjs mcp/server.mjs scripts/build-ui.mjs scripts/build-insights.mjs scripts/build-release.mjs; do
+          for f in reader.mjs updater.mjs cli.mjs sidecars/panel/main.mjs mcp/server.mjs scripts/build-ui.mjs scripts/build-insights.mjs scripts/build-release.mjs; do
             node --check "$f"
           done
 

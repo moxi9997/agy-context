@@ -279,11 +279,12 @@
       });
     });
     $('btnCopyCompact').addEventListener('click', async () => {
+      const cmd = state.lastData?.health?.smart_compact_cmd || '/compact';
       try {
-        await navigator.clipboard.writeText('/compact');
-        showToast('已复制 /compact');
+        await navigator.clipboard.writeText(cmd);
+        showToast(state.lastData?.health?.smart_compact_cmd ? tr('已复制定制 /compact 压缩指令', 'Copied tailored /compact') : tr('已复制 /compact', 'Copied /compact'));
       } catch (_) {
-        showToast('请在输入框输入 /compact');
+        showToast(tr('请在输入框输入 /compact', 'Type /compact in chat'));
       }
     });
 
@@ -681,6 +682,7 @@
     applyStaticI18n();
     initExportController();
     initAlertController();
+    initCommandPalette();
     initThemeAndShortcuts();
 
     // Adaptive polling (2s when active, 12s idle backoff for finished sessions) + 1s silence ticker

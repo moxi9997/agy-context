@@ -26,6 +26,7 @@ export const JS_MODULES = [
   'js/activity.js',
   'js/export.js',
   'js/alerts.js',
+  'js/palette.js',
   'js/shortcuts.js',
   'js/runtime.js',
 ];

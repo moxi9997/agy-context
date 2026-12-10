@@ -20,6 +20,9 @@
 
 ## Screenshots
 
+### v2.0.0 Flagship: `⌘K` Command Palette + Session Health Doctor Prescription
+![AGY Context v2.0.0 Command Palette & Session Health Doctor](./docs/images/v2-command-palette-health.png)
+
 ### Global Insights Dashboard: Period Trends + Cache Savings + Budget Guard
 ![AGY Context Global Insights Dashboard](./docs/images/insights-overview-dark.png)
 
@@ -41,7 +44,8 @@
 
 ### 1. Real-Time Sidecar Workbench (5 Tabs)
 - **Live Tail**: Powered by mtime/WAL snapshot caching (0ms cache hit when unchanged, automatic 12s idle backoff for finished sessions), reverse-chronological step feed, and **smart stall/retry diagnostics** (detects proxy EOF disconnects, 503/429 overload, long-running command stalls, and 80% compaction threshold warnings).
-- **Context & Cache Drop Root-Cause Attribution**:
+- **Context, Session Health Doctor & Cache Drop Attribution (Upgraded in v2.0)**:
+  - **Session Health Doctor & Tailored `/compact` Prescription (New in v2.0)**: Local 5-dimension weighted score (0–100 · `A/B/C/D` across `Cache 30` / `Window 25` / `Stability 20` / `Efficiency 15` / `Speed 10`), surfacing repeated file reads, cache-drop storms, retry loops, and heavy steps with direct `#step` jumps — plus an automatically synthesized `/compact ...` command tailored to actively edited files and the current goal. Collapses by default to keep the cockpit calm.
   - Switch between `200K / 512K / 1M` context ceilings, view tiered per-model cost estimates (`$ / ¥`), dual Token & Timing donut rings, 6-category stacked context timeline, and a linked Context Browser (`vs prev step / vs prev turn`, `Full / Delta`, search, sort, and `Raw / Markdown` viewer).
   - **Cache Drop Root-Cause Attribution**: Automatically classifies every steep cache-hit drop into `Model Switch`, `Context Compaction`, `Cache TTL Expired`, `Large Tool Injection`, or `Prefix Shift`, reporting estimated invalidated tokens, actionable tips, and one-click timeline focus or step jump.
   - **Heaviest Context Steps (Top 8)**: Click any heavy step to jump directly to its Live Tail inspector.
@@ -59,27 +63,39 @@
 - **Cross-Session Full-Text Search**: Search across historical sessions by `All / Commands / Errors / Files / Prompts` (backed by a 64-session LRU index cache) and click any hit to drill directly into that session.
 - **Zero-Jump Re-Renders**: Visual anchor and scroll position preservation across clicks and auto-refresh ticks.
 
-### 3. Power-User Productivity (Proactive Alerts · Bilingual i18n · Export · Shortcuts)
+### 3. Power-User Productivity (`⌘K` Palette · Terminal CLI · Interactive HTML Report · Alerts · i18n)
+- **Global `⌘K / Ctrl+K` Command Palette (New in v2.0)**: Available in both the Sidecar Workbench and Global Insights Dashboard — fuzzy search commands, type `#N` to jump directly to any step, run Smart Prescriptions (Tailored `/compact`, Jump to Latest Error, Jump to Heaviest Step, Inspect Cache Drops), switch sessions/tabs/views, toggle preferences, and export reports without touching the mouse.
+- **Standalone Interactive HTML Session Report (New in v2.0)**: Export any session into a single self-contained `.html` file (`Download Interactive HTML` or `cli.mjs export --format html`) with zero external assets, built-in Dark/Light toggle, inline SVG context growth curve, 5-dimension Health Doctor scorecard, Cache Drop Attribution, and default-on privacy redaction.
+- **Zero-Dependency Cross-Platform Terminal CLI (`cli.mjs`, New in v2.0)**: Bundled directly inside the plugin runtime (`macOS / Linux / Windows`, with `--json` for scripts & CI):
+  ```bash
+  node ~/.gemini/config/plugins/agy-context/cli.mjs status                    # Live session snapshot, window & cost
+  node ~/.gemini/config/plugins/agy-context/cli.mjs doctor                    # 5-dimension Health Doctor + /compact
+  node ~/.gemini/config/plugins/agy-context/cli.mjs analytics 7d              # 7-day trends & cache savings
+  node ~/.gemini/config/plugins/agy-context/cli.mjs search "RESOURCE_EXHAUSTED" # Cross-session full-text search
+  node ~/.gemini/config/plugins/agy-context/cli.mjs compare <idA> <idB>       # Side-by-side A/B scorecard
+  node ~/.gemini/config/plugins/agy-context/cli.mjs export --format html --out report.html # Portable redacted HTML
+  ```
 - **Proactive Anomaly Alert Engine (New in v1.5)**: Click the header bell `🔔` to configure 4 thresholds (Stall Silence, Context Compaction Line, Cache Hit Drop, Retry Storm) with 3-minute cooldown deduplication, optional **Web Audio soft chime**, optional desktop notifications, and click-to-jump alert history.
 - **Full Bilingual UI (`中文 / English`, New in v1.5)**: Instant zero-dependency Chinese ↔ English toggle in both Sidecar and Global Dashboard (or shortcut `l`), auto-detecting system language and persisting preference.
-- **One-Click Session Report Export (Markdown / JSON)**: Built-in **Privacy Redaction** (enabled by default) automatically masks macOS/Linux/Windows usernames in paths, emails, Bearer tokens, API keys, and env secrets, with live preview, copy Markdown, or download `.md` / `.json`.
-- **Responsive Dual-Mode & Dual-Theme**: Smoothly adapts between narrow sidebar and wide split-pane cockpit at `> 50%` workspace width ratio; follows host light/dark theme automatically or locks `Auto / Dark / Light` via `◐ / ☾ / ☀` (or shortcut `t`).
+- **One-Click Session Report Export (Markdown / HTML / JSON)**: Built-in **Privacy Redaction** (enabled by default) automatically masks macOS/Linux/Windows usernames in paths, emails, Bearer tokens, API keys, and env secrets, with live preview, copy Markdown, or download `.md` / `.html` / `.json`.
+- **Responsive Dual-Mode & Dual-Theme**: Smoothly adapts between narrow sidebar and wide split-pane cockpit at `> 50%` workspace width ratio; follows host light/dark theme automatically or locks `Auto / Dark / Light` via the `⚙` Preferences Popover (or shortcut `t`).
 - **Keyboard Shortcuts**:
 
 | Shortcut | Action |
 | --- | --- |
+| `⌘K` / `Ctrl+K` | Open global Command Palette (fuzzy search & `#N` step jump) |
 | `1` – `5` | Switch between the 5 main tabs |
 | `/` | Focus the active tab's search input |
 | `j` / `k` or `↓` / `↑` | Select next / previous item in the inspector |
 | `t` | Cycle theme preference (Auto / Dark / Light) |
 | `l` | Toggle UI language (中文 / English) |
-| `e` | Open Session Review Report export modal |
+| `e` | Open Session Review Report export modal (Markdown / HTML / JSON) |
 | `r` | Force refresh current session telemetry |
 | `?` | Toggle keyboard shortcuts cheat-sheet |
-| `Esc` | Close active modal or clear & blur search |
+| `Esc` | Close active modal/palette or clear & blur search |
 
 ### 4. Built-In Zero-Dependency Online Self-Updater
-- Click the version pill (`v1.4.0`) in the header to check GitHub Releases and **update in one click**.
+- Click the version pill (`v2.0.0`) in the header to check GitHub Releases and **update in one click**.
 - **Zero background network calls by default**: Only contacts GitHub Releases when manually triggered (optional 12h auto-check opt-in available in modal).
 - **Verified & Atomic**: Locked to HTTPS + `moxi9997/agy-context` allowlist, validates bundle + per-file SHA-256 before writing, creates backups, and rolls back automatically on any error.
 
@@ -133,11 +149,12 @@ Expand-Archive -Path .\agy-context.zip -DestinationPath "$env:USERPROFILE\.gemin
 ```text
 agy-context/
 ├── plugin.json                # Plugin manifest
-├── reader.mjs                 # Pure read-only SQLite & Protobuf engine (cache attribution + cross-session search)
+├── reader.mjs                 # Pure read-only SQLite & Protobuf engine (health doctor + cache attribution + search)
+├── cli.mjs                    # Zero-dependency cross-platform CLI (status / doctor / analytics / search / compare / export)
 ├── updater.mjs                # Zero-dependency SHA-256 verified atomic updater
 ├── ui.html                    # Compiled single-file sidecar UI (runtime & self-updater artifact)
-├── ui/                        # Modular sidecar sources (styles.css / theme-boot.js / body.html / js/*.js)
-├── insights/                  # Modular global dashboard sources (styles.css / vendor/ / js/*.js)
+├── ui/                        # Modular sidecar sources (styles.css / theme-boot.js / body.html / js/*.js incl. palette.js)
+├── insights/                  # Modular global dashboard sources (styles.css / vendor/ / js/*.js incl. palette.js)
 ├── sidecars/panel/main.mjs    # Sidecar HTTP API server
 ├── mcp/
 │   ├── server.mjs             # Global Insights MCP stdio server
@@ -148,7 +165,7 @@ agy-context/
 │   ├── build-release.mjs      # Release packager (zip + bundle.json.gz + manifest.json)
 │   ├── install.sh             # macOS / Linux installer
 │   └── install.ps1            # Windows PowerShell installer
-└── tests/                     # Zero-dependency node:test suite (24 tests)
+└── tests/                     # Zero-dependency node:test suite (26 tests)
 ```
 
 ### Development Commands
@@ -165,7 +182,7 @@ node scripts/build-ui.mjs --check && node scripts/build-insights.mjs --check
 node --test tests/*.test.mjs
 
 # Build release artifacts into dist/
-node scripts/build-release.mjs --tag v1.6.0
+node scripts/build-release.mjs --tag v2.0.0
 ```
 
 ---

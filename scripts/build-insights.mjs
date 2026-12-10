@@ -23,6 +23,7 @@ const JS_MODULES = [
   'js/gantt.js',
   'js/report.js',
   'js/compare.js',
+  'js/palette.js',
   'js/app-core.js',
 ];
 

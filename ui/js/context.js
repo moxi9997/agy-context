@@ -4,7 +4,7 @@
       const activeTurnIdx = (state.pinnedTurnIdx !== null && state.pinnedTurnIdx < turns.length)
         ? state.pinnedTurnIdx
         : (turns.length ? turns.length - 1 : null);
-      const ctxSig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${ctx?.active_context_tokens ?? 0}|${turns.length}|${state.viewMode}|${state.ctxLimit}|${state.timelineMode}|${state.timelineGran}|${state.timelineOverlay}|${state.focusedCat || ''}|${activeTurnIdx}|${Array.from(state.openBrowserKeys).join(',')}|${state.openBrowserItemId || ''}|${state.browserRenderMode}|${state.browserSort}|${state.browserMode}|${state.browserCompare}|${state.expandAllDrops ? 1 : 0}|${state.currency}|${state.browserQuery}`;
+      const ctxSig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${ctx?.active_context_tokens ?? 0}|${turns.length}|${state.viewMode}|${state.ctxLimit}|${state.timelineMode}|${state.timelineGran}|${state.timelineOverlay}|${state.focusedCat || ''}|${activeTurnIdx}|${Array.from(state.openBrowserKeys).join(',')}|${state.openBrowserItemId || ''}|${state.browserRenderMode}|${state.browserSort}|${state.browserMode}|${state.browserCompare}|${state.expandAllDrops ? 1 : 0}|${state.healthOpen ? 1 : 0}|${state.currency}|${state.browserQuery}`;
       if (!force && ctxSig === state.lastCtxSig) return;
       state.lastCtxSig = ctxSig;
       if (!data?.active || !ctx) {
@@ -289,10 +289,62 @@
       const ctxRightSnap = capturePaneScroll(prevCtxRight, prevCtxAnchor);
       const ctxAccSnap = capturePaneScroll(prevAccBody, prevCtxAnchor);
 
+      const health = data.health || null;
+      const healthHtml = health ? (() => {
+        const gCls = `grade-${health.grade || 'A'}`;
+        const fCnt = (health.findings || []).length;
+        const dimColor = (s, m) => {
+          const r = m > 0 ? s / m : 1;
+          return r >= 0.8 ? '#4ade80' : (r >= 0.55 ? '#38bdf8' : (r >= 0.35 ? '#facc15' : '#ef4444'));
+        };
+        const body = state.healthOpen ? `
+          <div class="health-dims">
+            ${(health.dimensions || []).map((d) => {
+              const pctW = d.max > 0 ? Math.round((d.score / d.max) * 100) : 0;
+              return `
+                <div class="health-dim">
+                  <div class="health-dim-top"><span>${esc(tr(d.label, d.label_en))}</span><strong style="font-family:var(--mono);color:var(--fg)">${d.score}/${d.max}</strong></div>
+                  <div class="health-dim-bar"><div class="health-dim-fill" style="width:${pctW}%;background:${dimColor(d.score, d.max)}"></div></div>
+                </div>`;
+            }).join('')}
+          </div>
+          ${fCnt ? `<div class="row-list">${health.findings.map((f) => `
+            <div class="cdrop-item ${f.severity === 'high' ? 'cause-inject' : (f.severity === 'medium' ? '' : 'cause-compact')}">
+              <div class="cdrop-top">
+                <span class="badge ${f.severity === 'high' ? 'badge-error' : (f.severity === 'medium' ? 'badge-user' : 'badge-tool')}">${f.severity === 'high' ? tr('高优', 'High') : (f.severity === 'medium' ? tr('建议', 'Med') : tr('提示', 'Info'))}</span>
+                <strong style="font-size:11.5px;color:var(--fg)">${esc(tr(f.title, f.title_en))}</strong>
+                ${f.step_idx ? `<button class="chip" data-jump-step="${f.step_idx}" style="margin-left:auto;padding:1px 6px">#${f.step_idx} ↗</button>` : ''}
+              </div>
+              <div class="cdrop-tip">${esc(tr(f.detail, f.detail_en))}</div>
+            </div>`).join('')}</div>` : `<div style="font-size:11px;color:var(--green)">✓ ${tr('未检测到显著浪费源，当前会话上下文非常健康！', 'No major context waste detected. Session is super clean!')}</div>`}
+          ${health.smart_compact_cmd ? `
+            <div class="health-compact-box">
+              <div class="insp-sec-hdr">
+                <span>${tr('定制 /compact 减脂压缩指令', 'Tailored /compact Prompt')}</span>
+                <button class="chip active" id="btnCopySmartCompact">${tr('一键复制', 'Copy Prompt')}</button>
+              </div>
+              <div style="font-family:var(--mono);font-size:10.5px;color:var(--code-fg);word-break:break-word;user-select:text">${esc(health.smart_compact_cmd)}</div>
+            </div>` : ''}
+        ` : '';
+        return `
+          <div class="card health-card ${gCls}" id="ctxHealthCard">
+            <div class="card-hdr" id="btnToggleHealth" style="cursor:pointer;user-select:none">
+              <span style="display:flex;align-items:center;gap:6px">
+                <span style="color:var(--text-dim)">${state.healthOpen ? '▾' : '▸'}</span>
+                <span class="card-title">${tr('会话健康度体检', 'Session Health Doctor')}</span>
+                <span class="health-score-pill ${gCls}">${health.score} · ${health.grade} ${tr(health.label, health.label_en)}</span>
+              </span>
+              <span class="card-sub">${fCnt ? `${fCnt} ${tr('项优化建议', 'tips')}` : tr('健康', 'Healthy')} · <span style="color:var(--cyan)">${state.healthOpen ? tr('收起', 'Hide') : tr('查看处方', 'Playbook')}</span></span>
+            </div>
+            ${body}
+          </div>`;
+      })() : '';
+
       elCtxBody.classList.add('has-cockpit');
       elCtxBody.innerHTML = `
         <div class="ctx-cockpit">
           <div class="ctx-col-left">
+            ${healthHtml}
             <div class="card">
               <div class="card-hdr">
                 <span class="card-title">${tr('Token & 耗时双环总览', 'Token & Timing Overview')}</span>
@@ -567,6 +619,19 @@
           }
         });
       });
+      const btnToggleHealth = $('btnToggleHealth');
+      if (btnToggleHealth) {
+        btnToggleHealth.addEventListener('click', () => {
+          state.healthOpen = !state.healthOpen;
+          renderContext(state.lastData, true, { id: 'ctxHealthCard' });
+        });
+      }
+      const btnCopySmart = $('btnCopySmartCompact');
+      if (btnCopySmart && health?.smart_compact_cmd) {
+        btnCopySmart.addEventListener('click', () => {
+          navigator.clipboard?.writeText(health.smart_compact_cmd).then(() => showToast(tr('已复制定制 /compact 指令', 'Copied tailored /compact'))).catch(() => {});
+        });
+      }
       const btnJumpDrop = $('btnJumpCacheDrop');
       if (btnJumpDrop) {
         btnJumpDrop.addEventListener('click', () => {

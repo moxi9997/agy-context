@@ -2,6 +2,19 @@
 
 All notable changes to **AGY Context** are documented in this file.
 
+## [2.0.0] - 2026-12-11
+### Added
+- **Global `⌘K / Ctrl+K` Command Palette (Both Sidecar & Global Dashboard)**: Linear/Raycast-grade keyboard-first palette with fuzzy matching, `#N` direct step jump, Smart Prescriptions (Tailored `/compact`, Jump to Latest Error, Jump to Heaviest Step, Jump to Cache Drops), Tab & View switching, Session Switcher, Quick Export, and Preferences — works identically in both the Sidecar Workbench (`ui/js/palette.js`) and Global Insights Dashboard (`insights/js/palette.js`).
+- **Session Health Doctor & Tailored `/compact` Prescription**: Computes a weighted 0–100 health score (`A / B / C / D`) across 5 dimensions (`Cache 30` / `Window 25` / `Stability 20` / `Efficiency 15` / `Speed 10`) in `reader.mjs`, detects repeated file reads, cache-drop storms, retry loops, and heavy steps with direct `#step` jump links, and generates a context-aware `/compact ...` prescription citing actively edited files and the current goal. Displayed as a calm collapsed-by-default card inside the Context tab.
+- **One-Click Standalone Interactive HTML Session Report**: Export any session into a self-contained single-file `.html` report (`下载交互 HTML` / `cli.mjs export --format html`) with zero external assets, built-in Dark/Light toggle, inline SVG context growth curve, 5-dimension Health Doctor scorecard, Cache Drop Attribution, Top Heavy Steps, and default-on privacy redaction.
+- **Zero-Dependency Cross-Platform Terminal CLI (`cli.mjs`)**: Ships inside the plugin runtime bundle (`RUNTIME_FILES`) with full macOS / Linux / Windows support and `--json` output:
+  - `status` — live session snapshot, window usage, cache hit rate & cost
+  - `doctor` — 5-dimension Session Health Doctor report + tailored `/compact` command
+  - `analytics [24h|7d|30d|all]` — period overview, deltas & cache savings
+  - `search <query>` — cross-session full-text search
+  - `compare <idA> <idB>` — side-by-side A/B scorecard
+  - `export [--format md|html|json] [--out <file>] [--no-redact]` — portable session reports
+
 ## [1.6.0] - 2026-12-11
 ### Added
 - **Cache Savings Quantification**: Computes exact USD/CNY cost savings (`estimated_cache_savings_usd` & `cache_savings_pct`) vs uncached input pricing across single sessions, global period analytics, Session A/B Compare, and Markdown reports.

@@ -1,0 +1,354 @@
+#!/usr/bin/env node
+/**
+ * AGY Context Zero-Dependency Cross-Platform CLI (Node.js 22.5+ / 24 LTS)
+ * 100% local read-only SQLite telemetry, health doctor, search, A/B compare & offline HTML/MD export.
+ *
+ * Usage:
+ *   node cli.mjs status [--session <id>] [--json]
+ *   node cli.mjs doctor [--session <id>] [--json]
+ *   node cli.mjs analytics [--range today|7d|30d|all] [--json]
+ *   node cli.mjs search <query> [--kind all|command|error|file|user] [--range 30d] [--limit 20] [--json]
+ *   node cli.mjs compare <sessionA> <sessionB> [--json]
+ *   node cli.mjs export [--session <id>] [--format md|html|json] [--out <file>] [--no-redact]
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { compareSessions, readActivity, readAnalytics, searchCrossSessions } from './reader.mjs';
+import { getLocalVersion } from './updater.mjs';
+
+const USE_COLOR = Boolean(process.stdout.isTTY && !process.env.NO_COLOR);
+const C = {
+  reset: USE_COLOR ? '\x1b[0m' : '',
+  bold: USE_COLOR ? '\x1b[1m' : '',
+  dim: USE_COLOR ? '\x1b[2m' : '',
+  cyan: USE_COLOR ? '\x1b[36m' : '',
+  green: USE_COLOR ? '\x1b[32m' : '',
+  yellow: USE_COLOR ? '\x1b[33m' : '',
+  red: USE_COLOR ? '\x1b[31m' : '',
+  purple: USE_COLOR ? '\x1b[35m' : '',
+};
+
+function fmtNum(n) {
+  const v = Number(n || 0);
+  if (Math.abs(v) >= 1_000_000) return `${(v / 1_000_000).toFixed(2)}M`;
+  if (Math.abs(v) >= 1_000) return `${(v / 1_000).toFixed(1)}k`;
+  return String(Math.round(v));
+}
+
+function fmtPct(r) {
+  return `${(Number(r || 0) * 100).toFixed(1)}%`;
+}
+
+function fmtDur(sec) {
+  const s = Math.max(0, Math.round(Number(sec || 0)));
+  if (s < 60) return `${s}s`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m}m ${s % 60}s`;
+  return `${Math.floor(m / 60)}h ${m % 60}m`;
+}
+
+function bar(ratio, width = 20) {
+  const r = Math.max(0, Math.min(1, Number(ratio || 0)));
+  const fill = Math.round(r * width);
+  return '█'.repeat(fill) + '░'.repeat(Math.max(0, width - fill));
+}
+
+function redactText(input) {
+  let s = String(input ?? '');
+  s = s.replace(/\/Users\/[^/\s"'`]+/g, '/Users/<user>');
+  s = s.replace(/\/home\/[^/\s"'`]+/g, '/home/<user>');
+  s = s.replace(/[A-Za-z]:\\Users\\[^\\\s"'`]+/g, 'C:\\Users\\<user>');
+  s = s.replace(/[A-Za-z]:\/Users\/[^/\s"'`]+/g, 'C:/Users/<user>');
+  s = s.replace(/\b(Bearer\s+)[A-Za-z0-9._~+/=-]{12,}/gi, '$1<redacted>');
+  s = s.replace(/\b((?:api[_-]?key|access[_-]?token|auth[_-]?token|secret[_-]?key|password)\s*[=:]\s*["']?)[^\s"'&;,]{8,}/gi, '$1<redacted>');
+  s = s.replace(/\b(sk-[A-Za-z0-9_-]{12,}|AIza[0-9A-Za-z_-]{20,}|gh[pousr]_[A-Za-z0-9_]{16,}|xox[baprs]-[A-Za-z0-9-]{12,}|AKIA[0-9A-Z]{16})\b/g, '<redacted-key>');
+  s = s.replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '<redacted-email>');
+  return s;
+}
+
+function escHtml(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function parseCliArgs(argv) {
+  const pos = [];
+  const flags = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) {
+      const key = a.slice(2);
+      const next = argv[i + 1];
+      if (next && !next.startsWith('--')) {
+        flags[key] = next;
+        i++;
+      } else {
+        flags[key] = true;
+      }
+    } else if (a === '-h') {
+      flags.help = true;
+    } else if (a === '-v') {
+      flags.version = true;
+    } else {
+      pos.push(a);
+    }
+  }
+  return { cmd: pos[0] || 'status', args: pos.slice(1), flags };
+}
+
+function printHelp() {
+  console.log(`${C.bold}${C.cyan}AGY Context CLI${C.reset} v${getLocalVersion()} ${C.dim}(100% Local Read-Only · Zero Dependencies)${C.reset}
+
+Usage:
+  node cli.mjs status    [--session <id>] [--json]
+  node cli.mjs doctor    [--session <id>] [--json]
+  node cli.mjs analytics [--range today|7d|30d|all] [--json]
+  node cli.mjs search    <query> [--kind all|command|error|file|user] [--range 30d] [--limit 20] [--json]
+  node cli.mjs compare   <sessionA> <sessionB> [--json]
+  node cli.mjs export    [--session <id>] [--format md|html|json] [--out <file>] [--no-redact]
+  node cli.mjs --version | --help
+`);
+}
+
+function buildCliMarkdown(data, { redact = true } = {}) {
+  const clean = (v) => (redact ? redactText(v) : String(v ?? ''));
+  const s = data.session || {};
+  const ctx = data.context || {};
+  const st = data.stats || {};
+  const h = data.health || null;
+  const lines = [
+    `# AGY Context Report`,
+    '',
+    `- **Session**: ${clean(s.title)} (\`${s.conversation_id}\`)`,
+    `- **Model / Status**: \`${ctx.model || '—'}\` · ${s.is_running ? 'Running' : 'Idle'}`,
+    `- **Window**: ${ctx.usage_pct || 0}% (${fmtNum(ctx.active_context_tokens)} / ${fmtNum(ctx.target_limit || 512000)})`,
+    `- **Cache Hit**: ${fmtPct(ctx.avg_cache_hit_rate)} (Drops: ${ctx.cache_drop_count || 0})`,
+    `- **Cost / Cache Savings**: $${Number(ctx.estimated_cost_usd || 0).toFixed(2)} (Saved $${Number(ctx.estimated_cache_savings_usd || 0).toFixed(2)} / ${ctx.cache_savings_pct || 0}%)`,
+    `- **Retries / Speed**: ${st.failure_count || 0} retries · ${ctx.avg_tps || 0} tok/s`,
+  ];
+  if (h) {
+    lines.push(`- **Health Score**: ${h.score}/100 (${h.grade} · ${h.label})`);
+    if (h.findings?.length) {
+      lines.push('', '## Health Findings', '');
+      for (const f of h.findings) lines.push(`- **[${f.severity}]** ${clean(f.title)} — ${clean(f.detail)}`);
+    }
+    if (h.smart_compact_cmd) {
+      lines.push('', '## Tailored /compact Command', '', '```', clean(h.smart_compact_cmd), '```');
+    }
+  }
+  return lines.join('\n') + '\n';
+}
+
+function buildCliHtml(data, { redact = true } = {}) {
+  const clean = (v) => escHtml(redact ? redactText(v) : String(v ?? ''));
+  const s = data.session || {};
+  const ctx = data.context || {};
+  const st = data.stats || {};
+  const h = data.health || null;
+  const turns = ctx.turns || [];
+  const maxTok = Math.max(10_000, ...turns.map((t) => Number(t.total || 0)));
+  const W = 760, H = 160, padL = 48, padR = 14, padT = 12, padB = 22;
+  const cw = W - padL - padR, ch = H - padT - padB;
+  const pts = turns.map((t, i) => {
+    const x = padL + (turns.length > 1 ? (i / (turns.length - 1)) * cw : cw / 2);
+    const y = padT + ch - (Number(t.total || 0) / maxTok) * ch;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const svg = turns.length >= 2
+    ? `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block"><polyline points="${pts.join(' ')}" fill="none" stroke="#38bdf8" stroke-width="2.2"/><text x="${padL - 6}" y="${padT + 4}" text-anchor="end" font-size="10" fill="currentColor" opacity="0.6">${fmtNum(maxTok)}</text><text x="${padL - 6}" y="${padT + ch}" text-anchor="end" font-size="10" fill="currentColor" opacity="0.6">0</text></svg>`
+    : '<p style="opacity:.6">No multi-turn context history.</p>';
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>AGY Context · ${clean(s.title)}</title>
+<style>
+  :root{--bg:#0b101b;--card:#131b2b;--fg:#e2e8f0;--muted:#94a3b8;--line:rgba(148,163,184,.16);--cyan:#38bdf8;--green:#4ade80;--red:#f87171}
+  :root[data-theme="light"]{--bg:#f2f4f7;--card:#ffffff;--fg:#1f2937;--muted:#526071;--line:rgba(15,23,42,.09);--cyan:#0369a1;--green:#166534;--red:#b91c1c}
+  body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;line-height:1.5}
+  .wrap{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .btn{background:transparent;color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:5px 10px;cursor:pointer}
+</style>
+</head>
+<body><div class="wrap">
+  <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <div>
+      <div style="font-size:11px;color:var(--cyan);font-weight:700">AGY CONTEXT CLI · INTERACTIVE REPORT</div>
+      <h1 style="margin:4px 0;font-size:18px">${clean(s.title)}</h1>
+      <div class="mono" style="font-size:11px;color:var(--muted)">${clean(s.conversation_id)} · ${clean(ctx.model || '—')}${redact ? ' · Redacted' : ''}</div>
+    </div>
+    <button class="btn" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='light'?'dark':'light'">◐ Theme</button>
+  </div>
+  <div class="grid">
+    <div class="card"><div style="font-size:11px;color:var(--muted)">Context Window</div><div class="mono" style="font-size:18px;font-weight:700;color:var(--cyan)">${ctx.usage_pct || 0}%</div></div>
+    <div class="card"><div style="font-size:11px;color:var(--muted)">Cache Hit</div><div class="mono" style="font-size:18px;font-weight:700;color:var(--green)">${fmtPct(ctx.avg_cache_hit_rate)}</div></div>
+    <div class="card"><div style="font-size:11px;color:var(--muted)">Est. Cost / Saved</div><div class="mono" style="font-size:18px;font-weight:700">$${Number(ctx.estimated_cost_usd || 0).toFixed(2)}</div><div class="mono" style="font-size:11px;color:var(--green)">Saved $${Number(ctx.estimated_cache_savings_usd || 0).toFixed(2)} (${ctx.cache_savings_pct || 0}%)</div></div>
+    <div class="card"><div style="font-size:11px;color:var(--muted)">Health Score</div><div class="mono" style="font-size:18px;font-weight:700">${h ? `${h.score}/100 (${h.grade})` : '—'}</div><div style="font-size:11px;color:var(--muted)">Retries: ${st.failure_count || 0}</div></div>
+  </div>
+  <div class="card"><div style="font-weight:700;margin-bottom:8px">Context Growth</div>${svg}</div>
+  ${h && h.findings?.length ? `<div class="card"><div style="font-weight:700;margin-bottom:8px">Optimization Playbook</div>${h.findings.map((f) => `<div style="padding:6px 0;border-bottom:1px solid var(--line)"><strong>${clean(f.title)}</strong><div style="font-size:12px;color:var(--muted)">${clean(f.detail)}</div></div>`).join('')}</div>` : ''}
+</div></body></html>
+`;
+}
+
+export function runCli(argv = process.argv.slice(2)) {
+  const { cmd, args, flags } = parseCliArgs(argv);
+  if (flags.help || cmd === 'help') {
+    printHelp();
+    return 0;
+  }
+  if (flags.version || cmd === 'version') {
+    console.log(getLocalVersion());
+    return 0;
+  }
+
+  if (cmd === 'status') {
+    const data = readActivity({ selectedSession: String(flags.session || ''), limit: 80, viewMode: 'window', ctxLimit: 512_000 });
+    if (flags.json) {
+      console.log(JSON.stringify(data, null, 2));
+      return 0;
+    }
+    if (!data.active || !data.session) {
+      console.log(`${C.yellow}No active or recent Antigravity session found.${C.reset}`);
+      return 0;
+    }
+    const s = data.session, ctx = data.context || {}, st = data.stats || {}, h = data.health || null;
+    const pctColor = (ctx.usage_pct || 0) >= 80 ? C.red : ((ctx.usage_pct || 0) >= 60 ? C.yellow : C.cyan);
+    console.log(`${C.bold}${C.cyan}AGY Context${C.reset} · ${s.is_running ? `${C.green}● RUNNING${C.reset}` : `${C.dim}○ IDLE${C.reset}`} · ${C.bold}${s.title}${C.reset}`);
+    console.log(`${C.dim}Session:${C.reset} ${s.conversation_id}  ${C.dim}Model:${C.reset} ${ctx.model || '—'}  ${C.dim}Step:${C.reset} #${st.latest_step}`);
+    console.log(`${C.dim}Window :${C.reset} ${pctColor}${bar((ctx.usage_pct || 0) / 100)} ${ctx.usage_pct || 0}%${C.reset} (${fmtNum(ctx.active_context_tokens)} / ${fmtNum(ctx.target_limit || 512_000)})`);
+    console.log(`${C.dim}Cache  :${C.reset} ${C.green}${fmtPct(ctx.avg_cache_hit_rate)}${C.reset} avg / ${fmtPct(ctx.latest_cache_hit_rate)} latest  ${C.dim}Drops:${C.reset} ${ctx.cache_drop_count || 0}`);
+    console.log(`${C.dim}Cost   :${C.reset} $${Number(ctx.estimated_cost_usd || 0).toFixed(2)}  ${C.green}Saved $${Number(ctx.estimated_cache_savings_usd || 0).toFixed(2)} (${ctx.cache_savings_pct || 0}%)${C.reset}  ${C.dim}TPS:${C.reset} ${ctx.avg_tps || 0} t/s  ${C.dim}Retries:${C.reset} ${st.failure_count || 0}`);
+    if (h) {
+      const hc = h.score >= 80 ? C.green : (h.score >= 60 ? C.yellow : C.red);
+      console.log(`${C.dim}Health :${C.reset} ${hc}${C.bold}${h.score}/100 (${h.grade} · ${h.label})${C.reset}  ${C.dim}Findings:${C.reset} ${(h.findings || []).length}`);
+    }
+    return 0;
+  }
+
+  if (cmd === 'doctor') {
+    const data = readActivity({ selectedSession: String(flags.session || ''), limit: 120, viewMode: 'window', ctxLimit: 512_000 });
+    if (flags.json) {
+      console.log(JSON.stringify({ ok: data.ok, session: data.session, health: data.health }, null, 2));
+      return 0;
+    }
+    if (!data.active || !data.health) {
+      console.log(`${C.yellow}No session available to diagnose.${C.reset}`);
+      return 0;
+    }
+    const h = data.health;
+    const hc = h.score >= 80 ? C.green : (h.score >= 60 ? C.yellow : C.red);
+    console.log(`${C.bold}AGY Context Health Doctor${C.reset} · ${data.session.title}`);
+    console.log(`Score: ${hc}${C.bold}${h.score}/100 (${h.grade} · ${h.label})${C.reset}\n`);
+    for (const d of h.dimensions || []) {
+      console.log(`  ${d.label.padEnd(6, '　')} ${C.cyan}${bar(d.max > 0 ? d.score / d.max : 1, 16)}${C.reset} ${d.score}/${d.max}`);
+    }
+    console.log('');
+    if ((h.findings || []).length) {
+      console.log(`${C.bold}Findings:${C.reset}`);
+      for (const f of h.findings) {
+        const sc = f.severity === 'high' ? C.red : (f.severity === 'medium' ? C.yellow : C.cyan);
+        console.log(`  ${sc}[${f.severity.toUpperCase()}]${C.reset} ${f.title}`);
+        console.log(`         ${C.dim}${f.detail}${C.reset}`);
+      }
+    } else {
+      console.log(`${C.green}✓ No major context waste or anomalies detected.${C.reset}`);
+    }
+    if (h.smart_compact_cmd) {
+      console.log(`\n${C.bold}Tailored /compact:${C.reset}\n  ${C.cyan}${h.smart_compact_cmd}${C.reset}`);
+    }
+    return 0;
+  }
+
+  if (cmd === 'analytics') {
+    const range = ['today', '7d', '30d', 'all'].includes(flags.range) ? flags.range : '7d';
+    const data = readAnalytics(range);
+    if (flags.json) {
+      console.log(JSON.stringify(data, null, 2));
+      return 0;
+    }
+    const k = data.kpi || {};
+    console.log(`${C.bold}${C.cyan}AGY Context Analytics${C.reset} (${range})`);
+    console.log(`Sessions: ${k.session_count} (${k.running_count} running)  Turns: ${k.total_turns}  Active: ${fmtDur(k.total_active_sec)}`);
+    console.log(`Tokens  : ${fmtNum(k.total_tokens)}  Cache Hit: ${C.green}${fmtPct(k.avg_cache_hit_rate)}${C.reset}  Retries: ${k.total_failures}`);
+    console.log(`Cost    : $${Number(k.estimated_cost_usd || 0).toFixed(2)}  ${C.green}Cache Saved: $${Number(k.estimated_cache_savings_usd || 0).toFixed(2)} (${k.cache_savings_pct || 0}%)${C.reset}`);
+    return 0;
+  }
+
+  if (cmd === 'search') {
+    const query = args.join(' ').trim();
+    const res = searchCrossSessions({
+      query,
+      kind: String(flags.kind || 'all'),
+      range: String(flags.range || '30d'),
+      limit: Number(flags.limit || 20),
+    });
+    if (flags.json) {
+      console.log(JSON.stringify(res, null, 2));
+      return 0;
+    }
+    console.log(`${C.bold}Search "${query}"${C.reset} · scanned ${res.scanned_sessions} sessions · ${res.total_matches} matches\n`);
+    for (const it of res.items || []) {
+      console.log(`  ${C.cyan}[${it.kind}]${C.reset} #${it.idx} ${C.bold}${it.session_title}${C.reset} ${C.dim}(${it.workspace})${C.reset}`);
+      console.log(`    ${it.summary}`);
+    }
+    return 0;
+  }
+
+  if (cmd === 'compare') {
+    const res = compareSessions(args[0] || '', args[1] || '');
+    if (flags.json) {
+      console.log(JSON.stringify(res, null, 2));
+      return res.ok ? 0 : 1;
+    }
+    if (!res.ok) {
+      console.error(`${C.red}${res.warning || 'Comparison failed'}${C.reset}`);
+      return 1;
+    }
+    console.log(`${C.bold}Session A/B Compare${C.reset}`);
+    console.log(`  ${C.cyan}A:${C.reset} ${res.a.title} (${res.a.model || '—'})`);
+    console.log(`  ${C.purple}B:${C.reset} ${res.b.title} (${res.b.model || '—'})\n`);
+    for (const m of res.metrics || []) {
+      const win = m.better === 'a' ? `${C.green}← A${C.reset}` : (m.better === 'b' ? `${C.green}B →${C.reset}` : `${C.dim}=${C.reset}`);
+      console.log(`  ${m.key.padEnd(28)} A=${String(m.val_a).padEnd(10)} B=${String(m.val_b).padEnd(10)} ${win}`);
+    }
+    return 0;
+  }
+
+  if (cmd === 'export') {
+    const data = readActivity({ selectedSession: String(flags.session || ''), limit: 120, viewMode: 'window', ctxLimit: 512_000 });
+    const fmt = String(flags.format || 'md').toLowerCase();
+    const redact = !flags['no-redact'];
+    let output = '';
+    if (fmt === 'json') {
+      const raw = JSON.stringify(data, null, 2);
+      output = redact ? redactText(raw) : raw;
+    } else if (fmt === 'html') {
+      output = buildCliHtml(data, { redact });
+    } else {
+      output = buildCliMarkdown(data, { redact });
+    }
+    if (flags.out && typeof flags.out === 'string') {
+      const outPath = path.resolve(flags.out);
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, output, 'utf8');
+      console.log(`${C.green}Exported ${fmt.toUpperCase()} report -> ${outPath} (${output.length} chars)${C.reset}`);
+    } else {
+      process.stdout.write(output);
+    }
+    return 0;
+  }
+
+  console.error(`${C.red}Unknown command: ${cmd}${C.reset}`);
+  printHelp();
+  return 1;
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+if (isMain) {
+  process.exitCode = runCli(process.argv.slice(2));
+}

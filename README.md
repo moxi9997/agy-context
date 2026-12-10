@@ -20,6 +20,9 @@
 
 ## 实机预览
 
+### v2.0.0 旗舰界面：`⌘K` 极速命令面板 + 会话健康度体检处方
+![AGY Context v2.0.0 Command Palette & Session Health Doctor](./docs/images/v2-command-palette-health.png)
+
 ### 全局洞察大盘：周期环比趋势 + 缓存省钱量化 + 预算守护进度条
 ![AGY Context Global Insights Dashboard](./docs/images/insights-overview-dark.png)
 
@@ -41,7 +44,8 @@
 
 ### 1. 右侧实时工作台（Aux Pane Sidecar · 5 大标签）
 - **实时流（Live Tail）**：基于 mtime / WAL 快照缓存（无变化 0ms 命中，已结束会话自动退避至 12s 省电轮询），倒序展示完整步骤流，内置**卡死 / 重试智能诊断条**（自动识别代理断连 EOF、503/429 过载、长命令阻塞与 80% 压缩线预警）。
-- **上下文（Context）与缓存跌落归因**：
+- **上下文（Context）、健康体检与缓存跌落归因（v2.0 升级）**：
+  - **会话健康度体检中心 & 定制 `/compact` 处方（v2.0 新增）**：纯本地 5 维加权打分（`缓存效率 30` / `窗口余量 25` / `运行稳定 20` / `工具效率 15` / `吞吐速度 10`，满分 100 · `A/B/C/D` 评级），自动定位重复读文件、缓存雪崩、重试风暴与大体积步骤并附带 `#步骤` 一键跳转；基于当前会话实际修改的文件与目标自动生成**定制版 `/compact` 压缩指令**，默认折叠保持清爽，点击即展开处方。
   - 支持 `200K / 512K / 1M` 窗口切换、分模型阶梯费用估算（`$ / ¥` 一键切换）、Token 与耗时双环形图、6 分类堆叠时间线及双向联动上下文浏览器（`比前步 / 比前轮`、`全量 / 增量`、搜索排序与 `原文 / Markdown` 检视）。
   - **缓存跌落根因归因诊断**：自动归类每次缓存命中率断崖下跌的原因——`中途切换模型`、`触发上下文压缩`、`超过缓存 TTL 过期`、`大体积工具输出注入` 或 `前缀偏移`，给出估算失效 Token 与可执行优化建议，并支持一键聚焦时间线或跳转到对应步骤。
   - **最占上下文步骤（Top 8）**：点击任意条目直接穿透跳转至实时流对应步骤并高亮检查器。
@@ -59,27 +63,39 @@
 - **跨会话全文检索**：支持按 `全部 / 命令 / 报错 / 文件 / 提示词` 在历史会话中即时检索（内置 64 会话 LRU 索引缓存），点击命中条目直达该会话复盘页。
 - **零跳动交互体验**：交互重渲染与自动刷新全程保持视觉锚点与滚动位置。
 
-### 3. 效率工具链（主动提醒 · 双语 i18n · 导出 · 快捷键）
+### 3. 效率工具链（`⌘K` 命令面板 · 终端 CLI · 交互 HTML 报告 · 主动提醒 · 双语 i18n）
+- **双面板 `⌘K / Ctrl+K` 全局极速命令面板（v2.0 新增）**：右侧实时工作台与左侧全局洞察大盘双端内置，支持模糊检索、输入 `#步骤号` 瞬间直达、一键触发智能处方（复制定制 `/compact`、定位最近失败、定位最占上下文步骤、查看缓存跌落）、切换会话/视图/主题/语言与导出报告，全程键盘零鼠标操作。
+- **单文件交互式 HTML 复盘报告导出（v2.0 新增）**：除 Markdown 与 JSON 外，导出弹窗新增 `下载交互 HTML`，一键生成**零外部资源依赖**的离线单文件 `.html` 报告，内置深浅主题一键切换、内联 SVG 上下文增长曲线、5 维健康度体检表、缓存跌落归因与 Top 耗尽步骤（默认开启隐私脱敏），可直接发给团队或归档。
+- **零依赖跨平台终端 CLI（`cli.mjs` · v2.0 新增）**：随插件运行目录原生分发（兼容 macOS / Linux / Windows，支持 `--json` 接入脚本或 CI）：
+  ```bash
+  node ~/.gemini/config/plugins/agy-context/cli.mjs status                    # 实时会话状态、窗口占用与费用
+  node ~/.gemini/config/plugins/agy-context/cli.mjs doctor                    # 5 维健康度打分 + 定制 /compact 处方
+  node ~/.gemini/config/plugins/agy-context/cli.mjs analytics 7d              # 近 7 天全景统计、环比趋势与缓存省钱
+  node ~/.gemini/config/plugins/agy-context/cli.mjs search "RESOURCE_EXHAUSTED" # 跨会话全文检索
+  node ~/.gemini/config/plugins/agy-context/cli.mjs compare <idA> <idB>       # 双会话 A/B 量化对比
+  node ~/.gemini/config/plugins/agy-context/cli.mjs export --format html --out report.html # 导出脱敏交互式 HTML 报告
+  ```
 - **主动异常提醒引擎（v1.5 新增）**：顶栏铃铛 `🔔` 可自定义 4 项阈值（静默卡死、上下文压缩线、缓存跌落雪崩、累计失败重试），支持 3 分钟防刷屏冷却、可选 **Web Audio 柔和提示音**、可选系统桌面通知与历史提醒一键定位。
 - **全界面中英文 i18n 一键切换（v1.5 新增）**：右侧栏与全局洞察看板均内置零依赖 `中文 / English` 即时切换按钮（及快捷键 `l`），自动识别系统语言并持久化偏好。
-- **一键导出会话复盘报告（Markdown / JSON）**：内置默认开启的**隐私脱敏开关**，自动掩码 macOS / Linux / Windows 用户名路径、邮箱、Bearer Token、API Key 与环境变量密钥，支持实时预览、复制 Markdown 或下载 `.md` / `.json`。
-- **响应式宽窄双模 + 深浅双主题**：根据侧栏相对工作区宽度占比（`> 50%`）平滑切换窄栏与宽屏驾驶舱；主题默认跟随宿主明暗变化，也支持点击顶栏 `◐ / ☾ / ☀`（或快捷键 `t`）手动锁定 `跟随宿主 / 固定深色 / 固定浅色`。
+- **一键导出会话复盘报告（Markdown / HTML / JSON）**：内置默认开启的**隐私脱敏开关**，自动掩码 macOS / Linux / Windows 用户名路径、邮箱、Bearer Token、API Key 与环境变量密钥，支持实时预览、复制 Markdown 或下载 `.md` / `.html` / `.json`。
+- **响应式宽窄双模 + 深浅双主题**：根据侧栏相对工作区宽度占比（`> 50%`）平滑切换窄栏与宽屏驾驶舱；主题默认跟随宿主明暗变化，也支持点击顶栏 `⚙` 偏好菜单（或快捷键 `t`）手动锁定 `跟随宿主 / 固定深色 / 固定浅色`。
 - **全套键盘快捷键**：
 
 | 快捷键 | 功能 |
 | --- | --- |
+| `⌘K` / `Ctrl+K` | 打开全局极速命令面板（支持模糊搜索与 `#N` 直达步骤） |
 | `1` – `5` | 在 5 个主标签页间瞬间切换 |
 | `/` | 聚焦当前标签页搜索框 |
 | `j` / `k` 或 `↓` / `↑` | 在检查器中切换下一条 / 上一条记录 |
 | `t` | 循环切换主题（跟随宿主 / 固定深色 / 固定浅色） |
 | `l` | 一键切换中英文界面（中文 / English） |
-| `e` | 打开会话复盘报告导出弹窗 |
+| `e` | 打开会话复盘报告导出弹窗（Markdown / HTML / JSON） |
 | `r` | 立即手动刷新当前会话数据 |
 | `?` | 打开 / 关闭键盘快捷键速查表 |
-| `Esc` | 关闭当前弹窗或清空并失焦搜索框 |
+| `Esc` | 关闭当前弹窗/命令面板或清空并失焦搜索框 |
 
 ### 4. 内置在线热更新（零依赖 + SHA-256 双重校验）
-- 点击顶栏版本号（`v1.4.0`）或全局看板「更新」按钮即可检查 GitHub Releases 最新版本并**一键在线更新**。
+- 点击顶栏版本号（`v2.0.0`）或全局看板「更新」按钮即可检查 GitHub Releases 最新版本并**一键在线更新**。
 - **默认零后台联网**：仅在用户手动点击「检查更新」时请求 GitHub Releases；如需自动提醒，可在更新弹窗中主动开启「每 12 小时自动检查」。
 - **安全机制**：下载源白名单锁定 `moxi9997/agy-context` + HTTPS；先校验整包 SHA-256 与逐文件 SHA-256 再落盘；更新前自动备份、失败自动回滚。
 
@@ -133,11 +149,12 @@ Expand-Archive -Path .\agy-context.zip -DestinationPath "$env:USERPROFILE\.gemin
 ```text
 agy-context/
 ├── plugin.json                # 插件清单
-├── reader.mjs                 # 纯只读 SQLite & Protobuf 解析引擎（含缓存归因与跨会话检索）
+├── reader.mjs                 # 纯只读 SQLite & Protobuf 解析引擎（健康体检 / 缓存归因 / 跨会话检索）
+├── cli.mjs                    # 零依赖跨平台终端 CLI（status / doctor / analytics / search / compare / export）
 ├── updater.mjs                # 零依赖 SHA-256 校验与原子回滚在线更新器
 ├── ui.html                    # 编译生成的单文件零依赖侧栏 UI（供运行时与自更新使用）
-├── ui/                        # 模块化侧栏源码（styles.css / theme-boot.js / body.html / js/*.js）
-├── insights/                  # 模块化全局看板源码（styles.css / vendor/ / js/{i18n,compare,report,diff-render,app-core}.js）
+├── ui/                        # 模块化侧栏源码（styles.css / theme-boot.js / body.html / js/*.js 含 palette.js）
+├── insights/                  # 模块化全局看板源码（styles.css / vendor/ / js/*.js 含 palette.js）
 ├── sidecars/panel/main.mjs    # 右侧栏 Sidecar HTTP API 服务
 ├── mcp/
 │   ├── server.mjs             # 左侧全局洞察 MCP stdio 服务
@@ -148,7 +165,7 @@ agy-context/
 │   ├── build-release.mjs      # 发布产物打包脚本（zip + bundle.json.gz + manifest.json）
 │   ├── install.sh             # macOS / Linux 一键安装脚本
 │   └── install.ps1            # Windows PowerShell 一键安装脚本
-└── tests/                     # 零依赖 node:test 自动化测试套件（24 项测试）
+└── tests/                     # 零依赖 node:test 自动化测试套件（26 项测试）
 ```
 
 ### 常用开发命令
@@ -165,7 +182,7 @@ node scripts/build-ui.mjs --check && node scripts/build-insights.mjs --check
 node --test tests/*.test.mjs
 
 # 本地构建发布包（产物位于 dist/）
-node scripts/build-release.mjs --tag v1.6.0
+node scripts/build-release.mjs --tag v2.0.0
 ```
 
 ### 发版流程

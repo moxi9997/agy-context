@@ -184,3 +184,55 @@ test('estimateCacheSavingsUsd computes exact dollar savings vs uncached input', 
   assert.ok(saved > 0, 'Cache savings should be positive');
   assert.ok(Math.abs((cached + saved) - uncached) < 1e-6, 'cached + savings must equal uncached cost');
 });
+
+test('computeSessionHealth scores healthy vs bloated sessions and generates tailored /compact', () => {
+  const { computeSessionHealth } = __testables;
+  const healthy = computeSessionHealth({
+    session: { title: 'Clean session' },
+    stats: { failure_count: 0 },
+    commands: { total: 5, failed: 0 },
+    files: { items: [{ basename: 'app.js', read: 1, edit: 2, write: 0, last_idx: 10 }] },
+    user_turns: [{ ttft_s: 1.5 }],
+    context: {
+      avg_cache_hit_rate: 0.95,
+      usage_pct: 32,
+      avg_tps: 180,
+      turns: [{}, {}, {}],
+      cache_drop_events: [],
+      heaviest_steps: [],
+      last_user_prompt: 'Add login endpoint',
+    },
+  });
+  assert.ok(healthy.score >= 90, `Expected healthy score >=90, got ${healthy.score}`);
+  assert.equal(healthy.grade, 'A');
+  assert.equal(healthy.findings.length, 0);
+  assert.ok(healthy.smart_compact_cmd.startsWith('/compact '));
+  assert.ok(healthy.smart_compact_cmd.includes('app.js'));
+
+  const bloated = computeSessionHealth({
+    session: { title: 'Bloated session' },
+    stats: { failure_count: 6, last_error: { idx: 99 } },
+    commands: { total: 10, failed: 3 },
+    files: { items: [{ basename: 'huge.html', read: 6, edit: 1, write: 0, last_idx: 88 }] },
+    user_turns: [{ ttft_s: 20 }],
+    context: {
+      avg_cache_hit_rate: 0.42,
+      usage_pct: 91,
+      avg_tps: 35,
+      retry_duration_sec: 160,
+      turns: [{}, {}, {}],
+      turns_remaining_to_80: 0,
+      cache_drop_events: [{ step_index: 50, cause_code: 'model_switch', cause_label: '中途切换模型', lost_cache_tokens: 120_000 }],
+      heaviest_steps: [{ step_index: 70, label: 'read_file', approx_tokens: 30_000 }],
+      last_user_prompt: 'Fix CI',
+    },
+  });
+  assert.ok(bloated.score < 55, `Expected bloated score <55, got ${bloated.score}`);
+  assert.equal(bloated.grade, 'D');
+  const ids = bloated.findings.map((f) => f.id);
+  assert.ok(ids.includes('repeated_reads'));
+  assert.ok(ids.includes('cache_drops'));
+  assert.ok(ids.includes('retries_and_errors'));
+  assert.ok(ids.includes('window_pressure'));
+  assert.ok(ids.includes('heavy_steps'));
+});

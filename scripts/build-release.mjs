@@ -35,6 +35,7 @@ const RUNTIME_FILES = [
   'mcp_config.json',
   'reader.mjs',
   'updater.mjs',
+  'cli.mjs',
   'ui.html',
   'assets/logo.svg',
   'mcp/server.mjs',

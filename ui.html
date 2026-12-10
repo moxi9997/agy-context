@@ -1428,6 +1428,77 @@
     .alert-bar.clickable-bar { cursor: pointer; }
     .alert-bar.clickable-bar:hover { filter: brightness(1.06); }
 
+    /* Command Palette (⌘K / Ctrl+K) */
+    .cmdk-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 90;
+      background: var(--bg-backdrop); backdrop-filter: blur(4px);
+      align-items: flex-start; justify-content: center; padding: 12vh 14px 14px;
+    }
+    .cmdk-backdrop.open { display: flex; }
+    .cmdk-box {
+      width: 100%; max-width: 500px; background: var(--bg-modal);
+      border: 1px solid var(--border-strong); border-radius: 12px;
+      box-shadow: 0 22px 60px rgba(2, 6, 23, 0.65); overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .cmdk-top {
+      display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .cmdk-ico { color: var(--cyan); font-weight: 700; font-size: 13px; }
+    .cmdk-input {
+      flex: 1; background: transparent; border: 0; outline: none;
+      color: var(--fg); font-family: var(--sans); font-size: 13px;
+    }
+    .cmdk-list { max-height: 46vh; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+    .cmdk-grp { font-size: 10px; font-weight: 700; color: var(--text-dim); padding: 6px 8px 3px; text-transform: uppercase; letter-spacing: 0.04em; }
+    .cmdk-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 7px 9px; border-radius: 7px; cursor: pointer;
+    }
+    .cmdk-item.active, .cmdk-item:hover { background: var(--bg-selected-ev); }
+    .cmdk-item-main { min-width: 0; flex: 1; }
+    .cmdk-item-title { font-size: 12px; font-weight: 600; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cmdk-item-sub { font-size: 10.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cmdk-badge {
+      flex: 0 0 auto; font-family: var(--mono); font-size: 10px; padding: 2px 6px;
+      border-radius: 5px; background: var(--bg-code); border: 1px solid var(--line); color: var(--text-muted);
+    }
+    .cmdk-empty { padding: 20px; text-align: center; font-size: 12px; color: var(--text-dim); }
+    .cmdk-foot {
+      display: flex; align-items: center; gap: 12px; padding: 7px 12px;
+      border-top: 1px solid var(--line); font-size: 10.5px; color: var(--text-dim);
+    }
+    :root[data-agy-theme="light"] .cmdk-box { box-shadow: 0 22px 60px rgba(15, 23, 42, 0.18); }
+
+    /* Session Health Doctor Badge & Collapsible Playbook */
+    .health-card { border-left: 3px solid var(--green); }
+    .health-card.grade-B { border-left-color: var(--cyan); }
+    .health-card.grade-C { border-left-color: var(--yellow); }
+    .health-card.grade-D { border-left-color: var(--red-strong); }
+    .health-score-pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px;
+      font-family: var(--mono); font-size: 11.5px; font-weight: 800;
+      color: var(--green); background: var(--green-bg); border: 1px solid var(--green-border);
+    }
+    .health-score-pill.grade-B { color: var(--cyan); background: var(--blue-bg); border-color: var(--blue-border); }
+    .health-score-pill.grade-C { color: var(--yellow); background: var(--yellow-bg); border-color: var(--yellow-border); }
+    .health-score-pill.grade-D { color: var(--red); background: var(--red-bg); border-color: var(--red-border); }
+    .health-dims { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
+    .health-dim {
+      background: var(--bg-code); border: 1px solid var(--line); border-radius: 6px;
+      padding: 5px 7px; display: flex; flex-direction: column; gap: 3px;
+    }
+    .health-dim-top { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); }
+    .health-dim-bar { height: 4px; border-radius: 999px; background: rgba(148,163,184,0.16); overflow: hidden; }
+    .health-dim-fill { height: 100%; border-radius: 999px; }
+    .health-compact-box {
+      background: var(--bg-code); border: 1px dashed var(--blue-border); border-radius: 6px;
+      padding: 7px 9px; display: flex; flex-direction: column; gap: 5px;
+    }
+    :root[data-agy-theme="light"] .health-dim,
+    :root[data-agy-theme="light"] .health-compact-box { background: #f8f9fb; border-color: rgba(15, 23, 42, 0.10); }
+
     /* Session Export Modal & Keyboard Shortcuts Modal */
     .exp-modal { max-width: 560px; }
     .exp-pre {
@@ -1637,7 +1708,7 @@
             <button id="prefsBtn" class="icon-btn" title="偏好设置（主题 / 语言 / 币种 / 快捷键）">⚙</button>
             <div id="prefsMenu" class="prefs-pop" role="menu" aria-label="偏好设置"></div>
           </div>
-          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v1.6.0</button>
+          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v2.0.0</button>
         </div>
       </div>
 
@@ -1926,6 +1997,7 @@
       browserMode: 'full', // 'full' | 'delta'
       browserCompare: 'step', // 'step' | 'turn'
       expandAllDrops: false,
+      healthOpen: false,
       currency: localStorage.getItem('agy_ctx_ccy') || 'USD', // 'USD' | 'CNY'
       pollIntervalMs: 2000,
 
@@ -2193,6 +2265,7 @@
       state.openDiffKeys.clear();
       state.closedDiffKeys.clear();
       state.expandAllDrops = false;
+      state.healthOpen = false;
       state.pinnedTurnIdx = null;
       state.openTurns.clear();
       state.openSubsteps.clear();
@@ -3164,7 +3237,7 @@
       const activeTurnIdx = (state.pinnedTurnIdx !== null && state.pinnedTurnIdx < turns.length)
         ? state.pinnedTurnIdx
         : (turns.length ? turns.length - 1 : null);
-      const ctxSig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${ctx?.active_context_tokens ?? 0}|${turns.length}|${state.viewMode}|${state.ctxLimit}|${state.timelineMode}|${state.timelineGran}|${state.timelineOverlay}|${state.focusedCat || ''}|${activeTurnIdx}|${Array.from(state.openBrowserKeys).join(',')}|${state.openBrowserItemId || ''}|${state.browserRenderMode}|${state.browserSort}|${state.browserMode}|${state.browserCompare}|${state.expandAllDrops ? 1 : 0}|${state.currency}|${state.browserQuery}`;
+      const ctxSig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${ctx?.active_context_tokens ?? 0}|${turns.length}|${state.viewMode}|${state.ctxLimit}|${state.timelineMode}|${state.timelineGran}|${state.timelineOverlay}|${state.focusedCat || ''}|${activeTurnIdx}|${Array.from(state.openBrowserKeys).join(',')}|${state.openBrowserItemId || ''}|${state.browserRenderMode}|${state.browserSort}|${state.browserMode}|${state.browserCompare}|${state.expandAllDrops ? 1 : 0}|${state.healthOpen ? 1 : 0}|${state.currency}|${state.browserQuery}`;
       if (!force && ctxSig === state.lastCtxSig) return;
       state.lastCtxSig = ctxSig;
       if (!data?.active || !ctx) {
@@ -3449,10 +3522,62 @@
       const ctxRightSnap = capturePaneScroll(prevCtxRight, prevCtxAnchor);
       const ctxAccSnap = capturePaneScroll(prevAccBody, prevCtxAnchor);
 
+      const health = data.health || null;
+      const healthHtml = health ? (() => {
+        const gCls = `grade-${health.grade || 'A'}`;
+        const fCnt = (health.findings || []).length;
+        const dimColor = (s, m) => {
+          const r = m > 0 ? s / m : 1;
+          return r >= 0.8 ? '#4ade80' : (r >= 0.55 ? '#38bdf8' : (r >= 0.35 ? '#facc15' : '#ef4444'));
+        };
+        const body = state.healthOpen ? `
+          <div class="health-dims">
+            ${(health.dimensions || []).map((d) => {
+              const pctW = d.max > 0 ? Math.round((d.score / d.max) * 100) : 0;
+              return `
+                <div class="health-dim">
+                  <div class="health-dim-top"><span>${esc(tr(d.label, d.label_en))}</span><strong style="font-family:var(--mono);color:var(--fg)">${d.score}/${d.max}</strong></div>
+                  <div class="health-dim-bar"><div class="health-dim-fill" style="width:${pctW}%;background:${dimColor(d.score, d.max)}"></div></div>
+                </div>`;
+            }).join('')}
+          </div>
+          ${fCnt ? `<div class="row-list">${health.findings.map((f) => `
+            <div class="cdrop-item ${f.severity === 'high' ? 'cause-inject' : (f.severity === 'medium' ? '' : 'cause-compact')}">
+              <div class="cdrop-top">
+                <span class="badge ${f.severity === 'high' ? 'badge-error' : (f.severity === 'medium' ? 'badge-user' : 'badge-tool')}">${f.severity === 'high' ? tr('高优', 'High') : (f.severity === 'medium' ? tr('建议', 'Med') : tr('提示', 'Info'))}</span>
+                <strong style="font-size:11.5px;color:var(--fg)">${esc(tr(f.title, f.title_en))}</strong>
+                ${f.step_idx ? `<button class="chip" data-jump-step="${f.step_idx}" style="margin-left:auto;padding:1px 6px">#${f.step_idx} ↗</button>` : ''}
+              </div>
+              <div class="cdrop-tip">${esc(tr(f.detail, f.detail_en))}</div>
+            </div>`).join('')}</div>` : `<div style="font-size:11px;color:var(--green)">✓ ${tr('未检测到显著浪费源，当前会话上下文非常健康！', 'No major context waste detected. Session is super clean!')}</div>`}
+          ${health.smart_compact_cmd ? `
+            <div class="health-compact-box">
+              <div class="insp-sec-hdr">
+                <span>${tr('定制 /compact 减脂压缩指令', 'Tailored /compact Prompt')}</span>
+                <button class="chip active" id="btnCopySmartCompact">${tr('一键复制', 'Copy Prompt')}</button>
+              </div>
+              <div style="font-family:var(--mono);font-size:10.5px;color:var(--code-fg);word-break:break-word;user-select:text">${esc(health.smart_compact_cmd)}</div>
+            </div>` : ''}
+        ` : '';
+        return `
+          <div class="card health-card ${gCls}" id="ctxHealthCard">
+            <div class="card-hdr" id="btnToggleHealth" style="cursor:pointer;user-select:none">
+              <span style="display:flex;align-items:center;gap:6px">
+                <span style="color:var(--text-dim)">${state.healthOpen ? '▾' : '▸'}</span>
+                <span class="card-title">${tr('会话健康度体检', 'Session Health Doctor')}</span>
+                <span class="health-score-pill ${gCls}">${health.score} · ${health.grade} ${tr(health.label, health.label_en)}</span>
+              </span>
+              <span class="card-sub">${fCnt ? `${fCnt} ${tr('项优化建议', 'tips')}` : tr('健康', 'Healthy')} · <span style="color:var(--cyan)">${state.healthOpen ? tr('收起', 'Hide') : tr('查看处方', 'Playbook')}</span></span>
+            </div>
+            ${body}
+          </div>`;
+      })() : '';
+
       elCtxBody.classList.add('has-cockpit');
       elCtxBody.innerHTML = `
         <div class="ctx-cockpit">
           <div class="ctx-col-left">
+            ${healthHtml}
             <div class="card">
               <div class="card-hdr">
                 <span class="card-title">${tr('Token & 耗时双环总览', 'Token & Timing Overview')}</span>
@@ -3727,6 +3852,19 @@
           }
         });
       });
+      const btnToggleHealth = $('btnToggleHealth');
+      if (btnToggleHealth) {
+        btnToggleHealth.addEventListener('click', () => {
+          state.healthOpen = !state.healthOpen;
+          renderContext(state.lastData, true, { id: 'ctxHealthCard' });
+        });
+      }
+      const btnCopySmart = $('btnCopySmartCompact');
+      if (btnCopySmart && health?.smart_compact_cmd) {
+        btnCopySmart.addEventListener('click', () => {
+          navigator.clipboard?.writeText(health.smart_compact_cmd).then(() => showToast(tr('已复制定制 /compact 指令', 'Copied tailored /compact'))).catch(() => {});
+        });
+      }
       const btnJumpDrop = $('btnJumpCacheDrop');
       if (btnJumpDrop) {
         btnJumpDrop.addEventListener('click', () => {
@@ -4572,6 +4710,10 @@
       lines.push(`| 缓存命中率（最新 / 平均） | ${fmtPct(ctx.latest_cache_hit_rate)} / ${fmtPct(ctx.avg_cache_hit_rate)} |`);
       lines.push(`| 缓存跌落 / 自动压缩 | ${ctx.cache_drop_count || 0} 次 / ${ctx.compaction_count || 0} 次 |`);
       lines.push(`| 吐字速度（均值 / 峰值） | ${ctx.avg_tps || 0} / ${ctx.peak_tps || 0} tok/s |`);
+      const health = data.health || null;
+      if (health) {
+        lines.push(`| 会话健康度体检 | ${health.score}/100 (${health.grade} · ${health.label}) |`);
+      }
       lines.push(`| 估算参考费用 | ${fmtCost(ctx.estimated_cost_usd)}${ctx.estimated_cache_savings_usd > 0 ? `（缓存已省 ${fmtCost(ctx.estimated_cache_savings_usd)} / ${ctx.cache_savings_pct || 0}%）` : ''} |`);
       lines.push(`| 耗时拆解（等待 / 生成 / 工具 / 重试） | ${fmtDuration(tsum.wait_s)} / ${fmtDuration(tsum.gen_s)} / ${fmtDuration(tsum.tool_s)} / ${fmtDuration(tsum.retry_s)} |`);
       lines.push(`| 失败重试 / 终端命令 / 涉及文件 | ${stats.failure_count || 0} 次 / ${cmds.total || 0} 条 / ${files.unique_files || 0} 个 |`);
@@ -4639,6 +4781,139 @@
       return lines.join('\n');
     }
 
+    function buildStandaloneHtmlReport(data, { redact = true } = {}) {
+      const clean = (v) => esc(redact ? redactSensitiveText(v) : String(v ?? ''));
+      const sess = data?.session || {};
+      const stats = data?.stats || {};
+      const ctx = data?.context || {};
+      const health = data?.health || null;
+      const turns = ctx.turns || [];
+      const uTurns = data?.user_turns || [];
+      const drops = ctx.cache_drop_events || [];
+      const files = (data?.files?.items || []).slice(0, 20);
+      const cmds = (data?.commands?.items || []).slice(0, 20);
+
+      // Build inline SVG context growth curve
+      const maxTok = Math.max(10_000, ...turns.map((t) => Number(t.total || 0)));
+      const W = 760, H = 170, padL = 48, padR = 14, padT = 12, padB = 24;
+      const cw = W - padL - padR, ch = H - padT - padB;
+      const pts = turns.map((t, i) => {
+        const x = padL + (turns.length > 1 ? (i / (turns.length - 1)) * cw : cw / 2);
+        const y = padT + ch - (Number(t.total || 0) / maxTok) * ch;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+      const areaPts = pts.length ? `${padL},${padT + ch} ${pts.join(' ')} ${(padL + cw).toFixed(1)},${padT + ch}` : '';
+      const svgChart = turns.length >= 2 ? `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">
+          <defs><linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.38"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0.02"/></linearGradient></defs>
+          <line x1="${padL}" y1="${padT}" x2="${W - padR}" y2="${padT}" stroke="currentColor" stroke-opacity="0.12" stroke-dasharray="3 3"/>
+          <line x1="${padL}" y1="${padT + ch / 2}" x2="${W - padR}" y2="${padT + ch / 2}" stroke="currentColor" stroke-opacity="0.12" stroke-dasharray="3 3"/>
+          <line x1="${padL}" y1="${padT + ch}" x2="${W - padR}" y2="${padT + ch}" stroke="currentColor" stroke-opacity="0.22"/>
+          <polygon points="${areaPts}" fill="url(#gArea)"/>
+          <polyline points="${pts.join(' ')}" fill="none" stroke="#38bdf8" stroke-width="2.2"/>
+          <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" font-size="10" fill="currentColor" opacity="0.55">${fmtNum(maxTok)}</text>
+          <text x="${padL - 6}" y="${padT + ch / 2 + 3}" text-anchor="end" font-size="10" fill="currentColor" opacity="0.55">${fmtNum(maxTok / 2)}</text>
+          <text x="${padL - 6}" y="${padT + ch}" text-anchor="end" font-size="10" fill="currentColor" opacity="0.55">0</text>
+          <text x="${padL}" y="${H - 6}" font-size="10" fill="currentColor" opacity="0.55">#${turns[0].step_index}</text>
+          <text x="${W - padR}" y="${H - 6}" text-anchor="end" font-size="10" fill="currentColor" opacity="0.55">#${turns[turns.length - 1].step_index}</text>
+        </svg>` : '<div style="opacity:.6;font-size:12px">暂无多轮上下文曲线数据</div>';
+
+      return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AGY Context Report · ${clean(sess.title || 'Session')}</title>
+<style>
+  :root{--rbg:#0b101b;--card:#131b2b;--sub:#0f1624;--fg:#e2e8f0;--muted:#94a3b8;--line:rgba(148,163,184,.16);--cyan:#38bdf8;--green:#4ade80;--red:#f87171;--amber:#facc15;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+  :root[data-theme="light"]{--rbg:#f2f4f7;--card:#ffffff;--sub:#f7f8fb;--fg:#1f2937;--muted:#526071;--line:rgba(15,23,42,.09);--cyan:#0369a1;--green:#166534;--red:#b91c1c;--amber:#a16207;}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--rbg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;line-height:1.5;padding:24px 16px 48px}
+  .wrap{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  .hdr{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px}
+  .btn{background:var(--sub);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:5px 11px;font-size:12px;cursor:pointer}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+  .kpi .k{font-size:11px;color:var(--muted)}.kpi .v{font-family:var(--mono);font-size:18px;font-weight:700}.kpi .s{font-size:11px;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;display:flex;flex-direction:column;gap:10px}
+  .chdr{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13px}
+  .mono{font-family:var(--mono)}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-family:var(--mono);font-weight:700;background:rgba(56,189,248,.14);color:var(--cyan)}
+  .pill.ok{background:rgba(34,197,94,.14);color:var(--green)}.pill.bad{background:rgba(239,68,68,.14);color:var(--red)}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+  th{font-size:11px;color:var(--muted);font-weight:600}
+  .item{background:var(--sub);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px}
+  .foot{text-align:center;font-size:11px;color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hdr">
+    <div>
+      <div style="font-size:11px;color:var(--cyan);font-weight:700;letter-spacing:.05em">AGY CONTEXT · INTERACTIVE SESSION REPORT</div>
+      <h1 style="font-size:18px;margin:4px 0">${clean(sess.title || 'Session')}</h1>
+      <div class="mono" style="font-size:11px;color:var(--muted)">ID: ${clean(sess.conversation_id || '')} · Model: ${clean(ctx.model || '—')} · ${new Date().toLocaleString()}${redact ? ' · Redacted' : ''}</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      ${health ? `<span class="pill ${health.score >= 72 ? 'ok' : 'bad'}">Health ${health.score}/100 (${health.grade})</span>` : ''}
+      <button class="btn" onclick="document.documentElement.dataset.theme=document.documentElement.dataset.theme==='light'?'dark':'light'">◐ 切换主题</button>
+    </div>
+  </header>
+
+  <section class="grid">
+    <div class="kpi"><span class="k">当前上下文窗口</span><span class="v" style="color:var(--cyan)">${ctx.usage_pct || 0}%</span><span class="s">${fmtNum(ctx.active_context_tokens || 0)} / ${fmtNum(ctx.target_limit || 512000)}</span></div>
+    <div class="kpi"><span class="k">累计 Token</span><span class="v">${fmtNum(ctx.cumulative_tokens || 0)}</span><span class="s">输出 ${fmtNum(ctx.total_output_tokens || 0)}</span></div>
+    <div class="kpi"><span class="k">缓存命中率</span><span class="v" style="color:var(--green)">${fmtPct(ctx.avg_cache_hit_rate)}</span><span class="s">跌落 ${ctx.cache_drop_count || 0} 次 · 压缩 ${ctx.compaction_count || 0} 次</span></div>
+    <div class="kpi"><span class="k">估算费用 / 缓存已省</span><span class="v">${fmtCost(ctx.estimated_cost_usd)}</span><span class="s" style="color:var(--green)">已省 ${fmtCost(ctx.estimated_cache_savings_usd || 0)} (${ctx.cache_savings_pct || 0}%)</span></div>
+    <div class="kpi"><span class="k">吐字速度 / 重试</span><span class="v">${ctx.avg_tps || 0} t/s</span><span class="s">失败重试 ${stats.failure_count || 0} 次</span></div>
+  </section>
+
+  <section class="card">
+    <div class="chdr"><span>上下文窗口增长曲线</span><span class="mono" style="font-size:11px;color:var(--muted)">${turns.length} 轮模型调用</span></div>
+    ${svgChart}
+  </section>
+
+  ${health && (health.findings || []).length ? `
+  <section class="card">
+    <div class="chdr"><span>健康体检与优化处方</span><span class="pill ${health.score >= 72 ? 'ok' : 'bad'}">${health.score}/100 · ${clean(health.label)}</span></div>
+    ${health.findings.map((f) => `<div class="item"><strong>${clean(f.title)}</strong><div style="color:var(--muted);margin-top:2px">${clean(f.detail)}</div></div>`).join('')}
+  </section>` : ''}
+
+  ${drops.length ? `
+  <section class="card">
+    <div class="chdr"><span>缓存跌落归因</span><span class="mono" style="font-size:11px;color:var(--muted)">${drops.length} 次</span></div>
+    ${drops.slice(0, 8).map((d) => `<div class="item"><span class="mono"><strong>#${d.step_index}</strong> · ${clean(d.cause_label)} · <span style="color:var(--red)">${fmtPct(d.prev_hit_rate)} → ${fmtPct(d.hit_rate)}</span></span><div style="color:var(--muted);margin-top:2px">${clean(d.cause_detail)}</div></div>`).join('')}
+  </section>` : ''}
+
+  ${uTurns.length ? `
+  <section class="card">
+    <div class="chdr"><span>轮次耗时明细（最近 20 轮）</span></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>轮次</th><th>触发提示词</th><th>耗时</th><th>缓存命中</th><th>重试</th></tr></thead><tbody>
+      ${uTurns.slice(-20).map((u) => `<tr><td class="mono">#${u.turn_num}</td><td>${clean(String(u.trigger || '—').slice(0, 80))}</td><td class="mono">${fmtPreciseDur(u.total_s)}</td><td class="mono" style="color:var(--green)">${fmtPct(u.cache_hit_rate)}</td><td class="mono">${u.retry_count || 0}</td></tr>`).join('')}
+    </tbody></table></div>
+  </section>` : ''}
+
+  ${files.length ? `
+  <section class="card">
+    <div class="chdr"><span>涉及文件清单（Top 20）</span></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>文件</th><th>读 / 改 / 写</th><th>估算行变更</th><th>最近步骤</th></tr></thead><tbody>
+      ${files.map((f) => `<tr><td class="mono">${clean(f.short_path || f.path)}</td><td class="mono">${f.read || 0} / ${f.edit || 0} / ${f.write || 0}</td><td class="mono"><span style="color:var(--green)">+${f.added_lines || 0}</span> <span style="color:var(--red)">-${f.removed_lines || 0}</span></td><td class="mono">#${f.last_idx}</td></tr>`).join('')}
+    </tbody></table></div>
+  </section>` : ''}
+
+  ${cmds.length ? `
+  <section class="card">
+    <div class="chdr"><span>最近终端命令（Top 20）</span></div>
+    ${cmds.map((c) => `<div class="item mono" style="font-size:11px"><strong>#${c.idx} [${clean(c.program)}]</strong> ${c.exit_code !== null && c.exit_code !== undefined ? `(exit ${c.exit_code})` : ''} · $ ${clean(String(c.command || '').slice(0, 140))}</div>`).join('')}
+  </section>` : ''}
+
+  <div class="foot">Generated locally by AGY Context v2.0.0 · 100% Pure Read-Only · Zero External Assets</div>
+</div>
+</body>
+</html>`;
+    }
+
     function downloadTextFile(filename, text, mime = 'text/plain;charset=utf-8') {
       const blob = new Blob([text], { type: mime });
       const url = URL.createObjectURL(blob);
@@ -4664,9 +4939,10 @@
             </div>
             <pre id="expPreview" class="exp-pre"></pre>
             <div class="upd-actions">
-              <button id="expBtnJson" class="upd-act-btn">下载 JSON</button>
-              <button id="expBtnMd" class="upd-act-btn">下载 .md</button>
-              <button id="expBtnCopy" class="upd-act-btn primary">复制 Markdown</button>
+              <button id="expBtnJson" class="upd-act-btn">${tr('下载 JSON', 'JSON')}</button>
+              <button id="expBtnHtml" class="upd-act-btn">${tr('下载交互 HTML', 'Interactive HTML')}</button>
+              <button id="expBtnMd" class="upd-act-btn">${tr('下载 .md', '.md')}</button>
+              <button id="expBtnCopy" class="upd-act-btn primary">${tr('复制 Markdown', 'Copy MD')}</button>
             </div>
           </div>
         </div>`;
@@ -4712,6 +4988,13 @@
         const cid = (state.lastData?.session?.conversation_id || 'session').slice(0, 8);
         downloadTextFile(`agy-context-${cid}.md`, md, 'text/markdown;charset=utf-8');
         showToast('已导出 Markdown 报告');
+      });
+
+      $('expBtnHtml').addEventListener('click', () => {
+        const html = buildStandaloneHtmlReport(state.lastData, { redact: chkRedact.checked });
+        const cid = (state.lastData?.session?.conversation_id || 'session').slice(0, 8);
+        downloadTextFile(`agy-context-${cid}-report.html`, html, 'text/html;charset=utf-8');
+        showToast(tr('已导出独立可交互 HTML 报告', 'Exported interactive HTML report'));
       });
 
       $('expBtnJson').addEventListener('click', () => {
@@ -5044,6 +5327,271 @@
       syncAlertBellBadge();
     }
 
+    // ---------- COMMAND PALETTE (⌘K / Ctrl+K Quick Command Center) ----------
+    function initCommandPalette() {
+      const html = `
+        <div id="cmdkBackdrop" class="cmdk-backdrop" role="dialog" aria-modal="true" aria-label="Command Palette">
+          <div class="cmdk-box">
+            <div class="cmdk-top">
+              <span class="cmdk-ico">⌘</span>
+              <input id="cmdkInput" class="cmdk-input" type="text" autocomplete="off" spellcheck="false" />
+              <span class="kbd">Esc</span>
+            </div>
+            <div id="cmdkList" class="cmdk-list"></div>
+            <div class="cmdk-foot">
+              <span><span class="kbd">↑</span> <span class="kbd">↓</span> ${tr('选择', 'Navigate')}</span>
+              <span><span class="kbd">↵</span> ${tr('执行', 'Run')}</span>
+              <span><span class="kbd">#N</span> ${tr('直达步骤', 'Jump to step')}</span>
+            </div>
+          </div>
+        </div>`;
+      document.body.insertAdjacentHTML('beforeend', html);
+
+      const backdrop = $('cmdkBackdrop');
+      const input = $('cmdkInput');
+      const listEl = $('cmdkList');
+      let curItems = [];
+      let activeIdx = 0;
+
+      function buildPaletteItems(rawQuery) {
+        const q = String(rawQuery || '').trim();
+        const ql = q.toLowerCase();
+        const items = [];
+        const data = state.lastData || {};
+
+        // 1. Direct #step jump when user types a number or #123
+        const stepM = /^#?(\d+)$/.exec(q);
+        if (stepM) {
+          const idx = Number(stepM[1]);
+          items.push({
+            group: tr('直达', 'Jump'),
+            title: tr(`跳转到步骤 #${idx}`, `Jump to step #${idx}`),
+            sub: tr('在实时流中定位并高亮该步骤', 'Locate & highlight in Live Tail'),
+            badge: `#${idx}`,
+            run: () => jumpToLiveStep(idx),
+          });
+        }
+
+        // 2. Smart contextual actions
+        if (data.health?.smart_compact_cmd) {
+          items.push({
+            group: tr('智能处方', 'Smart Actions'),
+            title: tr('复制定制 /compact 压缩指令', 'Copy Tailored /compact Command'),
+            sub: `${tr('健康分', 'Health')} ${data.health.score}/100 (${data.health.grade})`,
+            badge: '/compact',
+            kw: 'compact health doctor compress 压缩 处方',
+            run: () => navigator.clipboard?.writeText(data.health.smart_compact_cmd).then(() => showToast(tr('已复制定制 /compact 指令', 'Copied tailored /compact'))).catch(() => {}),
+          });
+        }
+        if (data.stats?.last_error?.idx) {
+          items.push({
+            group: tr('智能处方', 'Smart Actions'),
+            title: tr(`定位最近一次失败 (#${data.stats.last_error.idx})`, `Jump to Latest Error (#${data.stats.last_error.idx})`),
+            sub: String(data.stats.last_error.summary || '').slice(0, 60),
+            badge: 'Error',
+            kw: 'error retry fail 报错 失败',
+            run: () => jumpToLiveStep(data.stats.last_error.idx),
+          });
+        }
+        const heaviest0 = data.context?.heaviest_steps?.[0];
+        if (heaviest0) {
+          items.push({
+            group: tr('智能处方', 'Smart Actions'),
+            title: tr(`定位最占上下文步骤 (#${heaviest0.step_index})`, `Jump to Heaviest Step (#${heaviest0.step_index})`),
+            sub: `${heaviest0.label} · ≈${fmtNum(heaviest0.approx_tokens)} tok`,
+            badge: 'Heavy',
+            kw: 'heavy bloat token 最重 上下文',
+            run: () => jumpToLiveStep(heaviest0.step_index),
+          });
+        }
+        if ((data.context?.cache_drop_events || []).length) {
+          items.push({
+            group: tr('智能处方', 'Smart Actions'),
+            title: tr('查看缓存跌落根因归因', 'Inspect Cache Drop Root Causes'),
+            sub: `${data.context.cache_drop_events.length} ${tr('次跌落', 'drops')}`,
+            badge: 'Cache',
+            kw: 'cache drop 缓存 跌落 归因',
+            run: () => {
+              switchTab('context');
+              setTimeout(() => $('ctxCacheDropCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+            },
+          });
+        }
+
+        // 3. Navigation tabs
+        const navs = [
+          ['live', tr('切换至：实时流', 'Tab: Live Tail'), '1', 'live tail stream 实时流'],
+          ['context', tr('切换至：上下文 & 健康体检', 'Tab: Context & Health'), '2', 'context cache health 上下文 健康'],
+          ['turns', tr('切换至：轮次统计 & 甘特图', 'Tab: Turns & Gantt'), '3', 'turns gantt stats 统计 轮次'],
+          ['fleet', tr('切换至：多 Agent 编队', 'Tab: Multi-Agent Fleet'), '4', 'fleet agent subagent 编队'],
+          ['activity', tr('切换至：命令 & 文件 Diff', 'Tab: Commands & Files'), '5', 'commands files diff 命令 文件'],
+        ];
+        for (const [tabId, title, kbd, kw] of navs) {
+          items.push({ group: tr('标签导航', 'Navigation'), title, sub: '', badge: kbd, kw, run: () => switchTab(tabId) });
+        }
+
+        // 4. Core actions & preferences
+        items.push(
+          {
+            group: tr('常用操作', 'Actions'),
+            title: tr('导出复盘报告（Markdown / JSON / HTML）', 'Export Report (Markdown / JSON / HTML)'),
+            sub: tr('含默认隐私脱敏与独立可交互 HTML', 'Redacted MD, JSON & standalone HTML'),
+            badge: 'e',
+            kw: 'export markdown html json report 导出 报告',
+            run: () => { if (typeof window.__agyOpenExport === 'function') window.__agyOpenExport(); },
+          },
+          {
+            group: tr('常用操作', 'Actions'),
+            title: tr('打开主动异常提醒规则', 'Open Proactive Alert Rules'),
+            sub: tr('静默卡死 / 压缩线 / 缓存跌落 / 重试阈值', 'Silence / Compaction / Cache / Retries'),
+            badge: '🔔',
+            kw: 'alert bell notification sound 提醒 告警 铃铛',
+            run: () => $('alertBellBtn')?.click(),
+          },
+          {
+            group: tr('偏好设置', 'Preferences'),
+            title: tr('切换主题（跟随宿主 / 深色 / 浅色）', 'Cycle Theme (Auto / Dark / Light)'),
+            sub: '',
+            badge: 't',
+            kw: 'theme dark light auto 主题 深色 浅色',
+            run: () => {
+              if (typeof window.__agyGetThemePref === 'function' && typeof window.__agySetThemePref === 'function') {
+                const cur = window.__agyGetThemePref();
+                const next = cur === 'auto' ? 'dark' : (cur === 'dark' ? 'light' : 'auto');
+                window.__agySetThemePref(next);
+                showToast(tr(`主题已切换：${next}`, `Theme: ${next}`));
+              }
+            },
+          },
+          {
+            group: tr('偏好设置', 'Preferences'),
+            title: tr('切换中英文界面 (中文 / English)', 'Toggle Language (中文 / English)'),
+            sub: '',
+            badge: 'l',
+            kw: 'language lang english chinese i18n 语言 英文 中文',
+            run: () => toggleUiLang(),
+          },
+          {
+            group: tr('偏好设置', 'Preferences'),
+            title: tr('切换费用币种 ($ USD / ¥ CNY)', 'Toggle Currency ($ USD / ¥ CNY)'),
+            sub: '',
+            badge: state.currency === 'CNY' ? '¥' : '$',
+            kw: 'currency usd cny cost 币种 人民币 美元',
+            run: () => {
+              state.currency = state.currency === 'CNY' ? 'USD' : 'CNY';
+              try { localStorage.setItem('agy_ctx_ccy', state.currency); } catch {}
+              state.lastCtxSig = ''; state.lastFleetSig = '';
+              if (state.lastData) render(state.lastData);
+              showToast(state.currency === 'CNY' ? '¥ CNY' : '$ USD');
+            },
+          },
+          {
+            group: tr('常用操作', 'Actions'),
+            title: tr('立即刷新会话数据', 'Refresh Session Telemetry'),
+            sub: '',
+            badge: 'r',
+            kw: 'refresh reload 刷新',
+            run: () => { fetchActivity(); showToast(tr('正在刷新数据…', 'Refreshing…')); },
+          },
+        );
+
+        // 5. Recent sessions switcher
+        for (const s of (data.sessions || []).slice(0, 12)) {
+          const isCur = s.conversation_id === data.session?.conversation_id;
+          items.push({
+            group: tr('切换会话', 'Switch Session'),
+            title: `${s.is_running ? '● ' : '○ '}${s.title}`,
+            sub: `${isCur ? tr('当前会话 · ', 'Current · ') : ''}#${s.step_count} ${tr('步', 'steps')}`,
+            badge: s.is_running ? tr('运行中', 'Live') : s.conversation_id.slice(0, 6),
+            kw: `session switch ${s.title} ${s.conversation_id}`,
+            run: () => selectSession(s.conversation_id, true),
+          });
+        }
+
+        if (!ql) return items.slice(0, 16);
+        const toks = ql.split(/\s+/).filter(Boolean);
+        return items.filter((it) => {
+          const hay = `${it.group} ${it.title} ${it.sub} ${it.badge || ''} ${it.kw || ''}`.toLowerCase();
+          return toks.every((t) => hay.includes(t));
+        }).slice(0, 16);
+      }
+
+      function renderList() {
+        curItems = buildPaletteItems(input.value);
+        if (activeIdx >= curItems.length) activeIdx = Math.max(0, curItems.length - 1);
+        if (!curItems.length) {
+          listEl.innerHTML = `<div class="cmdk-empty">${tr('没有匹配的命令或会话', 'No matching commands or sessions')}</div>`;
+          return;
+        }
+        let lastGroup = '';
+        listEl.innerHTML = curItems.map((it, i) => {
+          const grpHdr = it.group !== lastGroup ? `<div class="cmdk-grp">${esc(it.group)}</div>` : '';
+          lastGroup = it.group;
+          return `${grpHdr}<div class="cmdk-item${i === activeIdx ? ' active' : ''}" data-cmdk-idx="${i}">
+            <div class="cmdk-item-main">
+              <div class="cmdk-item-title">${esc(it.title)}</div>
+              ${it.sub ? `<div class="cmdk-item-sub">${esc(it.sub)}</div>` : ''}
+            </div>
+            ${it.badge ? `<span class="cmdk-badge">${esc(it.badge)}</span>` : ''}
+          </div>`;
+        }).join('');
+        listEl.querySelectorAll('[data-cmdk-idx]').forEach((row) => {
+          row.addEventListener('mouseenter', () => {
+            activeIdx = Number(row.dataset.cmdkIdx);
+            listEl.querySelectorAll('.cmdk-item').forEach((el, j) => el.classList.toggle('active', j === activeIdx));
+          });
+          row.addEventListener('click', () => runAt(Number(row.dataset.cmdkIdx)));
+        });
+      }
+
+      function runAt(idx) {
+        const it = curItems[idx];
+        closePalette();
+        if (it && typeof it.run === 'function') it.run();
+      }
+
+      function openPalette() {
+        input.placeholder = tr('输入命令、会话名或 #步骤号…', 'Type a command, session name, or #step…');
+        input.value = '';
+        activeIdx = 0;
+        renderList();
+        backdrop.classList.add('open');
+        setTimeout(() => input.focus(), 10);
+      }
+
+      function closePalette() {
+        backdrop.classList.remove('open');
+      }
+
+      window.__agyOpenPalette = openPalette;
+      window.__agyClosePalette = closePalette;
+
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closePalette(); });
+      input.addEventListener('input', () => { activeIdx = 0; renderList(); });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (curItems.length) { activeIdx = (activeIdx + 1) % curItems.length; renderList(); listEl.querySelector('.cmdk-item.active')?.scrollIntoView({ block: 'nearest' }); }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (curItems.length) { activeIdx = (activeIdx - 1 + curItems.length) % curItems.length; renderList(); listEl.querySelector('.cmdk-item.active')?.scrollIntoView({ block: 'nearest' }); }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          runAt(activeIdx);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          closePalette();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          backdrop.classList.contains('open') ? closePalette() : openPalette();
+        }
+      });
+    }
+
     // ---------- KEYBOARD SHORTCUTS, PREFERENCES POPOVER & THEME SWITCHER ----------
     function initThemeAndShortcuts() {
       const prefsBtn = $('prefsBtn');
@@ -5111,6 +5659,10 @@
             </div>
           </div>
           <div class="prefs-sep"></div>
+          <button class="prefs-action" id="prefsOpenCmdk" type="button">
+            <span>${tr('极速命令面板', 'Command Palette')}</span>
+            <span class="kbd">⌘K</span>
+          </button>
           <button class="prefs-action" id="prefsOpenHelp" type="button">
             <span>${tr('键盘快捷键说明', 'Keyboard Shortcuts')}</span>
             <span class="kbd">?</span>
@@ -5124,6 +5676,11 @@
         });
         prefsMenu.querySelectorAll('[data-pref-ccy]').forEach((b) => {
           b.addEventListener('click', (e) => { e.stopPropagation(); applyCurrency(b.dataset.prefCcy); });
+        });
+        $('prefsOpenCmdk')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closePrefs();
+          if (typeof window.__agyOpenPalette === 'function') window.__agyOpenPalette();
         });
         $('prefsOpenHelp')?.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -5174,6 +5731,7 @@
         const gridEl = $('helpShortcutGrid');
         if (!gridEl) return;
         gridEl.innerHTML = `
+          <div class="shortcut-row"><span>${tr('极速命令面板', 'Command Palette')}</span><span class="kbd">⌘K</span></div>
           <div class="shortcut-row"><span>${tr('切换 5 个标签页', 'Switch 5 tabs')}</span><span><span class="kbd">1</span>–<span class="kbd">5</span></span></div>
           <div class="shortcut-row"><span>${tr('聚焦当前页搜索', 'Focus search')}</span><span class="kbd">/</span></div>
           <div class="shortcut-row"><span>${tr('检查器上一条 / 下一条', 'Prev / Next item')}</span><span><span class="kbd">k</span> / <span class="kbd">j</span></span></div>
@@ -5612,11 +6170,12 @@
       });
     });
     $('btnCopyCompact').addEventListener('click', async () => {
+      const cmd = state.lastData?.health?.smart_compact_cmd || '/compact';
       try {
-        await navigator.clipboard.writeText('/compact');
-        showToast('已复制 /compact');
+        await navigator.clipboard.writeText(cmd);
+        showToast(state.lastData?.health?.smart_compact_cmd ? tr('已复制定制 /compact 压缩指令', 'Copied tailored /compact') : tr('已复制 /compact', 'Copied /compact'));
       } catch (_) {
-        showToast('请在输入框输入 /compact');
+        showToast(tr('请在输入框输入 /compact', 'Type /compact in chat'));
       }
     });
 
@@ -6014,6 +6573,7 @@
     applyStaticI18n();
     initExportController();
     initAlertController();
+    initCommandPalette();
     initThemeAndShortcuts();
 
     // Adaptive polling (2s when active, 12s idle backoff for finished sessions) + 1s silence ticker

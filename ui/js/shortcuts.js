@@ -65,6 +65,10 @@
             </div>
           </div>
           <div class="prefs-sep"></div>
+          <button class="prefs-action" id="prefsOpenCmdk" type="button">
+            <span>${tr('极速命令面板', 'Command Palette')}</span>
+            <span class="kbd">⌘K</span>
+          </button>
           <button class="prefs-action" id="prefsOpenHelp" type="button">
             <span>${tr('键盘快捷键说明', 'Keyboard Shortcuts')}</span>
             <span class="kbd">?</span>
@@ -78,6 +82,11 @@
         });
         prefsMenu.querySelectorAll('[data-pref-ccy]').forEach((b) => {
           b.addEventListener('click', (e) => { e.stopPropagation(); applyCurrency(b.dataset.prefCcy); });
+        });
+        $('prefsOpenCmdk')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closePrefs();
+          if (typeof window.__agyOpenPalette === 'function') window.__agyOpenPalette();
         });
         $('prefsOpenHelp')?.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -128,6 +137,7 @@
         const gridEl = $('helpShortcutGrid');
         if (!gridEl) return;
         gridEl.innerHTML = `
+          <div class="shortcut-row"><span>${tr('极速命令面板', 'Command Palette')}</span><span class="kbd">⌘K</span></div>
           <div class="shortcut-row"><span>${tr('切换 5 个标签页', 'Switch 5 tabs')}</span><span><span class="kbd">1</span>–<span class="kbd">5</span></span></div>
           <div class="shortcut-row"><span>${tr('聚焦当前页搜索', 'Focus search')}</span><span class="kbd">/</span></div>
           <div class="shortcut-row"><span>${tr('检查器上一条 / 下一条', 'Prev / Next item')}</span><span><span class="kbd">k</span> / <span class="kbd">j</span></span></div>

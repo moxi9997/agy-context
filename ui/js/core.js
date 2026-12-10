@@ -55,6 +55,7 @@
       browserMode: 'full', // 'full' | 'delta'
       browserCompare: 'step', // 'step' | 'turn'
       expandAllDrops: false,
+      healthOpen: false,
       currency: localStorage.getItem('agy_ctx_ccy') || 'USD', // 'USD' | 'CNY'
       pollIntervalMs: 2000,
 
@@ -322,6 +323,7 @@
       state.openDiffKeys.clear();
       state.closedDiffKeys.clear();
       state.expandAllDrops = false;
+      state.healthOpen = false;
       state.pinnedTurnIdx = null;
       state.openTurns.clear();
       state.openSubsteps.clear();
