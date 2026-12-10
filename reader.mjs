@@ -745,6 +745,12 @@ function estimateCostUsd(inp, cacheRead, out, modelName = '') {
   );
 }
 
+function estimateCacheSavingsUsd(cacheRead, modelName = '') {
+  const [pIn, pCache] = getModelPricing(modelName);
+  const diff = Math.max(0, pIn - pCache);
+  return (Math.max(0, Number(cacheRead || 0)) / 1_000_000) * diff;
+}
+
 function cleanUserText(raw) {
   if (!raw || typeof raw !== 'string') return '';
   return collapseWs(
@@ -1272,7 +1278,7 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
   const minStepIdx = scopedTurns.length ? scopedTurns[0].step_index : 0;
   const scopedSteps = viewMode === 'window' && lastCompactionIdx > 0 ? allSteps.filter((s) => s.step_index >= minStepIdx) : allSteps;
 
-  let totalIn = 0, totalCache = 0, totalOut = 0, totalCostUsd = 0;
+  let totalIn = 0, totalCache = 0, totalOut = 0, totalCostUsd = 0, totalSavingsUsd = 0;
   const validTps = [];
   for (const t of scopedTurns) {
     totalIn += t.input_tokens;
@@ -1324,6 +1330,13 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
   ];
 
   const costUsd = viewMode === 'full' ? totalTurnCostUsd : scopedTurns.reduce((acc, t) => acc + estimateCostUsd(t.input_tokens, t.cache_read_tokens, t.output_tokens, t.model), 0);
+  const cacheSavingsUsd = (viewMode === 'full' ? allTurns : scopedTurns).reduce(
+    (acc, t) => acc + estimateCacheSavingsUsd(t.cache_read_tokens, t.model),
+    0,
+  );
+  const cacheSavingsPct = (costUsd + cacheSavingsUsd) > 1e-6
+    ? Math.round((cacheSavingsUsd / (costUsd + cacheSavingsUsd)) * 1000) / 10
+    : 0;
   const modelList = Array.from(modelStats.entries())
     .sort((a, b) => b[1].turns - a[1].turns)
     .slice(0, 6)
@@ -1421,6 +1434,8 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
       : cacheDropEvents
     ).slice(-30).reverse(),
     estimated_cost_usd: Math.round(costUsd * 1000) / 1000,
+    estimated_cache_savings_usd: Math.round(cacheSavingsUsd * 1000) / 1000,
+    cache_savings_pct: cacheSavingsPct,
     avg_tps: Math.round(avgTps * 10) / 10,
     peak_tps: Math.round(peakTps * 10) / 10,
     latest_tps: Math.round(latestTps * 10) / 10,
@@ -2458,6 +2473,8 @@ export function readAnalytics(rangeName = '7d') {
       avg_cache_hit_rate: 0,
       avg_tps: 0,
       estimated_cost_usd: 0,
+      estimated_cache_savings_usd: 0,
+      cache_savings_pct: 0,
       total_failures: 0,
     },
     daily_7d: [],
@@ -2507,7 +2524,7 @@ export function readAnalytics(rangeName = '7d') {
   const prevCutoff = cutoff > 0 ? cutoff - (now - cutoff) : 0;
   const prevAcc = { sessions: 0, tokens: 0, cost_usd: 0, in_tokens: 0, cache_tokens: 0, failures: 0 };
 
-  let totalIn = 0, totalCache = 0, totalOut = 0, totalCostUsd = 0;
+  let totalIn = 0, totalCache = 0, totalOut = 0, totalCostUsd = 0, totalSavingsUsd = 0;
   let totalTurnsCnt = 0, totalToolCalls = 0;
   let totalModelSec = 0, totalToolSec = 0, totalRetrySec = 0;
   let tpsSum = 0, tpsCnt = 0, totalFailures = 0, runningCnt = 0;
@@ -2585,7 +2602,9 @@ export function readAnalytics(rangeName = '7d') {
     const sOut = rep.total_output_tokens;
     const sTok = sIn + sCache + sOut;
     const sCost = Number(rep.estimated_cost_usd || 0);
+    const sSavings = Number(rep.estimated_cache_savings_usd || 0);
     totalCostUsd += sCost;
+    totalSavingsUsd += sSavings;
 
     totalIn += sIn;
     totalCache += sCache;
@@ -2640,6 +2659,7 @@ export function readAnalytics(rangeName = '7d') {
       total_tokens: sTok,
       cache_hit_rate: rep.avg_cache_hit_rate,
       estimated_cost_usd: Math.round(sCost * 1000) / 1000,
+      estimated_cache_savings_usd: Math.round(sSavings * 1000) / 1000,
       failure_count: failCnt,
       model: rep.model,
       workspace: wsLabel,
@@ -2777,6 +2797,10 @@ export function readAnalytics(rangeName = '7d') {
     avg_cache_hit_rate: curCacheRate,
     avg_tps: tpsCnt > 0 ? Math.round((tpsSum / tpsCnt) * 10) / 10 : 0,
     estimated_cost_usd: Math.round(totalCostUsd * 100) / 100,
+    estimated_cache_savings_usd: Math.round(totalSavingsUsd * 100) / 100,
+    cache_savings_pct: (totalCostUsd + totalSavingsUsd) > 1e-6
+      ? Math.round((totalSavingsUsd / (totalCostUsd + totalSavingsUsd)) * 1000) / 10
+      : 0,
     total_failures: totalFailures,
   };
   out.daily_7d = daily7d;
@@ -2996,6 +3020,7 @@ function summarizeSessionForCompare(act) {
     active_context_tokens: Number(ctx.active_context_tokens || 0),
     total_output_tokens: Number(ctx.total_output_tokens || 0),
     estimated_cost_usd: Number(ctx.estimated_cost_usd || 0),
+    estimated_cache_savings_usd: Number(ctx.estimated_cache_savings_usd || 0),
     failure_count: Number(act.stats?.failure_count || 0),
     command_count: Number(act.commands?.total || 0),
     file_count: Number(act.files?.unique_files || 0),
@@ -3027,6 +3052,7 @@ export function compareSessions(sessionA, sessionB) {
     { key: 'cumulative_tokens', higherBetter: false },
     { key: 'active_context_tokens', higherBetter: false },
     { key: 'estimated_cost_usd', higherBetter: false },
+    { key: 'estimated_cache_savings_usd', higherBetter: true },
     { key: 'failure_count', higherBetter: false },
     { key: 'command_count', higherBetter: null },
     { key: 'file_count', higherBetter: null },
@@ -3056,6 +3082,7 @@ export const __testables = {
   extractWorkspaceLabel,
   getModelPricing,
   estimateCostUsd,
+  estimateCacheSavingsUsd,
   buildCompactDiffHunks,
   analyzeTranscript,
   analyzeSessionDb,

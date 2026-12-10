@@ -1637,7 +1637,7 @@
             <button id="prefsBtn" class="icon-btn" title="偏好设置（主题 / 语言 / 币种 / 快捷键）">⚙</button>
             <div id="prefsMenu" class="prefs-pop" role="menu" aria-label="偏好设置"></div>
           </div>
-          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v1.5.1</button>
+          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v1.6.0</button>
         </div>
       </div>
 
@@ -3462,9 +3462,9 @@
                 <div class="donut-row">
                   ${tokDonut}
                   <div style="display:flex;flex-direction:column;gap:3px;font-size:10.5px;font-family:var(--mono)">
-                    <span style="color:var(--green)">缓存 ${fmtPct(ctx.avg_cache_hit_rate)}</span>
-                    <span>输出 ${fmtNum(ctx.total_output_tokens)}</span>
-                    <span style="color:var(--text-muted)">${fmtCost(ctx.estimated_cost_usd)}</span>
+                    <span style="color:var(--green)">${tr('缓存', 'Hit')} ${fmtPct(ctx.avg_cache_hit_rate)}</span>
+                    <span>${tr('输出', 'Out')} ${fmtNum(ctx.total_output_tokens)}</span>
+                    <span style="color:var(--text-muted)">${fmtCost(ctx.estimated_cost_usd)}${ctx.estimated_cache_savings_usd > 0 ? ` · <span style="color:var(--green)">${tr('省', 'Saved')} ${fmtCost(ctx.estimated_cache_savings_usd)}</span>` : ''}</span>
                   </div>
                 </div>
                 <div class="donut-row">
@@ -3511,7 +3511,7 @@
                 <div class="stat-box">
                   <span class="k">${tr('估算费用 (参考)', 'Est. Cost')}</span>
                   <span class="v">${fmtCost(ctx.estimated_cost_usd)}</span>
-                  <span class="sub">${tr('按模型分阶梯估算', 'Tiered model pricing')}</span>
+                  <span class="sub" style="${ctx.estimated_cache_savings_usd > 0 ? 'color:var(--green)' : ''}">${ctx.estimated_cache_savings_usd > 0 ? `${tr('缓存已省', 'Saved')} ${fmtCost(ctx.estimated_cache_savings_usd)} (${ctx.cache_savings_pct || 0}%)` : tr('按模型分阶梯估算', 'Tiered model pricing')}</span>
                 </div>
               </div>
               <div>
@@ -4572,7 +4572,7 @@
       lines.push(`| 缓存命中率（最新 / 平均） | ${fmtPct(ctx.latest_cache_hit_rate)} / ${fmtPct(ctx.avg_cache_hit_rate)} |`);
       lines.push(`| 缓存跌落 / 自动压缩 | ${ctx.cache_drop_count || 0} 次 / ${ctx.compaction_count || 0} 次 |`);
       lines.push(`| 吐字速度（均值 / 峰值） | ${ctx.avg_tps || 0} / ${ctx.peak_tps || 0} tok/s |`);
-      lines.push(`| 估算参考费用 | ${fmtCost(ctx.estimated_cost_usd)} |`);
+      lines.push(`| 估算参考费用 | ${fmtCost(ctx.estimated_cost_usd)}${ctx.estimated_cache_savings_usd > 0 ? `（缓存已省 ${fmtCost(ctx.estimated_cache_savings_usd)} / ${ctx.cache_savings_pct || 0}%）` : ''} |`);
       lines.push(`| 耗时拆解（等待 / 生成 / 工具 / 重试） | ${fmtDuration(tsum.wait_s)} / ${fmtDuration(tsum.gen_s)} / ${fmtDuration(tsum.tool_s)} / ${fmtDuration(tsum.retry_s)} |`);
       lines.push(`| 失败重试 / 终端命令 / 涉及文件 | ${stats.failure_count || 0} 次 / ${cmds.total || 0} 条 / ${files.unique_files || 0} 个 |`);
       lines.push('');

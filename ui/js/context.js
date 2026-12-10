@@ -302,9 +302,9 @@
                 <div class="donut-row">
                   ${tokDonut}
                   <div style="display:flex;flex-direction:column;gap:3px;font-size:10.5px;font-family:var(--mono)">
-                    <span style="color:var(--green)">缓存 ${fmtPct(ctx.avg_cache_hit_rate)}</span>
-                    <span>输出 ${fmtNum(ctx.total_output_tokens)}</span>
-                    <span style="color:var(--text-muted)">${fmtCost(ctx.estimated_cost_usd)}</span>
+                    <span style="color:var(--green)">${tr('缓存', 'Hit')} ${fmtPct(ctx.avg_cache_hit_rate)}</span>
+                    <span>${tr('输出', 'Out')} ${fmtNum(ctx.total_output_tokens)}</span>
+                    <span style="color:var(--text-muted)">${fmtCost(ctx.estimated_cost_usd)}${ctx.estimated_cache_savings_usd > 0 ? ` · <span style="color:var(--green)">${tr('省', 'Saved')} ${fmtCost(ctx.estimated_cache_savings_usd)}</span>` : ''}</span>
                   </div>
                 </div>
                 <div class="donut-row">
@@ -351,7 +351,7 @@
                 <div class="stat-box">
                   <span class="k">${tr('估算费用 (参考)', 'Est. Cost')}</span>
                   <span class="v">${fmtCost(ctx.estimated_cost_usd)}</span>
-                  <span class="sub">${tr('按模型分阶梯估算', 'Tiered model pricing')}</span>
+                  <span class="sub" style="${ctx.estimated_cache_savings_usd > 0 ? 'color:var(--green)' : ''}">${ctx.estimated_cache_savings_usd > 0 ? `${tr('缓存已省', 'Saved')} ${fmtCost(ctx.estimated_cache_savings_usd)} (${ctx.cache_savings_pct || 0}%)` : tr('按模型分阶梯估算', 'Tiered model pricing')}</span>
                 </div>
               </div>
               <div>

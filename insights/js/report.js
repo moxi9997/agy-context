@@ -44,6 +44,7 @@ function buildPeriodReportMarkdown(analytics, { redact = true } = {}) {
   lines.push(`| ${trApp('会话总数', 'Sessions')} | ${k.session_count} (${trApp('运行中', 'running')} ${k.running_count}) | ${pc.has_prev ? fmtSignedPct(d.sessions_pct || 0) : '—'} |`);
   lines.push(`| ${trApp('累计 Token', 'Total Tokens')} | ${ve(k.total_tokens)} (${k.total_turns || 0} ${trApp('轮', 'turns')}) | ${pc.has_prev ? fmtSignedPct(d.tokens_pct || 0) : '—'} |`);
   lines.push(`| ${trApp('估算参考费用', 'Estimated Cost')} | ${fmtCostApp(k.estimated_cost_usd)} | ${pc.has_prev ? fmtSignedPct(d.cost_pct || 0) : '—'} |`);
+  lines.push(`| ${trApp('缓存命中已省费用', 'Cache Savings')} | ${fmtCostApp(k.estimated_cache_savings_usd || 0)} (${k.cache_savings_pct || 0}%) | — |`);
   lines.push(`| ${trApp('平均缓存命中率', 'Avg Cache Hit')} | ${uo(k.avg_cache_hit_rate)} | ${pc.has_prev ? fmtSignedPp(d.cache_pp || 0) : '—'} |`);
   lines.push(`| ${trApp('平均吐字速度', 'Avg Speed')} | ${k.avg_tps || 0} tok/s | — |`);
   lines.push(`| ${trApp('工具调用 / 活跃时长', 'Tool Calls / Active Time')} | ${ve(k.total_tool_calls)} / ${Re(k.total_active_sec)} | — |`);

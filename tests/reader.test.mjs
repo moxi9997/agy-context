@@ -175,3 +175,12 @@ test('compareSessions validates inputs gracefully when session IDs are missing',
   assert.equal(res.ok, false);
   assert.deepEqual(res.metrics, []);
 });
+
+test('estimateCacheSavingsUsd computes exact dollar savings vs uncached input', () => {
+  const { estimateCostUsd, estimateCacheSavingsUsd } = __testables;
+  const uncached = estimateCostUsd(1_000_000, 0, 0, 'claude-sonnet-4');
+  const cached = estimateCostUsd(0, 1_000_000, 0, 'claude-sonnet-4');
+  const saved = estimateCacheSavingsUsd(1_000_000, 'claude-sonnet-4');
+  assert.ok(saved > 0, 'Cache savings should be positive');
+  assert.ok(Math.abs((cached + saved) - uncached) < 1e-6, 'cached + savings must equal uncached cost');
+});

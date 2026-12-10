@@ -35,6 +35,7 @@ function compareMetricMeta(key) {
     cumulative_tokens: { zh: '累计 Token 总量', en: 'Cumulative Tokens', fmt: (v) => ve(v) },
     active_context_tokens: { zh: '当前上下文占用', en: 'Active Context', fmt: (v) => ve(v) },
     estimated_cost_usd: { zh: '估算参考费用', en: 'Estimated Cost', fmt: (v) => fmtCostApp(v) },
+    estimated_cache_savings_usd: { zh: '缓存已省费用', en: 'Cache Savings', fmt: (v) => fmtCostApp(v) },
     failure_count: { zh: 'API 失败重试次数', en: 'API Retries', fmt: (v) => `${v}` },
     command_count: { zh: '终端命令数', en: 'Commands Run', fmt: (v) => `${v}` },
     file_count: { zh: '涉及文件数', en: 'Files Touched', fmt: (v) => `${v}` },

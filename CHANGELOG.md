@@ -1,0 +1,46 @@
+# Changelog
+
+All notable changes to **AGY Context** are documented in this file.
+
+## [1.6.0] - 2026-12-11
+### Added
+- **Cache Savings Quantification**: Computes exact USD/CNY cost savings (`estimated_cache_savings_usd` & `cache_savings_pct`) vs uncached input pricing across single sessions, global period analytics, Session A/B Compare, and Markdown reports.
+- **Period Budget Guard**: Configurable daily / 7-day / 30-day reference cost budgets in the Global Insights Dashboard with a calm color-coded progress strip (`ok / warn / danger`) and inline budget editor.
+- **Global Dashboard Parity**: Added collapsed-by-default **Turn Gantt Waterfall** inside single-session Turns view and a slimmed **`⚙` Preferences Popover** (Theme / Language / Currency) matching the Sidecar Workbench.
+- **Repository & CI Polish**: Added `CHANGELOG.md`, refreshed showcase screenshots with the `v1.6.0` slimmed header & cache savings, and upgraded GitHub Actions to native Node 24 (`actions/checkout@v7`, `actions/setup-node@v7`) with zero deprecation warnings.
+
+## [1.5.1] - 2026-12-10
+### Changed
+- **Slimmed Sidecar Header**: Consolidated low-frequency preferences (Theme, Language, Currency, Keyboard Shortcuts) into a compact **`⚙` Preferences Popover** while keeping shortcuts (`t / l / e / ?`) instant.
+- **Calmer Information Density**: Turn Gantt Waterfall and File Activity Unified Diff hunks now default to collapsed (expand on demand without scroll jump); Cache Drop Attribution collapses beyond top 2 entries.
+- **Zero False-Alarm Alert Baseline**: Initial session load establishes baseline watermarks so pre-existing historical drops or retries never flash a red bell badge on open.
+- **Clickable Diagnostic Banners**: Top warning banners jump directly to Cache Drop Attribution, Context, or Error steps.
+- **100% English i18n Coverage**: Finished remaining labels across Live Tail badges, Turn metrics, Fleet cards, and Global Dashboard detail headers.
+
+## [1.5.0] - 2026-12-10
+### Added
+- **Modular Global Insights Dashboard (`insights/`)**: Split `mcp/insights_app.html` into maintainable source modules + zero-dependency assembler `scripts/build-insights.mjs`.
+- **Period-over-Period Trends & Reports**: Added delta badges (`Δ% / ±pp`) vs previous equivalent period, Model & Project Cache Efficiency/Cost leaderboards, and one-click redacted Period Review Markdown reports.
+- **Cross-Session A/B Comparison**: Side-by-side scorecard (`compareSessions` / `GET /api/compare` / `compare_sessions` MCP tool) with winner badges and Markdown export.
+- **Turn Gantt Waterfall & File Unified Diffs**: 4-phase horizontal timing waterfall (`TTFT / Gen / Tools / Retry`) and color-coded unified diff previews in File Activity.
+- **Proactive Anomaly Alert Engine**: Configurable thresholds for stall silence, compaction ceiling, cache drop, and retry storms with 3-minute cooldown, optional Web Audio chime, and optional desktop notifications.
+- **Bilingual UI (`中文 / English`)**: Zero-dependency instant language toggle in both Sidecar and Global Dashboard (shortcut `l`).
+
+## [1.4.0] - 2026-12-09
+### Added
+- **Cache Drop Root-Cause Attribution**: Classifies drops into `model_switch`, `compaction`, `ttl_expired`, `large_injection`, and `prefix_shift` with invalidated token estimates and actionable tips.
+- **File Activity Dual-Pane Inspector**: Smooth sliding inspector with per-file chronological timelines and step jumps.
+- **Cross-Session Full-Text Search**: 64-session LRU search index (`GET /api/search` & `search_sessions` MCP tool) across commands, errors, files, and prompts.
+- **Session Review Export (Markdown / JSON)** with default-on privacy redaction.
+- **Power-User Keyboard Shortcuts** (`1–5`, `/`, `j/k`, `↑/↓`, `t`, `e`, `r`, `?`, `Esc`) and manual Theme Override (`Auto / Dark / Light`).
+- **Modular Sidecar UI (`ui/` + `scripts/build-ui.mjs`)**, zero-dependency `node:test` suite, 3-OS GitHub Actions CI, and bilingual READMEs.
+
+## [1.3.0 – 1.3.4] - 2026-12-06
+### Added & Fixed
+- Full Light & Dark theme adaptation with host CSS variable isolation (`--surface / --fg / --line`) and calm Linear-grade light palette.
+- Windows cross-platform hardening (`install.ps1`, NTFS case-insensitive paths, PowerShell/CMD command parsing).
+- Dynamic `> 50%` workspace-width ratio wide-mode switching with zero-flash GPU FLIP transitions and scroll anchoring.
+
+## [1.0.0 – 1.2.1] - 2026-12-05
+### Added
+- Initial pure Node.js (`node:sqlite` read-only) Antigravity Aux Pane Sidecar & Global Insights MCP App, 5-tab workbench, 3-level Turn breakdown, Multi-Agent Fleet view, and SHA-256 verified zero-dependency online self-updater.

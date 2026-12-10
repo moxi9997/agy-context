@@ -46,7 +46,7 @@
       lines.push(`| 缓存命中率（最新 / 平均） | ${fmtPct(ctx.latest_cache_hit_rate)} / ${fmtPct(ctx.avg_cache_hit_rate)} |`);
       lines.push(`| 缓存跌落 / 自动压缩 | ${ctx.cache_drop_count || 0} 次 / ${ctx.compaction_count || 0} 次 |`);
       lines.push(`| 吐字速度（均值 / 峰值） | ${ctx.avg_tps || 0} / ${ctx.peak_tps || 0} tok/s |`);
-      lines.push(`| 估算参考费用 | ${fmtCost(ctx.estimated_cost_usd)} |`);
+      lines.push(`| 估算参考费用 | ${fmtCost(ctx.estimated_cost_usd)}${ctx.estimated_cache_savings_usd > 0 ? `（缓存已省 ${fmtCost(ctx.estimated_cache_savings_usd)} / ${ctx.cache_savings_pct || 0}%）` : ''} |`);
       lines.push(`| 耗时拆解（等待 / 生成 / 工具 / 重试） | ${fmtDuration(tsum.wait_s)} / ${fmtDuration(tsum.gen_s)} / ${fmtDuration(tsum.tool_s)} / ${fmtDuration(tsum.retry_s)} |`);
       lines.push(`| 失败重试 / 终端命令 / 涉及文件 | ${stats.failure_count || 0} 次 / ${cmds.total || 0} 条 / ${files.unique_files || 0} 个 |`);
       lines.push('');

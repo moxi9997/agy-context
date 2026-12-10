@@ -19,6 +19,8 @@ const OUT_HTML = path.join(REPO_ROOT, 'mcp', 'insights_app.html');
 const JS_MODULES = [
   'js/i18n.js',
   'js/diff-render.js',
+  'js/budget.js',
+  'js/gantt.js',
   'js/report.js',
   'js/compare.js',
   'js/app-core.js',

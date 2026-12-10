@@ -43,11 +43,15 @@ test('ui.html has zero colliding host theme variables and supports both Light an
   assert.ok(ui.includes('renderTurnGanttHtml'), 'Missing Turn Gantt waterfall renderer');
   assert.ok(ui.includes('evaluateProactiveAlerts'), 'Missing proactive alert engine');
   assert.ok(ui.includes('toggleUiLang'), 'Missing bilingual i18n toggle in ui.html');
+  assert.ok(ui.includes('prefsMenu'), 'Missing header preferences popover in ui.html');
+  assert.ok(ui.includes('estimated_cache_savings_usd'), 'Missing cache savings display in ui.html');
 
   const app = fs.readFileSync(path.join(REPO_ROOT, 'mcp/insights_app.html'), 'utf8');
   assert.ok(app.includes(':root[data-theme="light"]'), 'Missing light theme palette in insights_app.html');
   assert.ok(app.includes('renderCompareView'), 'Missing Session A/B Compare view in insights_app.html');
   assert.ok(app.includes('buildPeriodReportMarkdown'), 'Missing Period Review Report generator in insights_app.html');
+  assert.ok(app.includes('renderSavingsAndBudgetStrip'), 'Missing Cache Savings & Budget Guard strip in insights_app.html');
+  assert.ok(app.includes('renderAppTurnGantt'), 'Missing collapsed-by-default Turn Gantt in insights_app.html');
   assert.ok(app.includes('toggleAppLang'), 'Missing bilingual i18n toggle in insights_app.html');
 });
 

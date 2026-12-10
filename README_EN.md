@@ -10,7 +10,7 @@
 [![Read-Only](https://img.shields.io/badge/SQLite-100%25%20read--only-a78bfa?style=flat-square)](#security--privacy)
 [![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-64748b?style=flat-square)](#installation)
 
-[简体中文](./README.md) · **English**
+[简体中文](./README.md) · **English** · [Changelog](./CHANGELOG.md)
 
 </div>
 
@@ -20,10 +20,13 @@
 
 ## Screenshots
 
+### Global Insights Dashboard: Period Trends + Cache Savings + Budget Guard
+![AGY Context Global Insights Dashboard](./docs/images/insights-overview-dark.png)
+
 ### Dark Cockpit: Context Timeline + Cache Drop Root-Cause Attribution + Context Browser
 ![AGY Context Dark Mode Cockpit](./docs/images/context-dark.png)
 
-### Light Theme (Calm Linear-Grade Palette): Auto-Follows Host or Manual Override
+### Light Theme (Calm Linear-Grade Palette): Slim `⚙` Header + Cache Savings Highlight
 ![AGY Context Light Theme](./docs/images/workbench-light.png)
 
 ### Turn Gantt Waterfall: 4-Phase Timing Breakdown (TTFT / Gen / Tools / Retries)
@@ -49,7 +52,8 @@
   - **File Activity Dual-Pane Inspector + Real Unified Diff (Enhanced in v1.5)**: Wide sliding inspector & narrow inline expand showing each file's full chronological timeline, line-change stats, **color-coded Unified Diff hunks**, and one-click jump to Live Tail steps.
 
 ### 2. Global Insights Dashboard (Sidebar MCP App)
-- **Cross-Session Analytics & Period Trends (New in v1.5)**: 6 core KPIs with **period-over-period delta badges (`Δ% / ±pp`)**, 7-day token & cost dual bar charts, 8-week activity heatmap, dual donut rings, and **Model / Project Cache Efficiency & Cost Leaderboards**.
+- **Cross-Session Analytics + Cache Savings & Budget Guard (New in v1.6)**: 6 core KPIs with **period-over-period delta badges (`Δ% / ±pp`)**, **Estimated Cache Savings** quantifying dollars & percentage saved vs uncached pricing, configurable **24h / 7d / 30d Budget Guard progress bar**, 7-day dual bar charts, 8-week heatmap, dual donuts, and **Model / Project Cache Efficiency & Cost Leaderboards**.
+- **Sidecar Parity**: Features the same slim `⚙` Preferences Popover, collapsed-by-default **Turn Gantt Waterfall**, and File Activity Unified Diff previews inside single-session drill-downs.
 - **Session A/B Compare (New in v1.5)**: Pick any 2 sessions from the cards wall (or click `⇄ Compare`) for a quantified side-by-side scorecard comparing total duration, TTFT, TPS, cache hit rate, cache drops, tokens, cost, and retries with winner highlights & Markdown export.
 - **One-Click Period Review Report (New in v1.5)**: Click `↓ Report` to generate a daily / weekly / monthly Markdown review report (with period deltas, model/project efficiency, Top 10 heaviest sessions, and default-on privacy redaction).
 - **Cross-Session Full-Text Search**: Search across historical sessions by `All / Commands / Errors / Files / Prompts` (backed by a 64-session LRU index cache) and click any hit to drill directly into that session.
@@ -144,7 +148,7 @@ agy-context/
 │   ├── build-release.mjs      # Release packager (zip + bundle.json.gz + manifest.json)
 │   ├── install.sh             # macOS / Linux installer
 │   └── install.ps1            # Windows PowerShell installer
-└── tests/                     # Zero-dependency node:test suite (23 tests)
+└── tests/                     # Zero-dependency node:test suite (24 tests)
 ```
 
 ### Development Commands
@@ -161,7 +165,7 @@ node scripts/build-ui.mjs --check && node scripts/build-insights.mjs --check
 node --test tests/*.test.mjs
 
 # Build release artifacts into dist/
-node scripts/build-release.mjs --tag v1.5.0
+node scripts/build-release.mjs --tag v1.6.0
 ```
 
 ---

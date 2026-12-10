@@ -10,7 +10,7 @@
 [![Read-Only](https://img.shields.io/badge/SQLite-100%25%20read--only-a78bfa?style=flat-square)](#安全与隐私保证)
 [![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-64748b?style=flat-square)](#安装指南)
 
-**简体中文** · [English](./README_EN.md)
+**简体中文** · [English](./README_EN.md) · [更新日志 (Changelog)](./CHANGELOG.md)
 
 </div>
 
@@ -20,10 +20,13 @@
 
 ## 实机预览
 
+### 全局洞察大盘：周期环比趋势 + 缓存省钱量化 + 预算守护进度条
+![AGY Context Global Insights Dashboard](./docs/images/insights-overview-dark.png)
+
 ### 深色驾驶舱：上下文时间线 + 缓存跌落根因归因 + 上下文浏览器
 ![AGY Context Dark Mode Cockpit](./docs/images/context-dark.png)
 
-### 浅色主题（Linear 级低眩光质感）：自动跟随宿主或手动一键切换
+### 浅色主题（Linear 级低眩光质感）：瘦身顶栏 `⚙` 偏好菜单 + 缓存省钱高亮
 ![AGY Context Light Theme](./docs/images/workbench-light.png)
 
 ### 轮次甘特时间轴（Waterfall）：首字等待 / 模型生成 / 工具 / 重试四段瀑布流
@@ -49,7 +52,8 @@
   - **文件活动双栏检查器 + 真实 Diff 预览（v1.5 增强）**：宽屏双栏滑动抽屉 / 窄屏内联展开，完整展示每个文件的读/改/写/搜索时间线、行号变更提示、**高亮 Unified Diff 代码片段**与一键定位实时流步骤。
 
 ### 2. 左侧导航栏全局洞察仪表板（MCP App · AGY Context）
-- **跨会话全景大盘 + 周期趋势对比（v1.5 新增）**：6 项核心 KPI 附带**环比上一同等周期变化（Δ% / ±pp）**、近 7 天用量与费用双柱图、8 周活跃热力图、Token 与耗时双环形图，以及**模型 / 项目缓存效率与费用排行榜**。
+- **跨会话全景大盘 + 缓存省钱 & 预算守护（v1.6 新增）**：6 项核心 KPI 附带**环比上一同等周期变化（Δ% / ±pp）**；新增**「缓存命中节省估算」**量化高缓存命中省下的费用与比例，内置可配置的**日 / 7 天 / 30 天费用预算守护进度条**；搭配近 7 天用量与费用双柱图、8 周活跃热力图、Token 与耗时双环形图及**模型 / 项目缓存效率与费用排行榜**。
+- **同源交互与单会话复盘**：全局看板顶栏内置同款 `⚙` 偏好菜单，单会话统计页同样集成默认收起的**轮次甘特时间轴**与文件真实 Diff 预览。
 - **跨会话 A/B 对比（v1.5 新增）**：在会话卡片墙勾选任意 2 个会话（或顶栏点击 `⇄ 会话对比`），并排量化对比总耗时、TTFT、吐字速度 TPS、缓存命中率、跌落次数、Token、费用与重试次数，自动标注胜出项并支持一键复制对比 Markdown。
 - **一键导出周期复盘周报 / 月报（v1.5 新增）**：顶栏点击 `↓ 周报` 自动生成当前周期（日报 / 周报 / 月报）Markdown 复盘报告（含环比趋势、模型与项目效率榜、Top 10 高消耗会话，默认开启隐私脱敏）。
 - **跨会话全文检索**：支持按 `全部 / 命令 / 报错 / 文件 / 提示词` 在历史会话中即时检索（内置 64 会话 LRU 索引缓存），点击命中条目直达该会话复盘页。
@@ -144,7 +148,7 @@ agy-context/
 │   ├── build-release.mjs      # 发布产物打包脚本（zip + bundle.json.gz + manifest.json）
 │   ├── install.sh             # macOS / Linux 一键安装脚本
 │   └── install.ps1            # Windows PowerShell 一键安装脚本
-└── tests/                     # 零依赖 node:test 自动化测试套件（23 项测试）
+└── tests/                     # 零依赖 node:test 自动化测试套件（24 项测试）
 ```
 
 ### 常用开发命令
@@ -161,7 +165,7 @@ node scripts/build-ui.mjs --check && node scripts/build-insights.mjs --check
 node --test tests/*.test.mjs
 
 # 本地构建发布包（产物位于 dist/）
-node scripts/build-release.mjs --tag v1.5.0
+node scripts/build-release.mjs --tag v1.6.0
 ```
 
 ### 发版流程
