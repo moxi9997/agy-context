@@ -73,7 +73,7 @@ app.api('/api/analytics', async (data) => {
   const range = allowed.has(data?.range) ? data.range : '7d';
   const force = data?.force === '1' || data?.force === 'true';
 
-  const allowedSources = new Set(['all', 'antigravity', 'codex', 'claude-code']);
+  const allowedSources = new Set(['all', 'antigravity', 'codex', 'claude-code', 'gemini-cli']);
   const source = allowedSources.has(data?.source) ? data.source : 'all';
   const cacheKey = `${range}|${source}`;
   const cached = analyticsCache.get(cacheKey);
@@ -106,7 +106,7 @@ app.api('/api/search', async (data) => {
 
 // 3.6 Cross-session A/B comparison (read-only)
 app.api('/api/compare', async (data) => {
-  const cleanId = (v) => (typeof v === 'string' && /^[a-zA-Z0-9_-]{4,80}$/.test(v.trim()) ? v.trim() : '');
+  const cleanId = (v) => (typeof v === 'string' && /^[a-zA-Z0-9_.:-]{4,140}$/.test(v.trim()) ? v.trim() : '');
   const cidA = cleanId(data?.a);
   const cidB = cleanId(data?.b);
   const payload = safeCall(

@@ -43,6 +43,50 @@ export function listExternalSessions({ source = 'all', cutoffSec = 0, limit = 60
   return out.sort((a, b) => (b.updated_ts || 0) - (a.updated_ts || 0));
 }
 
+export function readExternalSessionDetail(prefixedId) {
+  const raw = String(prefixedId || '').trim();
+  const sep = raw.indexOf(':');
+  if (sep <= 0) return null;
+  const sourceId = raw.slice(0, sep);
+  const rawId = raw.slice(sep + 1);
+  const adapter = registry.get(sourceId);
+  if (!adapter || adapter.primary || typeof adapter.readDetail !== 'function') return null;
+  try {
+    return adapter.readDetail(rawId);
+  } catch {
+    return null;
+  }
+}
+
+export function searchExternalSessions({ query = '', kind = 'all', cutoffSec = 0, limit = 40, source = 'all' } = {}) {
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return { scanned: 0, items: [] };
+  const tokens = q.split(/\s+/).filter(Boolean).slice(0, 6);
+  const sessions = listExternalSessions({ source, cutoffSec, limit: 60 });
+  const items = [];
+  for (const s of sessions) {
+    for (const ent of s._search_entries || []) {
+      if (kind !== 'all' && ent.kind !== kind) continue;
+      const hay = `${s.title} ${s.workspace} ${s.source} ${ent.label || ''} ${ent.summary || ''} ${ent.snippet || ''}`.toLowerCase();
+      if (!tokens.every((t) => hay.includes(t))) continue;
+      items.push({
+        conversation_id: s.conversation_id,
+        source: s.source,
+        session_title: s.title,
+        workspace: s.workspace,
+        idx: ent.idx || 1,
+        kind: ent.kind || 'user',
+        label: ent.label || s.source,
+        summary: ent.summary || '',
+        snippet: ent.snippet || '',
+        created_ts: ent.created_ts || s.updated_ts || 0,
+      });
+      if (items.length >= limit) return { scanned: sessions.length, items };
+    }
+  }
+  return { scanned: sessions.length, items };
+}
+
 // Register built-in read-only adapters
 registerAdapter(createAntigravityAdapter());
 for (const ext of createDefaultExternalAdapters()) {

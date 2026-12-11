@@ -53,9 +53,9 @@
 - **`core/notes.mjs`**: Independent atomic local store (`~/.agy-context-notes.json`) for session stars, `#tags`, and post-mortem notes (`getSessionNote`, `saveSessionNote`, `listNotedSessions`) — zero writes to Antigravity DBs.
 
 ### 1.7 `core/adapters/` — Multi-Agent Data Source Adapter Registry
-- **`core/adapters/index.mjs`**: Central registry (`registerAdapter`, `listAdapters`, `detectAllAdapters`, `listExternalSessions`).
+- **`core/adapters/index.mjs`**: Central registry (`registerAdapter`, `listAdapters`, `detectAllAdapters`, `listExternalSessions`, `readExternalSessionDetail`, `searchExternalSessions`).
 - **`core/adapters/antigravity.mjs`**: Primary production read-only SQLite adapter for `~/.gemini/antigravity/conversations/`.
-- **`core/adapters/jsonl-agent.mjs`**: Full mtime-cached read-only JSONL transcript parser for **OpenAI Codex CLI** (`~/.codex/sessions`) and **Claude Code** (`~/.claude/projects`), outputting normalized multi-agent session telemetry (tokens, cache hit rate, USD spend & cache savings, tools, turns).
+- **`core/adapters/jsonl-agent.mjs`**: Full mtime-cached read-only transcript parser & detail builder (`parseJsonlSessionFile`, `readJsonlSessionDetail`) for **OpenAI Codex CLI** (`~/.codex/sessions`), **Claude Code** (`~/.claude/projects`), and **Gemini CLI** (`~/.gemini/tmp`, `.json` & `.jsonl`), enabling full 5-tab drill-down, cross-agent search, and cross-agent A/B compare.
 
 ### 1.7 `reader.mjs` — Read-Only Telemetry Facade
 - **Responsibility**: Strict read-only SQLite access (`openRo`), mtime/WAL snapshot caching, transcript step parsing, 3-level turn & TTFT timing breakdown, cache-drop 5-cause attribution, compact unified diff hunks, cross-session 64-entry LRU full-text search, A/B session comparison, and re-exports of core domain utilities for full backward compatibility.
@@ -120,17 +120,22 @@ Built via `scripts/build-insights.mjs`:
 | `insights/js/report.js` | Redacted Period Review Markdown report generator (daily / weekly / monthly). |
 | `insights/js/palette.js` | Global Dashboard `⌘K / Ctrl+K` Command Palette with in-place zero-rerender search & keyboard navigation. |
 | `insights/js/helpers.js` | Semantic helper facade over dashboard state & rendering primitives. |
-| `insights/js/notes-ui.js` | Multi-Agent Source Switcher (`All / Antigravity / Codex / Claude`), Starred/Tag filters, and Note Editor modal. |
-| `insights/js/dashboard.js` | Clean, formatted, human-readable first-party Global Dashboard views, charts, state machine, and MCP tool bindings. |
+| `insights/js/notes-ui.js` | Multi-Agent Source Switcher (`All / Antigravity / Codex / Claude / Gemini CLI`), Starred/Tag filters, and Note Editor modal. |
+| `insights/js/charts.js` | Formatting helpers, donut rings, mini rings, duration bars, and stacked context timeline SVG renderer. |
+| `insights/js/overview.js` | Global Overview dashboard renderer (KPIs, 7-day bars, 8-week heatmap, dual donuts, 4 rank columns, efficiency tables, cross-agent search, session cards wall). |
+| `insights/js/session-detail.js` | Single-session 5-tab drill-down renderer (supporting Antigravity, Codex, Claude Code & Gemini CLI), inline context view, Markdown exporter & online updater modal. |
+| `insights/js/mcp-client.js` | Reactive `appState`, scroll-anchored `renderApp`, event delegation, MCP Apps JSON-RPC client bootstrap & active-session polling. |
 
 ---
 
-## 5. Build, Verification & Distribution Scripts (`scripts/` & `tests/`)
+## 5. Build, Verification & Distribution Scripts (`scripts/`, `Formula/` & `tests/`)
 
 | File | Purpose |
 | --- | --- |
-| `scripts/build-ui.mjs` | Assembles & syntax-checks `ui.html` (`--check` enforced in CI) + generates static `docs/demo/index.html`. |
+| `scripts/build-ui.mjs` | Assembles & syntax-checks `ui.html` (`--check` enforced in CI). |
 | `scripts/build-insights.mjs` | Assembles & syntax-checks `mcp/insights_app.html` (`--check` enforced in CI). |
+| `scripts/build-demo.mjs` | Generates & verifies all 4 Dual-Surface GitHub Pages static demo files (`docs/index.html`, `docs/demo/{index,insights,insights-frame}.html`). |
+| `Formula/agy-context.rb` | Official Homebrew Formula (`brew install` ready) pointing to GitHub Release tarballs. |
 | `scripts/build-release.mjs` | Packages strict `RUNTIME_FILES` allowlist into `agy-context.zip`, `agy-context-bundle.json.gz`, and `manifest.json`. |
 | `scripts/bench.mjs` | 5,000-step large-session synthetic benchmark verifying parse + attribution + health latency budgets. |
 | `scripts/install.sh` / `install.ps1` | One-line SHA-256 verified installers for macOS/Linux and Windows PowerShell. |

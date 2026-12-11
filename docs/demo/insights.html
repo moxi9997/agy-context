@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AGY Context v3.1.0 — Global Insights Interactive Demo</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0b0f17; }
+    iframe { width: 100%; height: 100%; border: 0; display: block; }
+  </style>
+</head>
+<body>
+  <iframe id="insightsFrame" src="./insights-frame.html" title="AGY Context Global Insights Demo"></iframe>
+  <script>
+  (function () {
+    const VERSION = "3.1.0";
+    const now = Math.floor(Date.now() / 1000);
+    const fmtDate = (ts) => {
+      const d = new Date(ts * 1000);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    };
+    const todayKey = fmtDate(now);
+
+    const sessionsStore = [
+      {
+        conversation_id: 'agy-v31-release',
+        source: 'antigravity',
+        title: 'AGY Context v' + VERSION + ' Multi-Agent Drill-Down & Dual Demo',
+        workspace: 'agy-context',
+        model: 'gemini-3-pro-high',
+        is_running: true,
+        updated_ts: now - 120,
+        date_key: todayKey,
+        turn_count: 14,
+        step_count: 48,
+        active_context_tokens: 289500,
+        usage_pct_512: 56.5,
+        total_tokens: 4620000,
+        cache_read_tokens: 4240000,
+        output_tokens: 41200,
+        cache_hit_rate: 0.918,
+        estimated_cost_usd: 1.48,
+        estimated_cache_savings_usd: 4.92,
+        avg_tps: 292.4,
+        total_sec: 142,
+        failure_count: 1,
+        starred: true,
+        tags: ['release', 'architecture'],
+        note: 'v' + VERSION + ' 多 Agent 全量下钻与双面 Demo 验收通过',
+        last_message: 'Verified 40 zero-dependency tests and 5,000-step benchmark (24.3ms).',
+      },
+      {
+        conversation_id: 'codex:019c97a8-demo',
+        source: 'codex',
+        title: 'Refactor core/adapters & add JSONL full drill-down',
+        workspace: 'agy-context',
+        model: 'gpt-5-codex',
+        is_running: false,
+        updated_ts: now - 2400,
+        date_key: todayKey,
+        turn_count: 9,
+        step_count: 32,
+        active_context_tokens: 148000,
+        usage_pct_512: 28.9,
+        total_tokens: 2180000,
+        cache_read_tokens: 1860000,
+        output_tokens: 24600,
+        cache_hit_rate: 0.853,
+        estimated_cost_usd: 0.94,
+        estimated_cache_savings_usd: 2.38,
+        avg_tps: 164.0,
+        total_sec: 118,
+        failure_count: 0,
+        starred: true,
+        tags: ['codex', 'refactor'],
+        note: 'Codex CLI 实时 token_count + task_complete 解析验证通过',
+        last_message: 'Implemented readJsonlSessionDetail with full turns, steps & file diffs.',
+      },
+      {
+        conversation_id: 'claude-code:cc-demo-01',
+        source: 'claude-code',
+        title: 'Audit SQLite read-only safety & OWASP security checklist',
+        workspace: 'payments-api',
+        model: 'claude-sonnet-4-6',
+        is_running: false,
+        updated_ts: now - 7200,
+        date_key: todayKey,
+        turn_count: 7,
+        step_count: 26,
+        active_context_tokens: 112000,
+        usage_pct_512: 21.9,
+        total_tokens: 1640000,
+        cache_read_tokens: 1490000,
+        output_tokens: 18900,
+        cache_hit_rate: 0.909,
+        estimated_cost_usd: 1.12,
+        estimated_cache_savings_usd: 3.15,
+        avg_tps: 138.5,
+        total_sec: 96,
+        failure_count: 0,
+        starred: false,
+        tags: ['security', 'audit'],
+        note: 'Confirmed PRAGMA query_only = ON and zero credential reads.',
+        last_message: 'Security audit complete: zero write paths or external telemetry leaks.',
+      },
+      {
+        conversation_id: 'gemini-cli:gem-demo-01',
+        source: 'gemini-cli',
+        title: 'Benchmark 5,000-step parser & optimize Homebrew Formula',
+        workspace: 'infra-tools',
+        model: 'gemini-2.5-pro',
+        is_running: false,
+        updated_ts: now - 14400,
+        date_key: todayKey,
+        turn_count: 6,
+        step_count: 19,
+        active_context_tokens: 94000,
+        usage_pct_512: 18.4,
+        total_tokens: 1120000,
+        cache_read_tokens: 980000,
+        output_tokens: 14200,
+        cache_hit_rate: 0.875,
+        estimated_cost_usd: 0.42,
+        estimated_cache_savings_usd: 1.24,
+        avg_tps: 245.0,
+        total_sec: 64,
+        failure_count: 0,
+        starred: false,
+        tags: ['perf', 'homebrew'],
+        note: '',
+        last_message: 'Benchmark steady at 24ms (~205k steps/sec) on Node 24 LTS.',
+      },
+    ];
+
+    function buildDaily7d(list) {
+      const totalTok = list.reduce((a, s) => a + s.total_tokens, 0);
+      const totalCost = list.reduce((a, s) => a + s.estimated_cost_usd, 0);
+      const weights = [0.09, 0.14, 0.11, 0.17, 0.13, 0.15, 0.21];
+      return weights.map((w, idx) => {
+        const ts = now - (6 - idx) * 86400;
+        const d = new Date(ts * 1000);
+        return {
+          date: fmtDate(ts),
+          label: String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'),
+          tokens: Math.round(totalTok * w),
+          cost_usd: Math.round(totalCost * w * 100) / 100,
+          sessions: idx === 6 ? list.length : Math.max(1, Math.round(list.length * w * 2)),
+        };
+      });
+    }
+
+    function buildHeatmap56d(list) {
+      const base = Math.max(200000, list.reduce((a, s) => a + s.total_tokens, 0) / 6);
+      const out = [];
+      for (let i = 55; i >= 0; i--) {
+        const ts = now - i * 86400;
+        const d = new Date(ts * 1000);
+        const wave = ((i * 7 + 3) % 11) / 10;
+        out.push({
+          date: fmtDate(ts),
+          month: (d.getMonth() + 1) + '月',
+          tokens: i === 0 ? Math.round(base * 1.4) : (i % 5 === 0 ? 0 : Math.round(base * wave)),
+          sessions: i % 5 === 0 ? 0 : 1 + (i % 3),
+          future: false,
+        });
+      }
+      return out;
+    }
+
+    function buildAnalytics(range, source) {
+      const src = source || 'all';
+      const filtered = src === 'all' ? sessionsStore : sessionsStore.filter((s) => s.source === src);
+      const totTok = filtered.reduce((a, s) => a + s.total_tokens, 0);
+      const totCache = filtered.reduce((a, s) => a + s.cache_read_tokens, 0);
+      const totOut = filtered.reduce((a, s) => a + s.output_tokens, 0);
+      const totCost = Math.round(filtered.reduce((a, s) => a + s.estimated_cost_usd, 0) * 100) / 100;
+      const totSav = Math.round(filtered.reduce((a, s) => a + s.estimated_cache_savings_usd, 0) * 100) / 100;
+      const totSec = filtered.reduce((a, s) => a + s.total_sec, 0);
+      const totTurns = filtered.reduce((a, s) => a + s.turn_count, 0);
+      const totFail = filtered.reduce((a, s) => a + s.failure_count, 0);
+      const avgHit = totTok > 0 ? totCache / totTok : 0;
+
+      const allTags = Array.from(new Set(sessionsStore.flatMap((s) => s.tags || []))).sort();
+      const sourceCounts = {
+        all: sessionsStore.length,
+        antigravity: sessionsStore.filter((s) => s.source === 'antigravity').length,
+        codex: sessionsStore.filter((s) => s.source === 'codex').length,
+        'claude-code': sessionsStore.filter((s) => s.source === 'claude-code').length,
+        'gemini-cli': sessionsStore.filter((s) => s.source === 'gemini-cli').length,
+      };
+
+      const projMap = new Map();
+      const modelMap = new Map();
+      for (const s of filtered) {
+        const p = projMap.get(s.workspace) || { name: s.workspace, sessions: 0, tokens: 0, cache: 0, cost_usd: 0 };
+        p.sessions++; p.tokens += s.total_tokens; p.cache += s.cache_read_tokens; p.cost_usd += s.estimated_cost_usd;
+        projMap.set(s.workspace, p);
+
+        const m = modelMap.get(s.model) || { name: s.model, turns: 0, tokens: 0, cache: 0, cost_usd: 0 };
+        m.turns += s.turn_count; m.tokens += s.total_tokens; m.cache += s.cache_read_tokens; m.cost_usd += s.estimated_cost_usd;
+        modelMap.set(s.model, m);
+      }
+
+      return {
+        ok: true,
+        range: range || '30d',
+        source: src,
+        source_counts: sourceCounts,
+        all_tags: allTags,
+        plugin_meta: { version: VERSION, releases_url: 'https://github.com/moxi9997/agy-context/releases' },
+        kpi: {
+          session_count: filtered.length,
+          running_count: filtered.filter((s) => s.is_running).length,
+          total_turns: totTurns,
+          total_tokens: totTok,
+          estimated_cost_usd: totCost,
+          estimated_cache_savings_usd: totSav,
+          cache_savings_pct: (totCost + totSav) > 0 ? Math.round((totSav / (totCost + totSav)) * 1000) / 10 : 0,
+          avg_cache_hit_rate: avgHit,
+          total_failures: totFail,
+          total_tool_calls: filtered.length * 14,
+          total_active_sec: totSec,
+          model_sec: Math.round(totSec * 0.62),
+          tool_sec: Math.round(totSec * 0.34),
+          avg_tps: filtered.length ? Math.round(filtered.reduce((a, s) => a + s.avg_tps, 0) / filtered.length) : 0,
+        },
+        burn_rate: {
+          window_hours: 5,
+          session_count: filtered.length,
+          total_tokens: totTok,
+          total_cost_usd: totCost,
+          tokens_per_min: Math.round(totTok / 300),
+          usd_per_hour: Math.round((totCost / 5) * 100) / 100,
+          projected_workday_usd: Math.round((totCost / 5) * 8 * 100) / 100,
+          daily_budget_usd: 15,
+          budget_pct: Math.round(((totCost / 5) * 8 / 15) * 100),
+          level: 'healthy',
+        },
+        period_compare: { has_prev: true, deltas: { sessions_pct: 18, tokens_pct: -12, cost_pct: -16, cache_pp: 4.2, failures_pct: -50 } },
+        daily_7d: buildDaily7d(filtered),
+        heatmap_56d: buildHeatmap56d(filtered),
+        token_breakdown: [
+          { label: '缓存读取', tokens: totCache, pct: Math.round(avgHit * 100), color: '#22c55e' },
+          { label: '新增输入', tokens: Math.max(0, totTok - totCache - totOut), pct: Math.max(1, Math.round(((totTok - totCache - totOut) / Math.max(1, totTok)) * 100)), color: '#38bdf8' },
+          { label: '模型输出', tokens: totOut, pct: Math.max(1, Math.round((totOut / Math.max(1, totTok)) * 100)), color: '#a855f7' },
+        ],
+        timing_breakdown: [
+          { label: '模型生成', sec: Math.round(totSec * 0.50), pct: 50, color: '#a855f7' },
+          { label: '工具执行', sec: Math.round(totSec * 0.34), pct: 34, color: '#22c55e' },
+          { label: '首字等待', sec: Math.round(totSec * 0.14), pct: 14, color: '#3b82f6' },
+          { label: '失败重试', sec: Math.round(totSec * 0.02), pct: 2, color: '#ef4444' },
+        ],
+        projects: Array.from(projMap.values()).map((p) => ({ ...p, cache_hit_rate: p.tokens ? p.cache / p.tokens : 0 })),
+        top_models: Array.from(modelMap.values()).map((m) => ({ ...m, pct: Math.round((m.turns / Math.max(1, totTurns)) * 100), cache_hit_rate: m.tokens ? m.cache / m.tokens : 0 })),
+        top_skills: [['device-e2e-automation', 6], ['firebase-firestore', 4], ['generative_ui', 3]],
+        top_tools: [['edit_file', 42], ['run_command', 31], ['read_file', 28], ['write_file', 14]],
+        top_programs: [['node', 18], ['npm', 12], ['git', 9], ['gh', 4]],
+        sessions: filtered,
+      };
+    }
+
+    function buildSessionDetail(cid) {
+      const s = sessionsStore.find((x) => x.conversation_id === cid) || sessionsStore[0];
+      const turns = Array.from({ length: Math.max(4, Math.min(10, s.turn_count)) }, (_, i) => {
+        const total = Math.round((s.active_context_tokens * (i + 2)) / (Math.min(10, s.turn_count) + 1));
+        const hit = i === 3 ? Math.max(0.42, s.cache_hit_rate - 0.35) : s.cache_hit_rate;
+        return {
+          turn_num: i + 1,
+          step_index: (i + 1) * 3,
+          total,
+          delta: Math.round(s.active_context_tokens / Math.max(1, s.turn_count)),
+          input_tokens: Math.round(total * (1 - hit)),
+          cache_read_tokens: Math.round(total * hit),
+          output_tokens: Math.round(s.output_tokens / Math.max(1, s.turn_count)),
+          cache_hit_rate: hit,
+          tps: s.avg_tps,
+          dur_s: Math.round((s.total_sec / Math.max(1, s.turn_count)) * 10) / 10,
+          user_prompt: i === 0 ? s.title : 'Continue verification & polish (' + s.source + ')',
+          in_tools: ['read_file', 'run_command'],
+          tools_called: ['edit_file'],
+          response_preview: s.last_message,
+          cats: {
+            system: Math.round(total * 0.14),
+            tool_def: Math.round(total * 0.10),
+            user: Math.round(total * 0.08),
+            skill: Math.round(total * 0.04),
+            assistant: Math.round(total * 0.24),
+            tool_result: Math.round(total * 0.40),
+          },
+          delta_cats: { system: 0, tool_def: 0, user: 320, skill: 0, assistant: 2200, tool_result: 8400 },
+        };
+      });
+
+      return {
+        ok: true,
+        active: true,
+        plugin_meta: { version: VERSION, releases_url: 'https://github.com/moxi9997/agy-context/releases' },
+        session: {
+          conversation_id: s.conversation_id,
+          source: s.source,
+          title: s.title,
+          workspace: s.workspace,
+          is_running: s.is_running,
+          step_count: s.step_count,
+        },
+        stats: {
+          latest_step: s.step_count,
+          total_steps: s.step_count,
+          failure_count: s.failure_count,
+          silence_seconds: 8,
+        },
+        diagnostics: { items: [] },
+        context: {
+          available: true,
+          model: s.model,
+          target_limit: 512000,
+          active_context_tokens: s.active_context_tokens,
+          usage_pct: s.usage_pct_512,
+          avg_cache_hit_rate: s.cache_hit_rate,
+          cumulative_tokens: s.total_tokens,
+          estimated_cost_usd: s.estimated_cost_usd,
+          estimated_cache_savings_usd: s.estimated_cache_savings_usd,
+          avg_tps: s.avg_tps,
+          turns,
+          breakdown: [
+            { key: 'tool_result', label: '工具结果', tokens: Math.round(s.active_context_tokens * 0.40), color: '#14b8a6' },
+            { key: 'assistant', label: '助手消息与思考', tokens: Math.round(s.active_context_tokens * 0.24), color: '#38bdf8' },
+            { key: 'system', label: '系统提示与注入', tokens: Math.round(s.active_context_tokens * 0.14), color: '#6366f1' },
+            { key: 'tool_def', label: '工具调用与参数', tokens: Math.round(s.active_context_tokens * 0.10), color: '#f59e0b' },
+            { key: 'user', label: '用户消息', tokens: Math.round(s.active_context_tokens * 0.08), color: '#22c55e' },
+          ],
+          browser_categories: [
+            {
+              key: 'tool_result', label: '工具结果', color: '#14b8a6', count: 6, approx_tokens: Math.round(s.active_context_tokens * 0.40), pct: 40, delta_tokens: 8400,
+              items: [{ id: 'demo-tr-1', step_idx: 12, title: 'run_command: npm test', meta: s.source, tokens: 12400, content: 'All unit tests passed across Antigravity / Codex / Claude Code / Gemini CLI.' }],
+            },
+            {
+              key: 'assistant', label: '助手消息与思考', color: '#38bdf8', count: 4, approx_tokens: Math.round(s.active_context_tokens * 0.24), pct: 24, delta_tokens: 2200,
+              items: [{ id: 'demo-as-1', step_idx: 18, title: 'Assistant Summary', meta: s.model, tokens: 4200, content: s.last_message }],
+            },
+          ],
+          cache_drop_events: [
+            {
+              step_index: 12, turn_num: 4, prev_hit_rate: s.cache_hit_rate, hit_rate: Math.max(0.42, s.cache_hit_rate - 0.35), drop_pct: 35,
+              lost_cache_tokens: 48200, cause_label: '大体积工具输出注入',
+              cause_detail: '单次读入大文件导致前缀缓存重算（' + s.source + '）。',
+              suggestion: '读取大文件时按行号范围分段读取以保持高缓存命中率。',
+            },
+          ],
+          timing_summary: {
+            total_s: s.total_sec,
+            wait_s: Math.round(s.total_sec * 0.15),
+            gen_s: Math.round(s.total_sec * 0.52),
+            tool_s: Math.round(s.total_sec * 0.31),
+            retry_s: Math.round(s.total_sec * 0.02),
+            segments: [['wait', 15], ['gen', 52], ['tool', 31], ['retry', 2]],
+          },
+        },
+        user_turns: turns.map((t) => ({
+          turn_num: t.turn_num,
+          created_ts: s.updated_ts - (turns.length - t.turn_num) * 45,
+          trigger: t.user_prompt,
+          reply_preview: t.response_preview,
+          context_tokens: t.total,
+          output_tokens: t.output_tokens,
+          cache_hit_rate: t.cache_hit_rate,
+          ttft_s: 1.4,
+          model_s: Math.round(t.dur_s * 0.65 * 10) / 10,
+          tps: t.tps,
+          tool_s: Math.round(t.dur_s * 0.35 * 10) / 10,
+          wait_s: 1.4,
+          gen_s: Math.round(t.dur_s * 0.5 * 10) / 10,
+          retry_s: 0,
+          total_s: t.dur_s,
+          retry_count: 0,
+          failed_tools: 0,
+          output_chars: 1840,
+          tools: [['edit_file', 2], ['run_command', 1]],
+          substeps: [
+            {
+              sub_num: 1, ts_ms: (s.updated_ts - 30) * 1000, action_summary: 'edit_file + npm test (' + s.source + ')',
+              context_tokens: t.total, output_tokens: t.output_tokens, cache_hit_rate: t.cache_hit_rate,
+              ttft_s: 1.4, model_s: Math.round(t.dur_s * 0.65 * 10) / 10, tps: t.tps, tool_s: Math.round(t.dur_s * 0.35 * 10) / 10,
+              wait_s: 1.4, gen_s: Math.round(t.dur_s * 0.5 * 10) / 10, retry_s: 0, total_s: t.dur_s,
+              reply_chars: 180, reply_text: s.last_message,
+              tools: [{ idx: t.step_index, name: 'run_command', command: 'npm test', summary: 'Run tests', exit_code: 0, dur_s: 1.1 }],
+            },
+          ],
+        })),
+        steps: [
+          { idx: 1, category: 'user', label: '用户输入', summary: s.title, command: '', created_ts: s.updated_ts - 180 },
+          { idx: 12, category: 'tool', label: '工具调用', tool_name: 'run_command', summary: 'Run zero-dependency test suite', command: 'npm test', created_ts: s.updated_ts - 90 },
+          { idx: s.step_count, category: 'model', label: '模型消息', summary: s.last_message, command: '', created_ts: s.updated_ts },
+        ],
+        commands: {
+          total: 2, succeeded: 2, failed: 0, total_duration_s: 2.3,
+          programs: [['npm', 1], ['git', 1]],
+          items: [
+            { idx: 12, program: 'npm', summary: 'Run unit tests (' + s.source + ')', command: 'npm run check && npm test', exit_code: 0, duration_s: 1.4, created_ts: s.updated_ts - 90 },
+            { idx: 18, program: 'git', summary: 'Check clean diff', command: 'git status --short', exit_code: 0, duration_s: 0.9, created_ts: s.updated_ts - 30 },
+          ],
+        },
+        files: {
+          unique_files: 2,
+          totals: { read: 3, edit: 2, write: 1, search: 0, added_lines: 142, removed_lines: 18 },
+          items: [
+            {
+              path: '/workspace/' + s.workspace + '/core/adapters/jsonl-agent.mjs',
+              short_path: 'core/adapters/jsonl-agent.mjs',
+              basename: 'jsonl-agent.mjs',
+              added_lines: 112, removed_lines: 12, last_idx: 14,
+              events: [{ idx: 14, op: 'edit', summary: 'Add full drill-down & search index (' + s.source + ')', added_lines: 112, removed_lines: 12, diff_hunks: [{ context_before: ['export function readJsonlSessionDetail(filePath) {'], old_lines: ['  return null;'], new_lines: ['  return buildFullSessionDetail(filePath);'], context_after: ['}'] }] }],
+            },
+            {
+              path: '/workspace/' + s.workspace + '/insights/js/overview.js',
+              short_path: 'insights/js/overview.js',
+              basename: 'overview.js',
+              added_lines: 30, removed_lines: 6, last_idx: 18,
+              events: [{ idx: 18, op: 'edit', summary: 'Render multi-agent badges on search hits', added_lines: 30, removed_lines: 6, diff_hunks: [] }],
+            },
+          ],
+        },
+        fleet: { parent: null, children: [], events: [] },
+      };
+    }
+
+    function buildCompare(idA, idB) {
+      const a = sessionsStore.find((x) => x.conversation_id === idA) || sessionsStore[0];
+      const b = sessionsStore.find((x) => x.conversation_id === idB) || sessionsStore[1];
+      const metric = (key, va, vb, higherBetter) => {
+        const delta = Math.round((vb - va) * 10000) / 10000;
+        const deltaPct = va !== 0 ? Math.round(((vb - va) / Math.abs(va)) * 1000) / 10 : (vb !== 0 ? 100 : 0);
+        let better = 'tie';
+        if (higherBetter !== null && Math.abs(vb - va) > 1e-6) {
+          better = higherBetter ? (vb > va ? 'b' : 'a') : (vb < va ? 'b' : 'a');
+        }
+        return { key, val_a: va, val_b: vb, delta, delta_pct: deltaPct, better };
+      };
+      return {
+        ok: true,
+        a: { conversation_id: a.conversation_id, title: '[' + a.source + '] ' + a.title, model: a.model, workspace: a.workspace, turn_count: a.turn_count, step_count: a.step_count },
+        b: { conversation_id: b.conversation_id, title: '[' + b.source + '] ' + b.title, model: b.model, workspace: b.workspace, turn_count: b.turn_count, step_count: b.step_count },
+        metrics: [
+          metric('total_duration_s', a.total_sec, b.total_sec, false),
+          metric('avg_ttft_s', 1.4, 1.8, false),
+          metric('avg_tps', a.avg_tps, b.avg_tps, true),
+          metric('avg_cache_hit_rate', a.cache_hit_rate, b.cache_hit_rate, true),
+          metric('cache_drop_count', a.failure_count ? 2 : 1, b.failure_count ? 2 : 1, false),
+          metric('cumulative_tokens', a.total_tokens, b.total_tokens, false),
+          metric('active_context_tokens', a.active_context_tokens, b.active_context_tokens, false),
+          metric('estimated_cost_usd', a.estimated_cost_usd, b.estimated_cost_usd, false),
+          metric('estimated_cache_savings_usd', a.estimated_cache_savings_usd, b.estimated_cache_savings_usd, true),
+          metric('failure_count', a.failure_count, b.failure_count, false),
+          metric('command_count', 4, 3, null),
+          metric('file_count', 3, 2, null),
+        ],
+        summary_bullets: [
+          '跨 Agent 对比：' + a.source + ' (' + a.model + ') vs ' + b.source + ' (' + b.model + ')',
+          '缓存命中率：' + Math.round(a.cache_hit_rate * 100) + '% vs ' + Math.round(b.cache_hit_rate * 100) + '%',
+        ],
+      };
+    }
+
+    function runDemoSearch(args) {
+      const q = String(args?.query || '').trim().toLowerCase();
+      const src = String(args?.source || 'all');
+      const pool = src === 'all' ? sessionsStore : sessionsStore.filter((s) => s.source === src);
+      const items = [];
+      for (const s of pool) {
+        const hay = (s.title + ' ' + s.workspace + ' ' + s.model + ' ' + s.last_message + ' ' + (s.tags || []).join(' ')).toLowerCase();
+        if (!q || hay.includes(q)) {
+          items.push({
+            conversation_id: s.conversation_id,
+            source: s.source,
+            session_title: s.title,
+            workspace: s.workspace,
+            idx: 12,
+            kind: args?.kind && args.kind !== 'all' ? args.kind : 'command',
+            summary: s.last_message,
+            snippet: '$ npm run check && npm test (' + s.source + ')',
+            created_ts: s.updated_ts,
+          });
+        }
+      }
+      return { ok: true, query: args?.query || '', scanned_sessions: pool.length, total_matches: items.length, items };
+    }
+
+    const frame = document.getElementById('insightsFrame');
+    window.addEventListener('message', (ev) => {
+      const msg = ev.data;
+      if (!msg || msg.jsonrpc !== '2.0') return;
+      const post = (payload) => frame.contentWindow.postMessage({ jsonrpc: '2.0', ...payload }, '*');
+
+      if (msg.method === 'ui/initialize') {
+        post({
+          id: msg.id,
+          result: {
+            protocolVersion: '2026-01-26',
+            hostInfo: { name: 'AGY Context Static Demo Host', version: VERSION },
+            hostCapabilities: {},
+            hostContext: { theme: 'dark' },
+          },
+        });
+        setTimeout(() => {
+          post({
+            method: 'ui/notifications/tool-result',
+            params: { content: [], structuredContent: buildAnalytics('30d', 'all') },
+          });
+        }, 40);
+        return;
+      }
+
+      if (msg.method === 'tools/call') {
+        const name = msg.params?.name;
+        const args = msg.params?.arguments || {};
+        let sc = { ok: true };
+        if (name === 'get_global_insights') sc = buildAnalytics(args.range, args.source);
+        else if (name === 'get_session_detail') sc = buildSessionDetail(args.session);
+        else if (name === 'compare_sessions') sc = buildCompare(args.session_a, args.session_b);
+        else if (name === 'search_sessions') sc = runDemoSearch(args);
+        else if (name === 'save_session_note') {
+          const t = sessionsStore.find((s) => s.conversation_id === args.conversation_id);
+          if (t) {
+            if (args.starred !== undefined) t.starred = Boolean(args.starred);
+            if (Array.isArray(args.tags)) t.tags = args.tags;
+            if (args.note !== undefined) t.note = String(args.note);
+          }
+          sc = { ok: true, saved: true };
+        } else if (name === 'check_update') {
+          sc = { ok: true, current_version: VERSION, latest_version: VERSION, has_update: false, can_auto_apply: false, releases_url: 'https://github.com/moxi9997/agy-context/releases' };
+        }
+        post({ id: msg.id, result: { content: [], structuredContent: sc } });
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

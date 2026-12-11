@@ -111,11 +111,11 @@ Usage:
   agy-context doctor     [--session <id>] [--json]
   agy-context watch      [--session <id>] [--interval 2]
   agy-context statusline [--session <id>] [--format plain|tmux|json]
-  agy-context burn       [--hours 5] [--source all|antigravity|codex|claude-code] [--json]
-  agy-context analytics  [--range today|7d|30d|all] [--source all|antigravity|codex|claude-code] [--json]
+  agy-context burn       [--hours 5] [--source all|antigravity|codex|claude-code|gemini-cli] [--json]
+  agy-context analytics  [--range today|7d|30d|all] [--source all|antigravity|codex|claude-code|gemini-cli] [--json]
   agy-context note       <sessionId> [--star|--unstar] [--tag a,b] [--text "..."] [--json]
   agy-context notes      [--starred] [--tag <tag>] [--json]
-  agy-context search     <query> [--kind all|command|error|file|user] [--range 30d] [--limit 20] [--json]
+  agy-context search     <query> [--kind all|command|error|file|user] [--source all|antigravity|codex|claude-code|gemini-cli] [--range 30d] [--limit 20] [--json]
   agy-context compare    <sessionA> <sessionB> [--json]
   agy-context export     [--session <id>] [--format md|html|json] [--out <file>] [--no-redact]
   agy-context config     [show|init|path] [--force] [--json]
@@ -286,7 +286,9 @@ export function runCli(argv = process.argv.slice(2)) {
       return 0;
     }
     const k = data.kpi || {};
-    const srcInfo = data.source_counts ? ` · AGY ${data.source_counts.antigravity} / Codex ${data.source_counts.codex} / Claude ${data.source_counts['claude-code']}` : '';
+    const srcInfo = data.source_counts
+      ? ` · AGY ${data.source_counts.antigravity} / Codex ${data.source_counts.codex} / Claude ${data.source_counts['claude-code']} / Gemini ${data.source_counts['gemini-cli'] || 0}`
+      : '';
     console.log(`${C.bold}${C.cyan}AGY Context Analytics${C.reset} (${range} · ${data.source || 'all'})${C.dim}${srcInfo}${C.reset}`);
     console.log(`Sessions: ${k.session_count} (${k.running_count} running)  Turns: ${k.total_turns}  Active: ${fmtDur(k.total_active_sec)}`);
     console.log(`Tokens  : ${fmtNum(k.total_tokens)}  Cache Hit: ${C.green}${fmtPct(k.avg_cache_hit_rate)}${C.reset}  Retries: ${k.total_failures}`);
@@ -299,6 +301,7 @@ export function runCli(argv = process.argv.slice(2)) {
     const res = searchCrossSessions({
       query,
       kind: String(flags.kind || 'all'),
+      source: String(flags.source || 'all'),
       range: String(flags.range || '30d'),
       limit: Number(flags.limit || 20),
     });

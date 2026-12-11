@@ -244,7 +244,7 @@
     ${cmds.map((c) => `<div class="item mono" style="font-size:11px"><strong>#${c.idx} [${clean(c.program)}]</strong> ${c.exit_code !== null && c.exit_code !== undefined ? `(exit ${c.exit_code})` : ''} · $ ${clean(String(c.command || '').slice(0, 140))}</div>`).join('')}
   </section>` : ''}
 
-  <div class="foot">Generated locally by AGY Context v3.0.0 · 100% Pure Read-Only · Zero External Assets</div>
+  <div class="foot">Generated locally by AGY Context v3.1.0 · 100% Pure Read-Only · Zero External Assets</div>
 </div>
 </body>
 </html>`;

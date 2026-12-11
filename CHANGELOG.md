@@ -2,6 +2,16 @@
 
 All notable changes to **AGY Context** are documented in this file.
 
+## [3.1.0] - 2026-12-11
+### Added
+- **Multi-Agent Full Drill-Down, Cross-Agent Search, Cross-Agent A/B Compare & Gemini CLI Adapter**:
+  - Clicking any **Codex CLI**, **Claude Code**, or **Gemini CLI** session card now drills down into the full 5-tab detail cockpit (`Live`, `Context`, `Turns`, `Fleet`, `Cmds & Files`) via `readJsonlSessionDetail()` + `readExternalSessionDetail()`.
+  - Added read-only **Gemini CLI** adapter (`~/.gemini/tmp`, `.json` & `.jsonl` transcripts) with amber `Gemini` source badges and filter chips across Global Insights, MCP, Sidecar API, and CLI (`--source all|antigravity|codex|claude-code|gemini-cli`).
+  - Cross-session full-text search (`searchCrossSessions`) and A/B Compare (`compareSessions`) now seamlessly span Antigravity, Codex CLI, Claude Code, and Gemini CLI sessions.
+- **Semantic Split of Global Insights Frontend (`insights/js/`)**: Replaced monolithic `insights/js/dashboard.js` with 4 clean, human-readable ES modules: `charts.js`, `overview.js`, `session-detail.js`, and `mcp-client.js`.
+- **Dual-Surface GitHub Pages Live Demo (`docs/index.html`)**: Upgraded `https://moxi9997.github.io/agy-context/` from a single-page redirect into a live Dual-Surface Switcher Shell toggling smoothly between **Global Insights Dashboard** (`docs/demo/insights.html`, showcasing all 4 coding agents, Codex drill-down, cross-agent A/B Compare, and Star/Tag/Note editing) and **Sidecar Real-Time Workbench** (`docs/demo/index.html`), all validated by `scripts/build-demo.mjs --check`.
+- **Distribution Readiness (`Formula/agy-context.rb` & `npm pack`)**: Added official Homebrew Formula (`Formula/agy-context.rb`, Ruby syntax verified) and verified lean 28-file `npm pack` tarball (`362 kB`, zero dev/test/docs bloat), backed by **39 zero-dependency tests** and 23 ms 5,000-step benchmark.
+
 ## [3.0.0] - 2026-12-11
 ### Added
 - **Multi-Agent True Read-Only Parsing (Antigravity + Codex CLI + Claude Code)**: Upgraded `core/adapters/jsonl-agent.mjs` from discovery-only to a full mtime-cached read-only JSONL parser for **OpenAI Codex CLI** (`~/.codex/sessions`) and **Claude Code** (`~/.claude/projects`). Unified analytics (`readAnalytics`, `readBurnRate`, `cli.mjs analytics/burn --source all|antigravity|codex|claude-code`) and Global Dashboard now aggregate tokens, prompt-cache hit rate, cost, savings, and 5h burn rate across all detected coding agents with a sleek `全部 Agent / Antigravity / Codex / Claude` switcher bar and per-card source badges (`AGY` / `Codex` / `Claude`).

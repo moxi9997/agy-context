@@ -26,7 +26,10 @@ const JS_MODULES = [
   'js/report.js',
   'js/compare.js',
   'js/palette.js',
-  'js/dashboard.js',
+  'js/charts.js',
+  'js/overview.js',
+  'js/session-detail.js',
+  'js/mcp-client.js',
 ];
 
 function readNorm(rel) {

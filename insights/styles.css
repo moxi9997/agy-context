@@ -663,6 +663,7 @@ select:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
 .src-agy { color: var(--cyan); background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.32); }
 .src-codex { color: var(--green); background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.32); }
 .src-claude { color: var(--purple); background: rgba(167, 139, 250, 0.14); border-color: rgba(167, 139, 250, 0.34); }
+.src-gemini { color: var(--amber); background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.34); }
 .note-tag-pill {
   font-family: var(--mono); font-size: 10px; color: var(--cyan);
   background: rgba(56, 189, 248, 0.10); border: 1px solid rgba(56, 189, 248, 0.25);

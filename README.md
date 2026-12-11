@@ -4,7 +4,7 @@
 
 # AGY Context
 
-**纯本地只读、跨平台零依赖、支持多 Agent 统一聚合（Antigravity · Codex · Claude Code）的上下文可观测与实时工作台**
+**纯本地只读、跨平台零依赖、支持四大 AI 编程 Agent（Antigravity · Codex · Claude Code · Gemini CLI）统一聚合与跨 Agent 下钻/检索/对比的上下文可观测工作台**
 
 [![Release](https://img.shields.io/github/v/release/moxi9997/agy-context?style=flat-square&color=38bdf8)](https://github.com/moxi9997/agy-context/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/moxi9997/agy-context/ci.yml?style=flat-square&label=CI%20%28macOS%20%7C%20Linux%20%7C%20Windows%29)](https://github.com/moxi9997/agy-context/actions/workflows/ci.yml)
@@ -59,7 +59,8 @@
   - **文件活动双栏检查器 + 真实 Diff 预览（v1.5 增强）**：宽屏双栏滑动抽屉 / 窄屏内联展开，完整展示每个文件的读/改/写/搜索时间线、行号变更提示、**高亮 Unified Diff 代码片段**与一键定位实时流步骤。
 
 ### 2. 左侧导航栏全局洞察仪表板（MCP App · 多 Agent 统一聚合）
-- **多 Agent 统一只读聚合（v3.0 新增）**：原生只读解析 **Antigravity（SQLite WAL）+ OpenAI Codex CLI（JSONL）+ Claude Code（JSONL）** 本地会话日志，支持一键切换 **`全部 Agent / Antigravity / Codex / Claude`**，统一汇总 Token、缓存命中率、费用、缓存省钱与 **5 小时滚动燃尽率（`$/h`）**。
+- **四大 Agent 统一只读聚合 + 完整单会话下钻 & 跨 Agent A/B 对比（v3.0 / v3.1 升级）**：原生只读解析 **Antigravity（SQLite WAL）+ OpenAI Codex CLI（JSONL）+ Claude Code（JSONL）+ Gemini CLI（JSON/JSONL）** 本地会话日志，支持一键切换 **`全部 Agent / Antigravity / Codex / Claude / Gemini CLI`**；点击任意外部 Agent 会话卡片同样可完整下钻至 5 大详情页、跨 Agent 全文检索（带来源徽章）以及跨 Agent A/B 对比（如 Antigravity vs Codex / Claude）。
+- **双面在线交互式 Demo（v3.1 新增）**：访问 [moxi9997.github.io/agy-context](https://moxi9997.github.io/agy-context/) 即可零安装在线切换体验 **Global Insights 全局大盘** 与 **Sidecar 实时工作台**。
 - **纯本地会话星标、标签与复盘批注（v3.0 新增）**：绝不碰宿主数据库，独立保存于 `~/.agy-context-notes.json`；支持卡片一键打星（`★`）、写批注与 `#标签` 筛选（Sidecar `⌘K` 与 CLI `agy-context note` 同步支持）。
 - **跨会话全景大盘 + 缓存省钱 & 预算守护**：6 项核心 KPI 附带**环比上一同等周期变化（Δ% / ±pp）**；新增**「缓存命中节省估算」**量化高缓存命中省下的费用与比例，内置可配置的**日 / 7 天 / 30 天费用预算守护进度条**；搭配近 7 天用量与费用双柱图、8 周活跃热力图、Token 与耗时双环形图及**模型 / 项目缓存效率与费用排行榜**。
 - **同源交互与单会话复盘**：全局看板顶栏内置同款 `⚙` 偏好菜单，单会话统计页同样集成默认收起的**轮次甘特时间轴**与文件真实 Diff 预览。

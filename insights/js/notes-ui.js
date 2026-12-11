@@ -7,11 +7,12 @@ function renderSourceBadge(src) {
   const s = String(src || 'antigravity');
   if (s === 'codex') return `<span class="src-badge src-codex">Codex</span>`;
   if (s === 'claude-code') return `<span class="src-badge src-claude">Claude</span>`;
+  if (s === 'gemini-cli') return `<span class="src-badge src-gemini">Gemini</span>`;
   return `<span class="src-badge src-agy">AGY</span>`;
 }
 
 function renderSourceAndNotesBar(analytics) {
-  const sc = analytics?.source_counts || { all: 0, antigravity: 0, codex: 0, 'claude-code': 0 };
+  const sc = analytics?.source_counts || { all: 0, antigravity: 0, codex: 0, 'claude-code': 0, 'gemini-cli': 0 };
   const curSrc = C.sourceFilter || analytics?.source || 'all';
   const tags = Array.isArray(analytics?.all_tags) ? analytics.all_tags : [];
   const starredCnt = (analytics?.sessions || []).filter((s) => s.starred).length;
@@ -21,6 +22,7 @@ function renderSourceAndNotesBar(analytics) {
     ['antigravity', 'Antigravity', sc.antigravity || 0],
     ['codex', 'Codex', sc.codex || 0],
     ['claude-code', 'Claude', sc['claude-code'] || 0],
+    ['gemini-cli', 'Gemini CLI', sc['gemini-cli'] || 0],
   ].filter(([k, , cnt]) => k === 'all' || k === 'antigravity' || cnt > 0 || curSrc === k);
 
   return `
