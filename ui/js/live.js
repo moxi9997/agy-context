@@ -120,11 +120,11 @@
         });
       }
       const copySum = $('liveInspCopySum');
-      if (copySum) copySum.addEventListener('click', () => navigator.clipboard?.writeText(st.summary || st.label || '').then(() => showToast('已复制步骤摘要')).catch(() => {}));
+      if (copySum) copySum.addEventListener('click', () => copyWithFeedback(st.summary || st.label || '', copySum, tr('已复制步骤摘要', 'Copied summary')));
       const copyCmd = $('liveInspCopyCmd');
-      if (copyCmd) copyCmd.addEventListener('click', () => navigator.clipboard?.writeText(st.command || '').then(() => showToast('已复制命令')).catch(() => {}));
+      if (copyCmd) copyCmd.addEventListener('click', () => copyWithFeedback(st.command || '', copyCmd, tr('已复制命令', 'Copied command')));
       const copyDet = $('liveInspCopyDet');
-      if (copyDet) copyDet.addEventListener('click', () => navigator.clipboard?.writeText(detailText).then(() => showToast('已复制步骤详情')).catch(() => {}));
+      if (copyDet) copyDet.addEventListener('click', () => copyWithFeedback(detailText, copyDet, tr('已复制步骤详情', 'Copied details')));
     }
 
     function renderLive(data, force = false) {
@@ -156,14 +156,29 @@
         return true;
       });
 
+      const liveCntEl = $('liveSearchCnt');
+      if (liveCntEl) {
+        const showCnt = Boolean(q || state.filterCat !== 'all');
+        liveCntEl.style.display = showCnt ? 'inline-flex' : 'none';
+        if (showCnt) liveCntEl.textContent = `${filtered.length}/${steps.length}`;
+      }
+
       if (!filtered.length) {
         state.liveOrdered = [];
         elFeed.innerHTML = `
           <div class="empty-state">
             <div class="empty-icon">⌕</div>
-            <div class="empty-title">当前筛选条件下暂无步骤</div>
-            <div class="empty-desc">可切换回“全部”或清空搜索查看最近 ${steps.length} 条步骤。</div>
+            <div class="empty-title">${tr('当前筛选条件下暂无步骤', 'No matching steps')}</div>
+            <div class="empty-desc">${tr(`共 ${steps.length} 条步骤被当前过滤条件隐藏。`, `${steps.length} steps hidden by active filters.`)}</div>
+            <button type="button" class="empty-action" id="btnResetLiveFilter">${tr('清空筛选条件', 'Reset Filters')}</button>
           </div>`;
+        $('btnResetLiveFilter')?.addEventListener('click', () => {
+          state.filterCat = 'all';
+          state.searchQuery = '';
+          if (elSearch) elSearch.value = '';
+          document.querySelectorAll('#view-live .chip').forEach((c) => c.classList.toggle('active', c.dataset.cat === 'all'));
+          if (state.lastData) renderLive(state.lastData, true);
+        });
         elJumpBtn.classList.remove('show');
         renderLiveInspector([]);
         return;
@@ -188,7 +203,7 @@
         let cmdBlock = '';
         if (st.command) {
           const prefix = st.tool_name === 'run_command' || st.summary.startsWith('run_command') ? '$ ' : '→ ';
-          cmdBlock = `<div class="step-cmd">${esc(prefix + st.command)}</div>`;
+          cmdBlock = `<div class="step-cmd">${hlEsc(prefix + st.command, state.searchQuery)}</div>`;
         }
         const hasExtraDetail = st.detail && st.detail !== st.summary && st.detail !== st.command;
         const detailBlock = hasExtraDetail ? `<div class="step-detail">${esc(st.detail)}</div>` : '';
@@ -200,7 +215,7 @@
               ${attemptBadge}${exitBadge}${durBadge}
               <span class="step-time">${esc(timeStr)}</span>
             </div>
-            <div class="step-summary">${esc(st.summary || localizeStepLabel(st))}</div>
+            <div class="step-summary">${hlEsc(st.summary || localizeStepLabel(st), state.searchQuery)}</div>
             ${cmdBlock}${detailBlock}
           </div>`;
       }).join('');
@@ -223,6 +238,8 @@
     function jumpToLiveStep(stepIdx) {
       const idx = Number(stepIdx);
       if (!Number.isFinite(idx)) return;
+      const prevTab = state.tab;
+      if (prevTab && prevTab !== 'live') pushJumpBack(prevTab);
       state.selectedLiveIdx = idx;
       state.expandedIdx.add(idx);
       state.filterCat = 'all';
@@ -230,9 +247,12 @@
       if (elSearch) elSearch.value = '';
       document.querySelectorAll('#view-live .chip').forEach((ch) => ch.classList.toggle('active', ch.dataset.cat === 'all'));
       switchTab('live');
-      const row = elFeed.querySelector(`.step[data-idx="${idx}"]`);
-      if (row) {
-        row.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      }
+      requestAnimationFrame(() => {
+        const row = elFeed.querySelector(`.step[data-idx="${idx}"]`);
+        if (row) {
+          row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          spotlightStepRow(idx);
+        }
+      });
     }
 

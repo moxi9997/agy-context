@@ -131,13 +131,10 @@
           if (row) row.scrollIntoView({ block: 'nearest' });
         });
       }
-      const copyPathFn = () => {
-        navigator.clipboard?.writeText(f.path || '').then(() => showToast(tr('已复制文件路径', 'Copied file path'))).catch(() => {});
-      };
       const btnCopy = $('fileInspCopyPath');
-      if (btnCopy) btnCopy.addEventListener('click', copyPathFn);
+      if (btnCopy) btnCopy.addEventListener('click', () => copyWithFeedback(f.path || '', btnCopy, tr('已复制文件路径', 'Copied file path')));
       const pathBox = $('fileInspPathBox');
-      if (pathBox) pathBox.addEventListener('click', copyPathFn);
+      if (pathBox) pathBox.addEventListener('click', () => copyWithFeedback(f.path || '', btnCopy, tr('已复制文件路径', 'Copied file path')));
       pane.querySelectorAll('[data-toggle-diff]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -249,9 +246,7 @@
       const btnCopy = $('cmdInspCopy');
       if (btnCopy) {
         btnCopy.addEventListener('click', () => {
-          if (c.command && navigator.clipboard) {
-            navigator.clipboard.writeText(c.command).then(() => showToast('已复制命令')).catch(() => {});
-          }
+          if (c.command) copyWithFeedback(c.command, btnCopy, tr('已复制命令', 'Copied command'));
         });
       }
     }
@@ -285,6 +280,12 @@
         });
 
         state.cmdListCache = list;
+        const actCntEl = $('actSearchCnt');
+        if (actCntEl) {
+          const showCnt = Boolean(q || state.cmdProgFilter);
+          actCntEl.style.display = showCnt ? 'inline-flex' : 'none';
+          if (showCnt) actCntEl.textContent = `${list.length}/${(cmds.items || []).length}`;
+        }
         if (list.length && (state.selectedCmdIdx === null || !list.some((c) => c.idx === state.selectedCmdIdx))) {
           state.selectedCmdIdx = list[0].idx;
         }
@@ -325,14 +326,14 @@
                         <span class="step-time">${fmtTime(c.created_ts)}</span>
                       </div>
                       ${c.summary
-                        ? `<div class="cmd-summary">${esc(c.summary)}</div>`
-                        : (firstLine ? `<div class="cmd-preview">$ ${esc(firstLine)}</div>` : '')}
+                        ? `<div class="cmd-summary">${hlEsc(c.summary, state.actQuery)}</div>`
+                        : (firstLine ? `<div class="cmd-preview">$ ${hlEsc(firstLine, state.actQuery)}</div>` : '')}
                       <div class="cmd-code-wrap">
                         <div class="step-cmd">$ ${esc(c.command)}</div>
                         <button class="cmd-copy-btn" type="button" data-cmd-copy="${c.idx}">复制</button>
                       </div>
                     </div>`;
-                }).join('') : `<div class="empty-state"><div class="empty-title">暂无匹配的命令记录</div></div>`}
+                }).join('') : `<div class="empty-state"><div class="empty-title">${tr('暂无匹配的命令记录', 'No matching commands')}</div><button type="button" class="empty-action" id="btnResetCmdFilter">${tr('清空筛选条件', 'Reset Filters')}</button></div>`}
               </div>
             </div>
             <aside class="act-detail-pane" id="cmdInspector" aria-label="命令详情检查器"></aside>
@@ -378,10 +379,14 @@
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
             const item = cmdByIdx.get(Number(btn.dataset.cmdCopy));
-            if (item?.command && navigator.clipboard) {
-              navigator.clipboard.writeText(item.command).then(() => showToast('已复制命令')).catch(() => {});
-            }
+            if (item?.command) copyWithFeedback(item.command, btn, tr('已复制命令', 'Copied command'));
           });
+        });
+        $('btnResetCmdFilter')?.addEventListener('click', () => {
+          state.cmdProgFilter = '';
+          state.actQuery = '';
+          if (elActSearch) elActSearch.value = '';
+          if (state.lastData) renderActivity(state.lastData, true);
         });
       } else {
         const files = data.files || { totals: { read: 0, edit: 0, write: 0, search: 0, added_lines: 0, removed_lines: 0 }, unique_files: 0, items: [] };
@@ -401,6 +406,12 @@
         });
 
         state.fileListCache = list;
+        const actCntEl = $('actSearchCnt');
+        if (actCntEl) {
+          const showCnt = Boolean(q || state.fileOpFilter !== 'all');
+          actCntEl.style.display = showCnt ? 'inline-flex' : 'none';
+          if (showCnt) actCntEl.textContent = `${list.length}/${(files.items || []).length}`;
+        }
         if (list.length && (!state.selectedFilePath || !list.some((f) => f.path === state.selectedFilePath))) {
           state.selectedFilePath = list[0].path;
         }
@@ -438,11 +449,11 @@
                     <div class="list-item clickable file-card${isOpen ? ' expanded' : ''}${isSel ? ' selected' : ''}" data-file-path="${esc(f.path)}">
                       <div class="list-top">
                         <span class="file-chevron">${isOpen ? '▾' : '▸'}</span>
-                        <span class="list-name" title="${esc(f.path)}">${esc(f.basename)}</span>
+                        <span class="list-name" title="${esc(f.path)}">${hlEsc(f.basename, state.actQuery)}</span>
                         ${fileBadges(f)}
                         ${(f.added_lines || f.removed_lines) ? `<span class="diff-add">+${f.added_lines}</span><span class="diff-del">-${f.removed_lines}</span>` : ''}
                       </div>
-                      <div class="list-path">${esc(f.short_path)} · ${tr('最近', 'last')} #${f.last_idx}</div>
+                      <div class="list-path">${hlEsc(f.short_path, state.actQuery)} · ${tr('最近', 'last')} #${f.last_idx}</div>
                       <div class="file-inline-tl">
                         ${evs.slice(0, 8).map((ev) => {
                           const hasDiff = Array.isArray(ev.diff_hunks) && ev.diff_hunks.length > 0;
@@ -462,7 +473,7 @@
                         }).join('') || `<div class="list-path">${tr('最近触达于步骤', 'Last touched at step')} #${f.last_idx}</div>`}
                       </div>
                     </div>`;
-                }).join('') : `<div class="empty-state"><div class="empty-title">暂无匹配的文件活动</div></div>`}
+                }).join('') : `<div class="empty-state"><div class="empty-title">${tr('暂无匹配的文件活动', 'No matching files')}</div><button type="button" class="empty-action" id="btnResetFileFilter">${tr('清空筛选条件', 'Reset Filters')}</button></div>`}
               </div>
             </div>
             <aside class="act-detail-pane" id="fileInspector" aria-label="文件活动详情检查器"></aside>
@@ -513,6 +524,12 @@
             ev.stopPropagation();
             jumpToLiveStep(Number(el.dataset.fileEvStep));
           });
+        });
+        $('btnResetFileFilter')?.addEventListener('click', () => {
+          state.fileOpFilter = 'all';
+          state.actQuery = '';
+          if (elActSearch) elActSearch.value = '';
+          if (state.lastData) renderActivity(state.lastData, true);
         });
       }
     }

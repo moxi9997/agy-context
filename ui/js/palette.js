@@ -11,8 +11,9 @@
             <div id="cmdkList" class="cmdk-list"></div>
             <div class="cmdk-foot">
               <span><span class="kbd">↑</span> <span class="kbd">↓</span> ${tr('选择', 'Navigate')}</span>
+              <span><span class="kbd">Tab</span> ${tr('跳组', 'Group')}</span>
               <span><span class="kbd">↵</span> ${tr('执行', 'Run')}</span>
-              <span><span class="kbd">#N</span> ${tr('直达步骤', 'Jump to step')}</span>
+              <span><span class="kbd">#N</span> ${tr('直达步骤', 'Step')}</span>
             </div>
           </div>
         </div>`;
@@ -23,6 +24,41 @@
       const listEl = $('cmdkList');
       let curItems = [];
       let activeIdx = 0;
+
+      const RECENT_KEY = 'agy_ctx_recent_cmdk';
+      function getRecentIds() {
+        try {
+          const arr = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+          return Array.isArray(arr) ? arr.slice(0, 3) : [];
+        } catch (_) { return []; }
+      }
+      function rememberId(id) {
+        if (!id) return;
+        const next = [id, ...getRecentIds().filter((x) => x !== id)].slice(0, 3);
+        try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch (_) {}
+      }
+      function hlCmdk(text, query) {
+        const raw = String(text ?? '');
+        const q = String(query || '').trim();
+        if (!q || /^#?\d+$/.test(q)) return esc(raw);
+        const toks = q.split(/\s+/).filter(Boolean).slice(0, 5);
+        if (!toks.length) return esc(raw);
+        try {
+          const re = new RegExp(`(${toks.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
+          let out = '';
+          let last = 0;
+          for (const m of raw.matchAll(re)) {
+            const idx = m.index ?? 0;
+            if (idx > last) out += esc(raw.slice(last, idx));
+            out += `<mark>${esc(m[0])}</mark>`;
+            last = idx + m[0].length;
+          }
+          if (last < raw.length) out += esc(raw.slice(last));
+          return out || esc(raw);
+        } catch (_) {
+          return esc(raw);
+        }
+      }
 
       function buildPaletteItems(rawQuery) {
         const q = String(rawQuery || '').trim();
@@ -35,6 +71,7 @@
         if (stepM) {
           const idx = Number(stepM[1]);
           items.push({
+            id: '',
             group: tr('直达', 'Jump'),
             title: tr(`跳转到步骤 #${idx}`, `Jump to step #${idx}`),
             sub: tr('在实时流中定位并高亮该步骤', 'Locate & highlight in Live Tail'),
@@ -46,16 +83,18 @@
         // 2. Smart contextual actions
         if (data.health?.smart_compact_cmd) {
           items.push({
+            id: 'act:compact',
             group: tr('智能处方', 'Smart Actions'),
             title: tr('复制定制 /compact 压缩指令', 'Copy Tailored /compact Command'),
             sub: `${tr('健康分', 'Health')} ${data.health.score}/100 (${data.health.grade})`,
             badge: '/compact',
             kw: 'compact health doctor compress 压缩 处方',
-            run: () => navigator.clipboard?.writeText(data.health.smart_compact_cmd).then(() => showToast(tr('已复制定制 /compact 指令', 'Copied tailored /compact'))).catch(() => {}),
+            run: () => copyWithFeedback(data.health.smart_compact_cmd, null, tr('已复制定制 /compact 指令', 'Copied tailored /compact')),
           });
         }
         if (data.stats?.last_error?.idx) {
           items.push({
+            id: 'act:lasterr',
             group: tr('智能处方', 'Smart Actions'),
             title: tr(`定位最近一次失败 (#${data.stats.last_error.idx})`, `Jump to Latest Error (#${data.stats.last_error.idx})`),
             sub: String(data.stats.last_error.summary || '').slice(0, 60),
@@ -67,6 +106,7 @@
         const heaviest0 = data.context?.heaviest_steps?.[0];
         if (heaviest0) {
           items.push({
+            id: 'act:heavy',
             group: tr('智能处方', 'Smart Actions'),
             title: tr(`定位最占上下文步骤 (#${heaviest0.step_index})`, `Jump to Heaviest Step (#${heaviest0.step_index})`),
             sub: `${heaviest0.label} · ≈${fmtNum(heaviest0.approx_tokens)} tok`,
@@ -77,6 +117,7 @@
         }
         if ((data.context?.cache_drop_events || []).length) {
           items.push({
+            id: 'act:drops',
             group: tr('智能处方', 'Smart Actions'),
             title: tr('查看缓存跌落根因归因', 'Inspect Cache Drop Root Causes'),
             sub: `${data.context.cache_drop_events.length} ${tr('次跌落', 'drops')}`,
@@ -98,12 +139,13 @@
           ['activity', tr('切换至：命令 & 文件 Diff', 'Tab: Commands & Files'), '5', 'commands files diff 命令 文件'],
         ];
         for (const [tabId, title, kbd, kw] of navs) {
-          items.push({ group: tr('标签导航', 'Navigation'), title, sub: '', badge: kbd, kw, run: () => switchTab(tabId) });
+          items.push({ id: `tab:${tabId}`, group: tr('标签导航', 'Navigation'), title, sub: '', badge: kbd, kw, run: () => switchTab(tabId) });
         }
 
         // 4. Core actions & preferences
         items.push(
           {
+            id: 'act:export',
             group: tr('常用操作', 'Actions'),
             title: tr('导出复盘报告（Markdown / JSON / HTML）', 'Export Report (Markdown / JSON / HTML)'),
             sub: tr('含默认隐私脱敏与独立可交互 HTML', 'Redacted MD, JSON & standalone HTML'),
@@ -112,6 +154,7 @@
             run: () => { if (typeof window.__agyOpenExport === 'function') window.__agyOpenExport(); },
           },
           {
+            id: 'act:alerts',
             group: tr('常用操作', 'Actions'),
             title: tr('打开主动异常提醒规则', 'Open Proactive Alert Rules'),
             sub: tr('静默卡死 / 压缩线 / 缓存跌落 / 重试阈值', 'Silence / Compaction / Cache / Retries'),
@@ -120,6 +163,7 @@
             run: () => $('alertBellBtn')?.click(),
           },
           {
+            id: 'pref:theme',
             group: tr('偏好设置', 'Preferences'),
             title: tr('切换主题（跟随宿主 / 深色 / 浅色）', 'Cycle Theme (Auto / Dark / Light)'),
             sub: '',
@@ -135,6 +179,7 @@
             },
           },
           {
+            id: 'pref:lang',
             group: tr('偏好设置', 'Preferences'),
             title: tr('切换中英文界面 (中文 / English)', 'Toggle Language (中文 / English)'),
             sub: '',
@@ -143,6 +188,7 @@
             run: () => toggleUiLang(),
           },
           {
+            id: 'pref:ccy',
             group: tr('偏好设置', 'Preferences'),
             title: tr('切换费用币种 ($ USD / ¥ CNY)', 'Toggle Currency ($ USD / ¥ CNY)'),
             sub: '',
@@ -157,6 +203,23 @@
             },
           },
           {
+            id: 'pref:split',
+            group: tr('偏好设置', 'Preferences'),
+            title: tr('重置所有宽屏分栏比例', 'Reset All Wide Split Ratios'),
+            sub: tr('恢复默认黄金左右分栏宽度', 'Restore default left/right column widths'),
+            badge: '⇔',
+            kw: 'split resize reset layout 分栏 重置 宽度',
+            run: () => {
+              try { localStorage.removeItem('agy_ctx_splits'); } catch (_) {}
+              for (const [k, d] of [['live', 42], ['context', 54], ['turns', 52], ['fleet', 48], ['activity', 44]]) {
+                document.documentElement.style.setProperty(`--split-${k}`, `${(d / 100).toFixed(3)}fr ${((100 - d) / 100).toFixed(3)}fr`);
+                document.querySelectorAll(`.split-resizer[data-split-key="${k}"]`).forEach((h) => h.style.setProperty('--resizer-x', `${d}%`));
+              }
+              showToast(tr('已重置所有分栏比例', 'Reset all split ratios'));
+            },
+          },
+          {
+            id: 'act:refresh',
             group: tr('常用操作', 'Actions'),
             title: tr('立即刷新会话数据', 'Refresh Session Telemetry'),
             sub: '',
@@ -170,6 +233,7 @@
         for (const s of (data.sessions || []).slice(0, 12)) {
           const isCur = s.conversation_id === data.session?.conversation_id;
           items.push({
+            id: `sess:${s.conversation_id}`,
             group: tr('切换会话', 'Switch Session'),
             title: `${s.is_running ? '● ' : '○ '}${s.title}`,
             sub: `${isCur ? tr('当前会话 · ', 'Current · ') : ''}#${s.step_count} ${tr('步', 'steps')}`,
@@ -179,7 +243,17 @@
           });
         }
 
-        if (!ql) return items.slice(0, 16);
+        if (!ql) {
+          const recIds = getRecentIds();
+          const recItems = [];
+          const byId = new Map(items.filter((x) => x.id).map((x) => [x.id, x]));
+          for (const rid of recIds) {
+            const hit = byId.get(rid);
+            if (hit) recItems.push({ ...hit, group: tr('最近使用', 'Recent') });
+          }
+          const recSet = new Set(recItems.map((x) => x.id));
+          return [...recItems, ...items.filter((x) => !recSet.has(x.id))].slice(0, 16);
+        }
         const toks = ql.split(/\s+/).filter(Boolean);
         return items.filter((it) => {
           const hay = `${it.group} ${it.title} ${it.sub} ${it.badge || ''} ${it.kw || ''}`.toLowerCase();
@@ -187,8 +261,28 @@
         }).slice(0, 16);
       }
 
+      function syncActiveRow() {
+        const rows = listEl.querySelectorAll('.cmdk-item');
+        rows.forEach((el, j) => el.classList.toggle('active', j === activeIdx));
+        rows[activeIdx]?.scrollIntoView({ block: 'nearest' });
+      }
+
+      function jumpNextGroup() {
+        if (!curItems.length) return;
+        const curGrp = curItems[activeIdx]?.group;
+        for (let step = 1; step <= curItems.length; step++) {
+          const next = (activeIdx + step) % curItems.length;
+          if (curItems[next].group !== curGrp) {
+            activeIdx = next;
+            syncActiveRow();
+            return;
+          }
+        }
+      }
+
       function renderList() {
-        curItems = buildPaletteItems(input.value);
+        const q = input.value;
+        curItems = buildPaletteItems(q);
         if (activeIdx >= curItems.length) activeIdx = Math.max(0, curItems.length - 1);
         if (!curItems.length) {
           listEl.innerHTML = `<div class="cmdk-empty">${tr('没有匹配的命令或会话', 'No matching commands or sessions')}</div>`;
@@ -200,10 +294,10 @@
           lastGroup = it.group;
           return `${grpHdr}<div class="cmdk-item${i === activeIdx ? ' active' : ''}" data-cmdk-idx="${i}">
             <div class="cmdk-item-main">
-              <div class="cmdk-item-title">${esc(it.title)}</div>
-              ${it.sub ? `<div class="cmdk-item-sub">${esc(it.sub)}</div>` : ''}
+              <div class="cmdk-item-title">${hlCmdk(it.title, q)}</div>
+              ${it.sub ? `<div class="cmdk-item-sub">${hlCmdk(it.sub, q)}</div>` : ''}
             </div>
-            ${it.badge ? `<span class="cmdk-badge">${esc(it.badge)}</span>` : ''}
+            ${it.badge ? `<span class="cmdk-badge">${hlCmdk(it.badge, q)}</span>` : ''}
           </div>`;
         }).join('');
         listEl.querySelectorAll('[data-cmdk-idx]').forEach((row) => {
@@ -217,6 +311,7 @@
 
       function runAt(idx) {
         const it = curItems[idx];
+        if (it?.id) rememberId(it.id);
         closePalette();
         if (it && typeof it.run === 'function') it.run();
       }
@@ -242,10 +337,13 @@
       input.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowDown') {
           e.preventDefault();
-          if (curItems.length) { activeIdx = (activeIdx + 1) % curItems.length; renderList(); listEl.querySelector('.cmdk-item.active')?.scrollIntoView({ block: 'nearest' }); }
+          if (curItems.length) { activeIdx = (activeIdx + 1) % curItems.length; syncActiveRow(); }
         } else if (e.key === 'ArrowUp') {
           e.preventDefault();
-          if (curItems.length) { activeIdx = (activeIdx - 1 + curItems.length) % curItems.length; renderList(); listEl.querySelector('.cmdk-item.active')?.scrollIntoView({ block: 'nearest' }); }
+          if (curItems.length) { activeIdx = (activeIdx - 1 + curItems.length) % curItems.length; syncActiveRow(); }
+        } else if (e.key === 'Tab') {
+          e.preventDefault();
+          jumpNextGroup();
         } else if (e.key === 'Enter') {
           e.preventDefault();
           runAt(activeIdx);

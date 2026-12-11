@@ -157,7 +157,9 @@
         }
         const hx = Math.max(padL, cx - stepHitW / 2);
         const hw = Math.max(4, Math.min(W - padR - hx, stepHitW));
-        hitsHtml += `<rect class="tl-bar" data-ti="${pt._origIdx}" x="${hx.toFixed(1)}" y="${padT}" width="${hw.toFixed(1)}" height="${plotH}" fill="transparent" style="cursor:pointer"/>`;
+        const cy = yOf(totals[i]);
+        const pctX = Math.round((cx / W) * 100);
+        hitsHtml += `<rect class="tl-bar" data-ti="${pt._origIdx}" data-cx="${cx.toFixed(1)}" data-cy="${cy.toFixed(1)}" data-px="${pctX}" x="${hx.toFixed(1)}" y="${padT}" width="${hw.toFixed(1)}" height="${plotH}" fill="transparent" style="cursor:pointer"/>`;
       });
 
       const xTickIdxs = n <= 4 ? series.map((_, i) => i) : [0, Math.floor(n / 3), Math.floor((2 * n) / 3), n - 1];
@@ -169,14 +171,21 @@
       }
 
       return `
-        <svg class="tl-svg" viewBox="0 0 ${W} ${H}">
-          ${gridHtml}
-          ${areasHtml}
-          ${overlayHtml}
-          ${flagsHtml}
-          ${xTicksHtml}
-          ${hitsHtml}
-        </svg>`;
+        <div class="tl-chart-box">
+          <svg class="tl-svg" viewBox="0 0 ${W} ${H}">
+            ${gridHtml}
+            ${areasHtml}
+            ${overlayHtml}
+            ${flagsHtml}
+            <g class="tl-hover-g" style="display:none;pointer-events:none">
+              <line class="tl-hover-line" x1="0" y1="${padT}" x2="0" y2="${H - padB}" stroke="var(--cyan)" stroke-width="1" stroke-dasharray="2,2" opacity="0.82"/>
+              <circle class="tl-hover-dot" cx="0" cy="0" r="3.4" fill="var(--cyan)" stroke="var(--svg-marker-ring)" stroke-width="1.3"/>
+            </g>
+            ${xTicksHtml}
+            ${hitsHtml}
+          </svg>
+          <div class="tl-hud" id="tlHud" aria-hidden="true"></div>
+        </div>`;
     }
 
     function renderTurnBriefHtml(turn, idx, totalTurns) {

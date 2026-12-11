@@ -63,8 +63,13 @@
 - **Cross-Session Full-Text Search**: Search across historical sessions by `All / Commands / Errors / Files / Prompts` (backed by a 64-session LRU index cache) and click any hit to drill directly into that session.
 - **Zero-Jump Re-Renders**: Visual anchor and scroll position preservation across clicks and auto-refresh ticks.
 
-### 3. Power-User Productivity (`⌘K` Palette · Terminal CLI · Interactive HTML Report · Alerts · i18n)
-- **Global `⌘K / Ctrl+K` Command Palette (New in v2.0)**: Available in both the Sidecar Workbench and Global Insights Dashboard — fuzzy search commands, type `#N` to jump directly to any step, run Smart Prescriptions (Tailored `/compact`, Jump to Latest Error, Jump to Heaviest Step, Inspect Cache Drops), switch sessions/tabs/views, toggle preferences, and export reports without touching the mouse.
+### 3. Power-User Productivity (Ultra-Craft UX · `⌘K` Palette · CLI · Interactive HTML · Alerts)
+- **Ultra-Craft Interaction Polish (New in v2.1)**:
+  - **Wide-Mode Draggable Split Resizers**: Drag the subtle glowing divider across all 5 wide split-pane tabs to tune left/right proportions (saved per tab; double-click or run `⌘K` Reset Splits to restore golden defaults).
+  - **Interactive Timeline Crosshair HUD**: Hovering over the Context Timeline moves a zero-rerender SVG crosshair & auto-flipping frosted HUD with live token, delta, cache hit, and TPS readouts.
+  - **Step Spotlight Halo & Jump-Back Breadcrumb (`Alt+[`)**: Jumping to any `#step` from Health Doctor, Cache Drops, Heavy Steps, or File Activity triggers a breathing cyan spotlight pulse and shows a floating `← Back` pill restoring your exact previous tab & scroll position.
+  - **Sliding GPU Tab Ink Bar, Spring Animations & Inline `✓ Copied` Confirmation**: Tactile button press states, keyboard-only `:focus-visible` rings, in-place green copy confirmation on every copy action, search match counts with `<mark>` highlights, and one-click empty-state filter resets.
+- **Global `⌘K / Ctrl+K` Command Palette (v2.0 / Enhanced in v2.1)**: Built into both the Sidecar Workbench and Global Insights Dashboard (with a compact header `⌘K` pill) — featuring `<mark>` fuzzy highlights, recent-3 command memory, `Tab` group jumping, zero-rerender keyboard navigation, `#N` direct step jumps, and Smart Prescriptions.
 - **Standalone Interactive HTML Session Report (New in v2.0)**: Export any session into a single self-contained `.html` file (`Download Interactive HTML` or `cli.mjs export --format html`) with zero external assets, built-in Dark/Light toggle, inline SVG context growth curve, 5-dimension Health Doctor scorecard, Cache Drop Attribution, and default-on privacy redaction.
 - **Zero-Dependency Cross-Platform Terminal CLI (`cli.mjs`, New in v2.0)**: Bundled directly inside the plugin runtime (`macOS / Linux / Windows`, with `--json` for scripts & CI):
   ```bash
@@ -83,7 +88,8 @@
 
 | Shortcut | Action |
 | --- | --- |
-| `⌘K` / `Ctrl+K` | Open global Command Palette (fuzzy search & `#N` step jump) |
+| `⌘K` / `Ctrl+K` | Open global Command Palette (`<mark>` fuzzy search, `Tab` group jump & `#N` step jump) |
+| `Alt` + `[` | Jump back to the previous tab & scroll position after inspecting a `#step` |
 | `1` – `5` | Switch between the 5 main tabs |
 | `/` | Focus the active tab's search input |
 | `j` / `k` or `↓` / `↑` | Select next / previous item in the inspector |
@@ -95,7 +101,7 @@
 | `Esc` | Close active modal/palette or clear & blur search |
 
 ### 4. Built-In Zero-Dependency Online Self-Updater
-- Click the version pill (`v2.0.0`) in the header to check GitHub Releases and **update in one click**.
+- Click the version pill (`v2.1.0`) in the header to check GitHub Releases and **update in one click**.
 - **Zero background network calls by default**: Only contacts GitHub Releases when manually triggered (optional 12h auto-check opt-in available in modal).
 - **Verified & Atomic**: Locked to HTTPS + `moxi9997/agy-context` allowlist, validates bundle + per-file SHA-256 before writing, creates backups, and rolls back automatically on any error.
 
@@ -182,7 +188,7 @@ node scripts/build-ui.mjs --check && node scripts/build-insights.mjs --check
 node --test tests/*.test.mjs
 
 # Build release artifacts into dist/
-node scripts/build-release.mjs --tag v2.0.0
+node scripts/build-release.mjs --tag v2.1.0
 ```
 
 ---

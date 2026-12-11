@@ -48,6 +48,11 @@ test('ui.html has zero colliding host theme variables and supports both Light an
   assert.ok(ui.includes('initCommandPalette'), 'Missing Cmd/Ctrl+K Command Palette in ui.html');
   assert.ok(ui.includes('buildStandaloneHtmlReport'), 'Missing standalone HTML report exporter in ui.html');
   assert.ok(ui.includes('ctxHealthCard'), 'Missing Session Health Doctor card in ui.html');
+  assert.ok(ui.includes('syncTabInk'), 'Missing sliding tab ink bar in ui.html');
+  assert.ok(ui.includes('split-resizer'), 'Missing wide-mode draggable split resizer in ui.html');
+  assert.ok(ui.includes('tlHud'), 'Missing interactive timeline hover HUD in ui.html');
+  assert.ok(ui.includes('copyWithFeedback'), 'Missing inline copy confirmation in ui.html');
+  assert.ok(ui.includes('backPill'), 'Missing jump-back breadcrumb pill in ui.html');
 
   const app = fs.readFileSync(path.join(REPO_ROOT, 'mcp/insights_app.html'), 'utf8');
   assert.ok(app.includes(':root[data-theme="light"]'), 'Missing light theme palette in insights_app.html');
@@ -56,6 +61,8 @@ test('ui.html has zero colliding host theme variables and supports both Light an
   assert.ok(app.includes('renderSavingsAndBudgetStrip'), 'Missing Cache Savings & Budget Guard strip in insights_app.html');
   assert.ok(app.includes('renderAppTurnGantt'), 'Missing collapsed-by-default Turn Gantt in insights_app.html');
   assert.ok(app.includes('renderAppPaletteModal'), 'Missing Cmd/Ctrl+K Command Palette in insights_app.html');
+  assert.ok(app.includes('bindAppPaletteEvents'), 'Missing zero-rerender palette binder in insights_app.html');
+  assert.ok(app.includes('btnAppCmdk'), 'Missing header Cmd+K trigger pill in insights_app.html');
   assert.ok(app.includes('toggleAppLang'), 'Missing bilingual i18n toggle in insights_app.html');
 });
 

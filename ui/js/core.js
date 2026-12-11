@@ -99,6 +99,7 @@
       lastFleetSig: '',
       silenceBaseSec: null,
       silenceFetchedAtMs: 0,
+      jumpBack: null,
     };
 
     const $ = (id) => document.getElementById(id);
@@ -132,6 +133,9 @@
     const elFooterLeft = $('footerLeft');
     const elFooterRight = $('footerRight');
     const elToast = $('toast');
+    const elBackPill = $('backPill');
+    const elMainTabs = $('mainTabs');
+    const elTabInk = $('tabInk');
 
     function esc(s) {
       return String(s ?? '')
@@ -179,6 +183,134 @@
       showToast._t = setTimeout(() => elToast.classList.remove('show'), 1800);
     }
 
+    function hlEsc(text, query) {
+      const raw = String(text ?? '');
+      const q = String(query || '').trim();
+      if (!q) return esc(raw);
+      const toks = q.split(/\s+/).filter((t) => t.length >= 1).slice(0, 5);
+      if (!toks.length) return esc(raw);
+      try {
+        const re = new RegExp(`(${toks.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
+        let out = '';
+        let last = 0;
+        for (const m of raw.matchAll(re)) {
+          const i = m.index ?? 0;
+          if (i > last) out += esc(raw.slice(last, i));
+          out += `<mark class="hl">${esc(m[0])}</mark>`;
+          last = i + m[0].length;
+        }
+        if (last < raw.length) out += esc(raw.slice(last));
+        return out || esc(raw);
+      } catch {
+        return esc(raw);
+      }
+    }
+
+    function copyWithFeedback(text, btnEl, toastMsg) {
+      const val = String(text ?? '');
+      const onDone = () => {
+        if (btnEl && btnEl.isConnected) {
+          if (!btnEl.dataset.origLabel) btnEl.dataset.origLabel = btnEl.textContent;
+          btnEl.textContent = tr('✓ 已复制', '✓ Copied');
+          btnEl.classList.add('copied');
+          clearTimeout(btnEl._copyTimer);
+          btnEl._copyTimer = setTimeout(() => {
+            if (!btnEl.isConnected) return;
+            btnEl.classList.remove('copied');
+            if (btnEl.dataset.origLabel) btnEl.textContent = btnEl.dataset.origLabel;
+          }, 1350);
+        }
+        if (toastMsg) showToast(toastMsg);
+      };
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(val).then(onDone).catch(() => {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = val;
+            ta.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            onDone();
+          } catch (_) {}
+        });
+      }
+    }
+
+    function syncTabInk(instant = false) {
+      if (!elMainTabs || !elTabInk) return;
+      const activeBtn = elMainTabs.querySelector('.tab-btn.active');
+      if (!activeBtn) return;
+      const w = activeBtn.offsetWidth;
+      const x = activeBtn.offsetLeft;
+      if (w <= 0) return;
+      if (instant) elMainTabs.classList.add('ink-instant');
+      elTabInk.style.width = `${w}px`;
+      elTabInk.style.transform = `translate3d(${x}px, 0, 0)`;
+      elMainTabs.classList.add('has-ink');
+      if (instant) {
+        requestAnimationFrame(() => elMainTabs.classList.remove('ink-instant'));
+      }
+    }
+
+    function getActiveScrollPane(tabName) {
+      if (tabName === 'context') return elCtxBody.querySelector('.ctx-col-left') || elCtxBody;
+      if (tabName === 'turns') return elTurnsBody.querySelector('.turns-list-pane') || elTurnsBody;
+      if (tabName === 'activity') return elActBody.querySelector('.act-list-pane') || elActBody;
+      if (tabName === 'fleet') return elFleetBody.querySelector('.fleet-col-left') || elFleetBody;
+      return elFeed;
+    }
+
+    function tabDisplayName(tabName) {
+      const m = {
+        live: tr('实时流', 'Live Tail'),
+        context: tr('上下文', 'Context'),
+        turns: tr('统计', 'Turns'),
+        fleet: tr('编队', 'Fleet'),
+        activity: tr('命令&文件', 'Cmds & Files'),
+      };
+      return m[tabName] || tabName;
+    }
+
+    function pushJumpBack(fromTab) {
+      if (!fromTab || fromTab === 'live') return;
+      const pane = getActiveScrollPane(fromTab);
+      state.jumpBack = { tab: fromTab, scrollTop: pane ? pane.scrollTop : 0 };
+      if (elBackPill) {
+        elBackPill.textContent = `← ${tr('返回', 'Back to ')}${tabDisplayName(fromTab)}`;
+        elBackPill.classList.add('show');
+        clearTimeout(pushJumpBack._t);
+        pushJumpBack._t = setTimeout(() => hideJumpBack(), 12000);
+      }
+    }
+
+    function hideJumpBack() {
+      state.jumpBack = null;
+      if (elBackPill) elBackPill.classList.remove('show');
+    }
+
+    function popJumpBack() {
+      const jb = state.jumpBack;
+      if (!jb) return false;
+      hideJumpBack();
+      switchTab(jb.tab);
+      requestAnimationFrame(() => {
+        const pane = getActiveScrollPane(jb.tab);
+        if (pane) pane.scrollTop = jb.scrollTop;
+      });
+      return true;
+    }
+
+    function spotlightStepRow(idx) {
+      const row = elFeed.querySelector(`.step[data-idx="${idx}"]`);
+      if (!row) return;
+      row.classList.remove('step-spotlight');
+      void row.offsetWidth;
+      row.classList.add('step-spotlight');
+      setTimeout(() => row.classList.remove('step-spotlight'), 1500);
+    }
+
     function findByData(root, attr, val) {
       if (!root || val === null || val === undefined) return null;
       const target = String(val);
@@ -208,9 +340,11 @@
     }
 
     function switchTab(name) {
+      if (name !== 'live' && state.jumpBack) hideJumpBack();
       state.tab = name;
       document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
       document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === `view-${name}`));
+      syncTabInk(false);
       if (name === 'live' && state.lastData) renderLive(state.lastData, true);
       else if (name === 'context' && state.lastData) renderContext(state.lastData, true);
       else if (name === 'turns' && state.lastData) renderTurns(state.lastData, true);

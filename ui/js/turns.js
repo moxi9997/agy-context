@@ -248,8 +248,8 @@
         btn.addEventListener('click', () => {
           const [, subNumStr] = String(btn.dataset.tinspCopy || '').split(':');
           const found = subs.find((s) => String(s.sub_num) === subNumStr);
-          if (found?.reply_text && navigator.clipboard) {
-            navigator.clipboard.writeText(found.reply_text).then(() => showToast('已复制模型回答')).catch(() => {});
+          if (found?.reply_text) {
+            copyWithFeedback(found.reply_text, btn, tr('已复制模型回答', 'Copied response'));
           }
         });
       });
@@ -282,6 +282,11 @@
       }
 
       state.turnsListCache = list;
+      const turnsCntEl = $('turnsSearchCnt');
+      if (turnsCntEl) {
+        turnsCntEl.style.display = q ? 'inline-flex' : 'none';
+        if (q) turnsCntEl.textContent = `${list.length}/${uts.length}`;
+      }
       if (list.length && (state.selectedTurnNum === null || !list.some((u) => u.turn_num === state.selectedTurnNum))) {
         state.selectedTurnNum = list[0].turn_num;
         state.selectedSubKey = null;
@@ -368,7 +373,7 @@
                   <strong style="font-family:var(--mono);font-size:11px;white-space:nowrap">${fmtPreciseDur(ut.total_s)}</strong>
                 </span>
               </div>
-              <div style="font-size:12px;font-weight:600;color:var(--fg)">${esc(ut.trigger)}</div>
+              <div style="font-size:12px;font-weight:600;color:var(--fg)">${hlEsc(ut.trigger, state.turnsQuery)}</div>
               <div style="display:flex;flex-wrap:wrap;gap:3px">${pills || `<span style="color:var(--text-muted);font-size:11px">${esc(ut.reply_preview || tr('直接回复', 'Direct reply'))}</span>`}</div>
               <div class="tcard-metrics">
                 <span>${tr('上下文', 'Ctx')} <strong>${fmtNum(ut.context_tokens)}</strong></span>
@@ -410,7 +415,7 @@
               <div class="stat-box"><span class="k">${tr('平均缓存命中', 'Avg Cache Hit')}</span><span class="v" style="color:var(--green)">${fmtPct(avgCache)}</span></div>
               <div class="stat-box"><span class="k">${tr('均速 / 重试', 'Speed / Retries')}</span><span class="v">${avgTps ? avgTps + ' t/s' : '—'}</span><span class="sub" style="${totalRetries > 0 ? 'color:var(--red)' : ''}">${tr('重试', 'Retries')} ${totalRetries}</span></div>
             </div>
-            ${cardsHtml || `<div class="empty-state"><div class="empty-title">暂无匹配的轮次记录</div></div>`}
+            ${cardsHtml || `<div class="empty-state"><div class="empty-title">${tr('暂无匹配的轮次记录', 'No matching turns')}</div><button type="button" class="empty-action" id="btnResetTurnsFilter">${tr('清空搜索', 'Clear Search')}</button></div>`}
           </div>
           <aside class="turns-detail-pane" id="turnsInspector" aria-label="轮次详情检查器"></aside>
         </div>`;
@@ -423,6 +428,11 @@
       const nextInspPane = $('turnsInspector');
       if (nextInspPane && prevInspScrollTop > 0 && !anchorSpec) nextInspPane.scrollTop = prevInspScrollTop;
 
+      $('btnResetTurnsFilter')?.addEventListener('click', () => {
+        state.turnsQuery = '';
+        if (elTurnsSearch) elTurnsSearch.value = '';
+        if (state.lastData) renderTurns(state.lastData, true);
+      });
       elTurnsBody.querySelectorAll('[data-turn-num]').forEach((el) => {
         el.addEventListener('click', () => {
           const n = Number(el.dataset.turnNum);

@@ -138,6 +138,7 @@
         if (!gridEl) return;
         gridEl.innerHTML = `
           <div class="shortcut-row"><span>${tr('极速命令面板', 'Command Palette')}</span><span class="kbd">⌘K</span></div>
+          <div class="shortcut-row"><span>${tr('跳转后返回原页', 'Jump back to origin')}</span><span><span class="kbd">Alt</span>+<span class="kbd">[</span></span></div>
           <div class="shortcut-row"><span>${tr('切换 5 个标签页', 'Switch 5 tabs')}</span><span><span class="kbd">1</span>–<span class="kbd">5</span></span></div>
           <div class="shortcut-row"><span>${tr('聚焦当前页搜索', 'Focus search')}</span><span class="kbd">/</span></div>
           <div class="shortcut-row"><span>${tr('检查器上一条 / 下一条', 'Prev / Next item')}</span><span><span class="kbd">k</span> / <span class="kbd">j</span></span></div>
@@ -247,6 +248,10 @@
           return;
         }
 
+        if (e.altKey && e.key === '[') {
+          if (popJumpBack()) e.preventDefault();
+          return;
+        }
         if (isTyping || e.metaKey || e.ctrlKey || e.altKey) return;
 
         const tabMap = { '1': 'live', '2': 'context', '3': 'turns', '4': 'fleet', '5': 'activity' };

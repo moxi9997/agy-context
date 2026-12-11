@@ -244,7 +244,7 @@
     ${cmds.map((c) => `<div class="item mono" style="font-size:11px"><strong>#${c.idx} [${clean(c.program)}]</strong> ${c.exit_code !== null && c.exit_code !== undefined ? `(exit ${c.exit_code})` : ''} · $ ${clean(String(c.command || '').slice(0, 140))}</div>`).join('')}
   </section>` : ''}
 
-  <div class="foot">Generated locally by AGY Context v2.0.0 · 100% Pure Read-Only · Zero External Assets</div>
+  <div class="foot">Generated locally by AGY Context v2.1.0 · 100% Pure Read-Only · Zero External Assets</div>
 </div>
 </body>
 </html>`;
@@ -316,7 +316,7 @@
 
       $('expBtnCopy').addEventListener('click', () => {
         const md = buildSessionMarkdown(state.lastData, { redact: chkRedact.checked });
-        navigator.clipboard?.writeText(md).then(() => showToast('已复制 Markdown 复盘报告')).catch(() => showToast('复制失败，请手动选中复制'));
+        copyWithFeedback(md, $('expBtnCopy'), tr('已复制 Markdown 复盘报告', 'Copied Markdown report'));
       });
 
       $('expBtnMd').addEventListener('click', () => {

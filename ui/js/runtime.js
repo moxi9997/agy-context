@@ -108,7 +108,7 @@
           const bdc = $('btnDiagCopy');
           if (bdc) bdc.addEventListener('click', (ev) => {
             ev.stopPropagation();
-            navigator.clipboard?.writeText(topD.copy_cmd).then(() => showToast(`${tr('已复制', 'Copied')} ${topD.copy_cmd}`)).catch(() => {});
+            copyWithFeedback(topD.copy_cmd, bdc, `${tr('已复制', 'Copied')} ${topD.copy_cmd}`);
           });
         } else if (isRunning && latest && latest.step_type === 17) {
           elAlertBar.onclick = () => jumpToLiveStep(latest.idx);
@@ -278,14 +278,13 @@
         fetchActivity();
       });
     });
-    $('btnCopyCompact').addEventListener('click', async () => {
+    $('btnCopyCompact').addEventListener('click', () => {
       const cmd = state.lastData?.health?.smart_compact_cmd || '/compact';
-      try {
-        await navigator.clipboard.writeText(cmd);
-        showToast(state.lastData?.health?.smart_compact_cmd ? tr('已复制定制 /compact 压缩指令', 'Copied tailored /compact') : tr('已复制 /compact', 'Copied /compact'));
-      } catch (_) {
-        showToast(tr('请在输入框输入 /compact', 'Type /compact in chat'));
-      }
+      copyWithFeedback(
+        cmd,
+        $('btnCopyCompact'),
+        state.lastData?.health?.smart_compact_cmd ? tr('已复制定制 /compact 压缩指令', 'Copied tailored /compact') : tr('已复制 /compact', 'Copied /compact'),
+      );
     });
 
     // Turns 3-level stats controls
@@ -653,10 +652,12 @@
               const settled = window.__agyResolveWideState(curW);
               applyWide(settled.wide, true);
             }
+            syncTabInk(true);
           }, 140);
         }
 
         applyWide(nextWide, animate);
+        requestAnimationFrame(() => syncTabInk(true));
       }
 
       // Sync once without animation on startup
@@ -684,6 +685,118 @@
     initAlertController();
     initCommandPalette();
     initThemeAndShortcuts();
+
+    // Header ⌘K quick trigger & Jump-Back pill
+    $('cmdkBtn')?.addEventListener('click', () => {
+      if (typeof window.__agyOpenPalette === 'function') window.__agyOpenPalette();
+    });
+    elBackPill?.addEventListener('click', () => popJumpBack());
+
+    // Sliding GPU Tab Ink Bar sync
+    requestAnimationFrame(() => syncTabInk(true));
+    if (elMainTabs && typeof ResizeObserver === 'function') {
+      try {
+        const tabInkRo = new ResizeObserver(() => syncTabInk(true));
+        tabInkRo.observe(elMainTabs);
+      } catch (_) {}
+    }
+
+    // Wide-Mode Draggable Split-Pane Resizers (per-tab persisted + double-click reset)
+    (function initSplitResizers() {
+      const SPLIT_KEY = 'agy_ctx_splits';
+      const DEFAULTS = {
+        live: 42,
+        context: 54,
+        turns: 52,
+        fleet: 48,
+        activity: 44,
+      };
+      const SELECTORS = [
+        ['live', '.live-workbench'],
+        ['context', '.ctx-cockpit'],
+        ['turns', '.turns-split'],
+        ['fleet', '.fleet-split'],
+        ['activity', '.act-split'],
+      ];
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(SPLIT_KEY) || '{}') || {}; } catch (_) { saved = {}; }
+
+      function getPct(key) {
+        const v = Number(saved[key]);
+        return Number.isFinite(v) && v >= 28 && v <= 72 ? v : DEFAULTS[key];
+      }
+      function applySplitPct(key, pct, persist = false) {
+        const clamped = Math.round(Math.max(28, Math.min(72, pct)) * 10) / 10;
+        const leftFr = (clamped / 100).toFixed(3);
+        const rightFr = ((100 - clamped) / 100).toFixed(3);
+        document.documentElement.style.setProperty(`--split-${key}`, `${leftFr}fr ${rightFr}fr`);
+        document.querySelectorAll(`.split-resizer[data-split-key="${key}"]`).forEach((h) => {
+          h.style.setProperty('--resizer-x', `${clamped}%`);
+        });
+        if (persist) {
+          saved[key] = clamped;
+          try { localStorage.setItem(SPLIT_KEY, JSON.stringify(saved)); } catch (_) {}
+        }
+      }
+      function resetSplitPct(key) {
+        delete saved[key];
+        try { localStorage.setItem(SPLIT_KEY, JSON.stringify(saved)); } catch (_) {}
+        applySplitPct(key, DEFAULTS[key], false);
+        showToast(tr('已恢复默认分栏比例', 'Reset split ratio'));
+      }
+
+      Object.keys(DEFAULTS).forEach((k) => applySplitPct(k, getPct(k), false));
+
+      function mountAll() {
+        for (const [key, sel] of SELECTORS) {
+          document.querySelectorAll(sel).forEach((container) => {
+            if (container.querySelector(`:scope > .split-resizer[data-split-key="${key}"]`)) return;
+            const handle = document.createElement('div');
+            handle.className = 'split-resizer';
+            handle.dataset.splitKey = key;
+            handle.title = tr('拖动调整左右分栏比例 · 双击重置', 'Drag to resize split · Double-click to reset');
+            handle.style.setProperty('--resizer-x', `${getPct(key)}%`);
+            handle.addEventListener('dblclick', (e) => {
+              e.stopPropagation();
+              resetSplitPct(key);
+            });
+            handle.addEventListener('pointerdown', (e) => {
+              if (e.button !== 0 || !document.documentElement.classList.contains('layout-wide')) return;
+              e.preventDefault();
+              handle.setPointerCapture(e.pointerId);
+              handle.classList.add('dragging');
+              document.documentElement.classList.add('is-col-resizing');
+              const rect = container.getBoundingClientRect();
+              let curPct = getPct(key);
+              const onMove = (ev) => {
+                if (!rect.width) return;
+                curPct = ((ev.clientX - rect.left) / rect.width) * 100;
+                applySplitPct(key, curPct, false);
+              };
+              const onUp = () => {
+                handle.classList.remove('dragging');
+                document.documentElement.classList.remove('is-col-resizing');
+                handle.removeEventListener('pointermove', onMove);
+                handle.removeEventListener('pointerup', onUp);
+                handle.removeEventListener('pointercancel', onUp);
+                applySplitPct(key, curPct, true);
+              };
+              handle.addEventListener('pointermove', onMove);
+              handle.addEventListener('pointerup', onUp);
+              handle.addEventListener('pointercancel', onUp);
+            });
+            container.appendChild(handle);
+          });
+        }
+      }
+
+      mountAll();
+      const mainEl = document.querySelector('.main');
+      if (mainEl && typeof MutationObserver === 'function') {
+        const mo = new MutationObserver(() => mountAll());
+        mo.observe(mainEl, { childList: true, subtree: true });
+      }
+    })();
 
     // Adaptive polling (2s when active, 12s idle backoff for finished sessions) + 1s silence ticker
     async function pollLoop() {

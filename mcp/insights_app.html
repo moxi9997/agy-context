@@ -595,27 +595,72 @@
 :root[data-theme="light"] .app-prefs-pop { box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14); }
 :root[data-theme="light"] .budget-fld input[type="number"] { background: #ffffff; border-color: rgba(15, 23, 42, 0.14); }
 
-/* v2.0 Command Palette (⌘K / Ctrl+K) */
+/* v2.0 & v2.1 Command Palette + Ultra-Craft Interactions */
+@keyframes appPopIn {
+  from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.97); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes appFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.btn:active:not(:disabled),
+.seg-btn:active:not(:disabled),
+.scard:active { transform: scale(0.97); }
+button:focus-visible,
+input:focus-visible,
+select:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
+.cmdk-input:focus-visible { outline: none; }
+.cmdk-pill {
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--cyan);
+  border-color: rgba(56, 189, 248, 0.30);
+  background: rgba(56, 189, 248, 0.08);
+}
+.cmdk-pill:hover { border-color: rgba(56, 189, 248, 0.55); background: rgba(56, 189, 248, 0.16); }
+:root[data-theme="light"] .cmdk-pill {
+  color: #0369a1;
+  background: rgba(3, 105, 161, 0.07);
+  border-color: rgba(3, 105, 161, 0.22);
+}
+.app-prefs-pop { animation: appPopIn 170ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 .cmdk-backdrop {
   position: fixed; inset: 0; z-index: 95; background: rgba(2, 6, 23, 0.7); backdrop-filter: blur(4px);
   display: flex; align-items: flex-start; justify-content: center; padding: 12vh 16px 16px;
+  animation: appFadeIn 140ms ease-out both;
 }
 .cmdk-box {
   width: 100%; max-width: 520px; background: var(--card); border: 1px solid var(--border);
   border-radius: 12px; box-shadow: 0 22px 60px rgba(2, 6, 23, 0.6); overflow: hidden;
   display: flex; flex-direction: column;
+  animation: appPopIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .cmdk-top { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
 .cmdk-input { flex: 1; background: transparent; border: 0; outline: none; color: var(--text); font-size: 13px; }
 .cmdk-list { max-height: 48vh; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
-.cmdk-grp { font-size: 10px; font-weight: 700; color: var(--dim); padding: 6px 8px 3px; text-transform: uppercase; }
+.cmdk-grp { font-size: 10px; font-weight: 700; color: var(--dim); padding: 6px 8px 3px; text-transform: uppercase; letter-spacing: 0.04em; }
 .cmdk-item {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 7px 10px; border-radius: 7px; cursor: pointer;
 }
 .cmdk-item.active, .cmdk-item:hover { background: rgba(56, 189, 248, 0.12); }
+.cmdk-item-t { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmdk-item-s { font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmdk-item-t mark, .cmdk-item-s mark {
+  background: rgba(56, 189, 248, 0.24); color: var(--cyan); border-radius: 2px; padding: 0 1px; font-weight: 700;
+}
+.cmdk-foot {
+  display: flex; align-items: center; gap: 12px; padding: 7px 14px;
+  border-top: 1px solid var(--border); font-size: 10.5px; color: var(--dim);
+}
 :root[data-theme="light"] .cmdk-backdrop { background: rgba(15, 23, 42, 0.30); }
 :root[data-theme="light"] .cmdk-box { box-shadow: 0 22px 60px rgba(15, 23, 42, 0.18); }
+:root[data-theme="light"] .cmdk-item-t mark,
+:root[data-theme="light"] .cmdk-item-s mark { background: rgba(3, 105, 161, 0.14); color: #0369a1; }
+@media (prefers-reduced-motion: reduce) {
+  .cmdk-backdrop, .cmdk-box, .app-prefs-pop { animation: none !important; }
+}
 </style>
 <script>
 (function () {
@@ -1217,32 +1262,73 @@ function renderCompareView() {
 }
 
 // Command Palette (⌘K / Ctrl+K) for AGY Context Global Insights Dashboard
+const APP_CMDK_RECENT_KEY = 'agy_insights_recent_cmdk';
+
+function getAppRecentCmdk() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(APP_CMDK_RECENT_KEY) || '[]');
+    return Array.isArray(arr) ? arr.slice(0, 3) : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function rememberAppCmdk(id) {
+  if (!id) return;
+  const next = [id, ...getAppRecentCmdk().filter((x) => x !== id)].slice(0, 3);
+  try { localStorage.setItem(APP_CMDK_RECENT_KEY, JSON.stringify(next)); } catch (_) {}
+}
+
+function hlAppCmdk(text, rawQ) {
+  const raw = String(text ?? '');
+  const q = String(rawQ || '').trim();
+  if (!q) return K(raw);
+  const toks = q.split(/\s+/).filter(Boolean).slice(0, 5);
+  if (!toks.length) return K(raw);
+  try {
+    const re = new RegExp(`(${toks.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
+    let out = '';
+    let last = 0;
+    for (const m of raw.matchAll(re)) {
+      const idx = m.index ?? 0;
+      if (idx > last) out += K(raw.slice(last, idx));
+      out += `<mark>${K(m[0])}</mark>`;
+      last = idx + m[0].length;
+    }
+    if (last < raw.length) out += K(raw.slice(last));
+    return out || K(raw);
+  } catch (_) {
+    return K(raw);
+  }
+}
+
 function buildAppPaletteItems(rawQ) {
   const q = String(rawQ || '').trim().toLowerCase();
   const items = [
-    { group: trApp('视图与操作', 'Actions'), title: trApp('打开会话 A/B 对比', 'Open Session A/B Compare'), badge: '⇄', kw: 'compare ab 对比', run: () => {
+    { id: 'act:compare', group: trApp('视图与操作', 'Actions'), title: trApp('打开会话 A/B 对比', 'Open Session A/B Compare'), badge: '⇄', kw: 'compare ab 对比', run: () => {
       const ss = C.analytics?.sessions || [];
       if (!C.compareA && ss[0]) C.compareA = ss[0].conversation_id;
       if (!C.compareB && ss[1]) C.compareB = ss[1].conversation_id;
       C.compareOpen = true;
       if (C.compareA && C.compareB) runCompareApp(C.compareA, C.compareB); else Ie();
     }},
-    { group: trApp('视图与操作', 'Actions'), title: trApp('导出周期复盘报告 (Markdown)', 'Export Period Review Report'), badge: '↓', kw: 'report export markdown 周报 报告', run: () => { C.reportModalOpen = true; C.reportCopied = false; Ie(); }},
-    { group: trApp('视图与操作', 'Actions'), title: trApp('设置周期费用预算线', 'Configure Period Budget Cap'), badge: '$', kw: 'budget cost 预算', run: () => { C.activeSessionId = ''; C.compareOpen = false; C.budgetEditOpen = true; Ie(); }},
-    { group: trApp('时间窗口', 'Time Range'), title: trApp('切换时间范围：今天 (24h)', 'Range: Today (24h)'), badge: '24h', kw: 'today 24h 今天', run: () => vz('today') },
-    { group: trApp('时间窗口', 'Time Range'), title: trApp('切换时间范围：近 7 天', 'Range: Last 7 Days'), badge: '7d', kw: '7d week 7天 周', run: () => vz('7d') },
-    { group: trApp('时间窗口', 'Time Range'), title: trApp('切换时间范围：近 30 天', 'Range: Last 30 Days'), badge: '30d', kw: '30d month 30天 月', run: () => vz('30d') },
-    { group: trApp('时间窗口', 'Time Range'), title: trApp('切换时间范围：全部历史', 'Range: All Time'), badge: 'All', kw: 'all 全部', run: () => vz('all') },
-    { group: trApp('偏好设置', 'Preferences'), title: trApp('切换主题（跟随 / 深色 / 浅色）', 'Cycle Theme (Auto / Dark / Light)'), badge: '◐', kw: 'theme dark light 主题 深色 浅色', run: () => {
+    { id: 'act:report', group: trApp('视图与操作', 'Actions'), title: trApp('导出周期复盘报告 (Markdown)', 'Export Period Review Report'), badge: '↓', kw: 'report export markdown 周报 报告', run: () => { C.reportModalOpen = true; C.reportCopied = false; Ie(); }},
+    { id: 'act:budget', group: trApp('视图与操作', 'Actions'), title: trApp('设置周期费用预算线', 'Configure Period Budget Cap'), badge: '$', kw: 'budget cost 预算', run: () => { C.activeSessionId = ''; C.compareOpen = false; C.budgetEditOpen = true; Ie(); }},
+    { id: 'range:today', group: trApp('时间窗口', 'Time Range'), title: trApp('切换时间范围：今天 (24h)', 'Range: Today (24h)'), badge: '24h', kw: 'today 24h 今天', run: () => vz('today') },
+    { id: 'range:7d', group: trApp('时间窗口', 'Time Range'), title: trApp('切换时间范围：近 7 天', 'Range: Last 7 Days'), badge: '7d', kw: '7d week 7天 周', run: () => vz('7d') },
+    { id: 'range:30d', group: trApp('时间窗口', 'Time Range'), title: trApp('切换时间范围：近 30 天', 'Range: Last 30 Days'), badge: '30d', kw: '30d month 30天 月', run: () => vz('30d') },
+    { id: 'range:all', group: trApp('时间窗口', 'Time Range'), title: trApp('切换时间范围：全部历史', 'Range: All Time'), badge: 'All', kw: 'all 全部', run: () => vz('all') },
+    { id: 'pref:theme', group: trApp('偏好设置', 'Preferences'), title: trApp('切换主题（跟随 / 深色 / 浅色）', 'Cycle Theme (Auto / Dark / Light)'), badge: '◐', kw: 'theme dark light 主题 深色 浅色', run: () => {
       const cur = C.themePref || 'auto';
       C.themePref = cur === 'auto' ? 'dark' : (cur === 'dark' ? 'light' : 'auto');
       applyAppThemePref(); Ie();
     }},
-    { group: trApp('偏好设置', 'Preferences'), title: trApp('切换界面语言 (中文 / English)', 'Toggle Language (中文 / English)'), badge: getAppLang() === 'en' ? '中' : 'EN', kw: 'language english chinese 语言', run: () => { toggleAppLang(); Ie(); }},
-    { group: trApp('偏好设置', 'Preferences'), title: trApp('切换费用币种 ($ USD / ¥ CNY)', 'Toggle Currency ($ / ¥)'), badge: C.ccy === 'CNY' ? '¥' : '$', kw: 'currency usd cny 币种', run: () => { C.ccy = C.ccy === 'CNY' ? 'USD' : 'CNY'; Ie(); }},
+    { id: 'pref:lang', group: trApp('偏好设置', 'Preferences'), title: trApp('切换界面语言 (中文 / English)', 'Toggle Language (中文 / English)'), badge: getAppLang() === 'en' ? '中' : 'EN', kw: 'language english chinese 语言', run: () => { toggleAppLang(); Ie(); }},
+    { id: 'pref:ccy', group: trApp('偏好设置', 'Preferences'), title: trApp('切换费用币种 ($ USD / ¥ CNY)', 'Toggle Currency ($ / ¥)'), badge: C.ccy === 'CNY' ? '¥' : '$', kw: 'currency usd cny 币种', run: () => { C.ccy = C.ccy === 'CNY' ? 'USD' : 'CNY'; Ie(); }},
   ];
   for (const s of (C.analytics?.sessions || []).slice(0, 15)) {
     items.push({
+      id: `sess:${s.conversation_id}`,
       group: trApp('进入会话复盘', 'Inspect Session'),
       title: `${s.is_running ? '● ' : '○ '}${s.title}`,
       sub: `${s.workspace || 'default'} · ${ve(s.total_tokens)} · ${uo(s.cache_hit_rate)}`,
@@ -1251,12 +1337,37 @@ function buildAppPaletteItems(rawQ) {
       run: () => { C.compareOpen = false; _z(s.conversation_id); },
     });
   }
-  if (!q) return items.slice(0, 14);
+  if (!q) {
+    const recIds = getAppRecentCmdk();
+    const byId = new Map(items.filter((x) => x.id).map((x) => [x.id, x]));
+    const recItems = [];
+    for (const rid of recIds) {
+      const hit = byId.get(rid);
+      if (hit) recItems.push({ ...hit, group: trApp('最近使用', 'Recent') });
+    }
+    const recSet = new Set(recItems.map((x) => x.id));
+    return [...recItems, ...items.filter((x) => !recSet.has(x.id))].slice(0, 14);
+  }
   const toks = q.split(/\s+/).filter(Boolean);
   return items.filter((it) => {
     const hay = `${it.group} ${it.title} ${it.sub || ''} ${it.badge || ''} ${it.kw || ''}`.toLowerCase();
     return toks.every((tk) => hay.includes(tk));
   }).slice(0, 14);
+}
+
+function buildAppPaletteListHtml(items, activeIdx, rawQ) {
+  if (!items.length) {
+    return `<div class="dim" style="padding:18px;text-align:center">${trApp('无匹配项', 'No matches')}</div>`;
+  }
+  let lastG = '';
+  return items.map((it, i) => {
+    const gh = it.group !== lastG ? `<div class="cmdk-grp">${K(it.group)}</div>` : '';
+    lastG = it.group;
+    return `${gh}<div class="cmdk-item ${i === activeIdx ? 'active' : ''}" data-acmdk="${i}">
+      <div style="min-width:0;flex:1"><div class="cmdk-item-t">${hlAppCmdk(it.title, rawQ)}</div>${it.sub ? `<div class="dim mono cmdk-item-s">${hlAppCmdk(it.sub, rawQ)}</div>` : ''}</div>
+      ${it.badge ? `<span class="ws-tag">${hlAppCmdk(it.badge, rawQ)}</span>` : ''}
+    </div>`;
+  }).join('');
 }
 
 function renderAppPaletteModal() {
@@ -1265,15 +1376,7 @@ function renderAppPaletteModal() {
   const idx = Math.max(0, Math.min(items.length - 1, C.cmdkIdx || 0));
   C.cmdkIdx = idx;
   C._cmdkItems = items;
-  let lastG = '';
-  const listHtml = items.length ? items.map((it, i) => {
-    const gh = it.group !== lastG ? `<div class="cmdk-grp">${K(it.group)}</div>` : '';
-    lastG = it.group;
-    return `${gh}<div class="cmdk-item ${i === idx ? 'active' : ''}" data-acmdk="${i}">
-      <div style="min-width:0;flex:1"><div style="font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${K(it.title)}</div>${it.sub ? `<div class="dim mono" style="font-size:10.5px">${K(it.sub)}</div>` : ''}</div>
-      ${it.badge ? `<span class="ws-tag">${K(it.badge)}</span>` : ''}
-    </div>`;
-  }).join('') : `<div class="dim" style="padding:18px;text-align:center">${trApp('无匹配项', 'No matches')}</div>`;
+  const listHtml = buildAppPaletteListHtml(items, idx, C.cmdkQuery || '');
 
   return `
     <div id="appCmdkBg" class="cmdk-backdrop">
@@ -1283,12 +1386,86 @@ function renderAppPaletteModal() {
           <input id="appCmdkIn" class="cmdk-input" type="text" value="${K(C.cmdkQuery || '')}" placeholder="${trApp('输入命令、时间范围或会话名称…', 'Type a command, range, or session name…')}" />
           <span class="ws-tag">Esc</span>
         </div>
-        <div class="cmdk-list">${listHtml}</div>
+        <div id="appCmdkList" class="cmdk-list">${listHtml}</div>
+        <div class="cmdk-foot">
+          <span>↑ ↓ ${trApp('选择', 'Navigate')}</span>
+          <span>Tab ${trApp('跳组', 'Group')}</span>
+          <span>↵ ${trApp('执行', 'Run')}</span>
+          <span>Esc ${trApp('关闭', 'Close')}</span>
+        </div>
       </div>
     </div>`;
 }
 
-var C={range:"30d",analytics:null,selectedDate:"",selectedWs:"all",sortBy:"recent",searchQuery:"",loadingRange:!1,activeSessionId:"",sessionData:null,loadingSession:!1,subTab:"stats",pinnedTurnIdx:null,openBrowserKeys:new Set(["tool"]),turnsOrder:"desc",openTurns:new Set,openSubsteps:new Set,fleetFilter:"all",selectedEventIdx:null,actMode:"commands",progFilter:"",openCmdIdx:new Set,openFilePaths:new Set,openGanttTurns:new Set,prefsOpen:!1,cmdkOpen:!1,cmdkQuery:"",cmdkIdx:0,budgetEditOpen:!1,budgetCfg:null,compareOpen:!1,compareA:"",compareB:"",compareData:null,compareLoading:!1,compareCopied:!1,reportModalOpen:!1,reportRedact:!0,reportCopied:!1},Zr=new Fd({name:"AGY Context",version:"2.0.0"},{});function K(e){return String(e??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}function ve(e){let t=Number(e||0);return Math.abs(t)>=1e6?(t/1e6).toFixed(1)+"M":Math.abs(t)>=1e3?(t/1e3).toFixed(1)+"K":String(Math.round(t))}function uo(e){return(Number(e||0)*100).toFixed(2)+"%"}function Re(e){if(e==null||Number.isNaN(e))return"\u2014";let t=Number(e);if(t<=0)return"\u2014";if(t<1)return`${Math.round(t*1e3)} ms`;if(t<60)return`${t.toFixed(2)} s`;let n=Math.floor(t/60),o=Math.round(t%60);return n<60?`${n}m${o>0?o+"s":""}`:`${Math.floor(n/60)}h${n%60}m`}function Jv(e){if(!e)return"";let t=new Date(e*1e3),n=o=>String(o).padStart(2,"0");return`${n(t.getMonth()+1)}-${n(t.getDate())} ${n(t.getHours())}:${n(t.getMinutes())}`}function A0(e){if(!e)return"";let t=new Date(e),n=(o,r=2)=>String(o).padStart(r,"0");return`${n(t.getMonth()+1)}-${n(t.getDate())} ${n(t.getHours())}:${n(t.getMinutes())}:${n(t.getSeconds())}.${n(t.getMilliseconds(),3)}`}function U0(e){if(!e)return"";let t=Math.max(0,Math.floor(Date.now()/1e3-e));return t<60?"\u521A\u521A":t<3600?`${Math.floor(t/60)} \u5206\u949F\u524D`:t<86400?`${Math.floor(t/3600)} \u5C0F\u65F6\u524D`:`${Math.floor(t/86400)} \u5929\u524D`}function Hd(e,t=96,n=11,o="",r=""){let i=(t-n)/2,a=2*Math.PI*i,s=0,c=Math.max(1e-4,e.reduce((d,m)=>d+(Number(m.val)||0),0)),l=e.map(d=>{let p=Math.max(0,(Number(d.val)||0)/c)*a,h=`${p.toFixed(2)} ${(a-p).toFixed(2)}`,g=-s;return s+=p,p<=.2?"":`<circle cx="${t/2}" cy="${t/2}" r="${i}" fill="none" stroke="${d.color}" stroke-width="${n}" stroke-dasharray="${h}" stroke-dashoffset="${g.toFixed(2)}" transform="rotate(-90 ${t/2} ${t/2})" />`}).join("");return`
+function bindAppPaletteEvents() {
+  const bg = document.getElementById('appCmdkBg');
+  const inp = document.getElementById('appCmdkIn');
+  const listEl = document.getElementById('appCmdkList');
+  if (!bg || !inp || !listEl) return;
+
+  function syncActive() {
+    const rows = listEl.querySelectorAll('.cmdk-item');
+    rows.forEach((el, j) => el.classList.toggle('active', j === C.cmdkIdx));
+    rows[C.cmdkIdx]?.scrollIntoView({ block: 'nearest' });
+  }
+  function runIdx(i) {
+    const it = (C._cmdkItems || [])[i];
+    if (it?.id) rememberAppCmdk(it.id);
+    C.cmdkOpen = false;
+    Ie();
+    it?.run?.();
+  }
+  function attachRowClicks() {
+    listEl.querySelectorAll('[data-acmdk]').forEach((el) => {
+      el.addEventListener('mouseenter', () => {
+        C.cmdkIdx = Number(el.dataset.acmdk);
+        listEl.querySelectorAll('.cmdk-item').forEach((r, j) => r.classList.toggle('active', j === C.cmdkIdx));
+      });
+      el.addEventListener('click', () => runIdx(Number(el.dataset.acmdk)));
+    });
+  }
+  function refreshListInPlace() {
+    const items = buildAppPaletteItems(C.cmdkQuery || '');
+    C._cmdkItems = items;
+    C.cmdkIdx = Math.max(0, Math.min(items.length - 1, C.cmdkIdx || 0));
+    listEl.innerHTML = buildAppPaletteListHtml(items, C.cmdkIdx, C.cmdkQuery || '');
+    attachRowClicks();
+  }
+
+  bg.addEventListener('click', (a) => { if (a.target === bg) { C.cmdkOpen = false; Ie(); } });
+  attachRowClicks();
+  inp.focus();
+  inp.setSelectionRange(inp.value.length, inp.value.length);
+  inp.addEventListener('input', () => {
+    C.cmdkQuery = inp.value;
+    C.cmdkIdx = 0;
+    refreshListInPlace();
+  });
+  inp.addEventListener('keydown', (ev) => {
+    const list = C._cmdkItems || [];
+    if (ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      if (list.length) { C.cmdkIdx = (C.cmdkIdx + 1) % list.length; syncActive(); }
+    } else if (ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      if (list.length) { C.cmdkIdx = (C.cmdkIdx - 1 + list.length) % list.length; syncActive(); }
+    } else if (ev.key === 'Tab') {
+      ev.preventDefault();
+      if (list.length) {
+        const curG = list[C.cmdkIdx]?.group;
+        for (let step = 1; step <= list.length; step++) {
+          const next = (C.cmdkIdx + step) % list.length;
+          if (list[next].group !== curG) { C.cmdkIdx = next; syncActive(); break; }
+        }
+      }
+    } else if (ev.key === 'Enter') {
+      ev.preventDefault();
+      runIdx(C.cmdkIdx);
+    }
+  });
+}
+
+var C={range:"30d",analytics:null,selectedDate:"",selectedWs:"all",sortBy:"recent",searchQuery:"",loadingRange:!1,activeSessionId:"",sessionData:null,loadingSession:!1,subTab:"stats",pinnedTurnIdx:null,openBrowserKeys:new Set(["tool"]),turnsOrder:"desc",openTurns:new Set,openSubsteps:new Set,fleetFilter:"all",selectedEventIdx:null,actMode:"commands",progFilter:"",openCmdIdx:new Set,openFilePaths:new Set,openGanttTurns:new Set,prefsOpen:!1,cmdkOpen:!1,cmdkQuery:"",cmdkIdx:0,budgetEditOpen:!1,budgetCfg:null,compareOpen:!1,compareA:"",compareB:"",compareData:null,compareLoading:!1,compareCopied:!1,reportModalOpen:!1,reportRedact:!0,reportCopied:!1},Zr=new Fd({name:"AGY Context",version:"2.1.0"},{});function K(e){return String(e??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}function ve(e){let t=Number(e||0);return Math.abs(t)>=1e6?(t/1e6).toFixed(1)+"M":Math.abs(t)>=1e3?(t/1e3).toFixed(1)+"K":String(Math.round(t))}function uo(e){return(Number(e||0)*100).toFixed(2)+"%"}function Re(e){if(e==null||Number.isNaN(e))return"\u2014";let t=Number(e);if(t<=0)return"\u2014";if(t<1)return`${Math.round(t*1e3)} ms`;if(t<60)return`${t.toFixed(2)} s`;let n=Math.floor(t/60),o=Math.round(t%60);return n<60?`${n}m${o>0?o+"s":""}`:`${Math.floor(n/60)}h${n%60}m`}function Jv(e){if(!e)return"";let t=new Date(e*1e3),n=o=>String(o).padStart(2,"0");return`${n(t.getMonth()+1)}-${n(t.getDate())} ${n(t.getHours())}:${n(t.getMinutes())}`}function A0(e){if(!e)return"";let t=new Date(e),n=(o,r=2)=>String(o).padStart(r,"0");return`${n(t.getMonth()+1)}-${n(t.getDate())} ${n(t.getHours())}:${n(t.getMinutes())}:${n(t.getSeconds())}.${n(t.getMilliseconds(),3)}`}function U0(e){if(!e)return"";let t=Math.max(0,Math.floor(Date.now()/1e3-e));return t<60?"\u521A\u521A":t<3600?`${Math.floor(t/60)} \u5206\u949F\u524D`:t<86400?`${Math.floor(t/3600)} \u5C0F\u65F6\u524D`:`${Math.floor(t/86400)} \u5929\u524D`}function Hd(e,t=96,n=11,o="",r=""){let i=(t-n)/2,a=2*Math.PI*i,s=0,c=Math.max(1e-4,e.reduce((d,m)=>d+(Number(m.val)||0),0)),l=e.map(d=>{let p=Math.max(0,(Number(d.val)||0)/c)*a,h=`${p.toFixed(2)} ${(a-p).toFixed(2)}`,g=-s;return s+=p,p<=.2?"":`<circle cx="${t/2}" cy="${t/2}" r="${i}" fill="none" stroke="${d.color}" stroke-width="${n}" stroke-dasharray="${h}" stroke-dashoffset="${g.toFixed(2)}" transform="rotate(-90 ${t/2} ${t/2})" />`}).join("");return`
     <div class="donut-svg-wrap" style="width:${t}px;height:${t}px;flex:0 0 ${t}px">
       <svg width="${t}" height="${t}" viewBox="0 0 ${t} ${t}">
         <circle cx="${t/2}" cy="${t/2}" r="${i}" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="${n}" />
@@ -1383,6 +1560,7 @@ var C={range:"30d",analytics:null,selectedDate:"",selectedWs:"all",sortBy:"recen
           <button class="btn" id="btnOpenCompare" title="${trApp("对比两个会话的耗时、缓存与费用","Compare two sessions side-by-side")}">⇄ ${trApp("会话对比","Compare")}</button>
           <button class="btn" id="btnOpenReport" title="${trApp("导出当前周期的复盘报告 (Markdown)","Export Period Review Report (Markdown)")}">↓ ${trApp("周报","Report")}</button>
           <button class="btn" id="btnRefreshGlobal">${C.loadingRange?trApp("同步中…","Syncing…"):trApp("↻ 刷新","↻ Refresh")}</button>
+          <button class="btn cmdk-pill" id="btnAppCmdk" title="${trApp("极速命令面板 (⌘K / Ctrl+K)","Command Palette (⌘K / Ctrl+K)")}">⌘K</button>
           <div class="app-prefs-anchor">
             <button class="btn ${C.prefsOpen?"active":""}" id="btnAppPrefs" title="${trApp("偏好设置（主题 / 语言 / 币种）","Preferences (Theme / Language / Currency)")}">⚙</button>
             ${C.prefsOpen?`<div class="app-prefs-pop" id="appPrefsMenu">
@@ -1821,7 +1999,7 @@ function findAppAttr(root,attr,val){if(!root||val===null||val===undefined)return
 function buildAppMarkdown(e){if(!e||!e.session)return"";let s=e.session,st=e.stats||{},c=e.context||{},ts=c.timing_summary||{},mask=v=>String(v??"").replace(/\/Users\/[^/\s"'`]+/g,"/Users/<user>").replace(/\/home\/[^/\s"'`]+/g,"/home/<user>").replace(/[A-Za-z]:\\Users\\[^\\\s"'`]+/g,"C:\\Users\\<user>").replace(/\b(Bearer\s+)[A-Za-z0-9._~+/=-]{12,}/gi,"$1<redacted>").replace(/\b(sk-[A-Za-z0-9_-]{12,}|AIza[0-9A-Za-z_-]{20,}|gh[pousr]_[A-Za-z0-9_]{16,}|AKIA[0-9A-Z]{16})\b/g,"<redacted-key>");let L=[`# AGY Context \u4F1A\u8BDD\u590D\u76D8\u62A5\u544A`,"",`- **\u6807\u9898**\uFF1A${mask(s.title)}`,`- **ID**\uFF1A\`${s.conversation_id}\` | **\u6A21\u578B**\uFF1A\`${c.model||"unknown"}\``,"",`## \u6838\u5FC3\u6307\u6807`,"",`- \u6B65\u9AA4 / \u8F6E\u6B21\uFF1A${st.total_steps||0} / ${(e.user_turns||[]).length}`,`- \u4E0A\u4E0B\u6587\u7A97\u53E3\uFF1A${c.usage_pct||0}% (${ve(c.active_context_tokens)} / ${ve(c.target_limit||512e3)})`,`- \u7D2F\u8BA1 Token / \u7F13\u5B58\u547D\u4E2D / \u8D39\u7528\uFF1A${ve(c.cumulative_tokens)} / ${uo(c.avg_cache_hit_rate)} / ${fmtCostApp(c.estimated_cost_usd)}`,`- \u8017\u65F6\u62C6\u89E3\uFF1A\u7B49\u5F85 ${Re(ts.wait_s)} / \u751F\u6210 ${Re(ts.gen_s)} / \u5DE5\u5177 ${Re(ts.tool_s)} / \u91CD\u8BD5 ${Re(ts.retry_s)}`,""];let drops=c.cache_drop_events||[];if(drops.length){L.push("## \u7F13\u5B58\u8DCC\u843D\u5F52\u56E0","");for(let d of drops.slice(0,10))L.push(`- **#${d.step_index} (${d.cause_label})**\uFF1A${uo(d.prev_hit_rate)} -> ${uo(d.hit_rate)} (\u5931\u6548 ~${ve(d.lost_cache_tokens)}) - ${mask(d.cause_detail)}`);L.push("")}let files=(e.files?.items||[]).slice(0,20);if(files.length){L.push("## \u6D89\u53CA\u6587\u4EF6","");for(let f of files)L.push(`- \`${mask(f.short_path||f.path)}\` (+${f.added_lines||0}/-${f.removed_lines||0}) #${f.last_idx}`);L.push("")}return L.join("\n")}
 function applyAppThemePref(){let p=C.themePref||"auto";let eff=(p==="dark"||p==="light")?p:(C.hostTheme||(window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"));document.documentElement.dataset.theme=eff;document.documentElement.style.colorScheme=eff}
 async function runCrossSearchApp(){let q=String(C.xSearchQuery||"").trim();if(!q){C.xSearchRes=null,Ie();return}C.xSearchLoading=!0,Ie();try{let r=await Zr.callServerTool({name:"search_sessions",arguments:{query:q,kind:C.xSearchKind||"all",range:C.range||"30d",limit:40}});if(r?.structuredContent)C.xSearchRes=r.structuredContent}catch(err){console.error(err)}C.xSearchLoading=!1,Ie()}
-function Ie(anchorSpec){let e=document.getElementById("root"),oldWrap=e.querySelector(".wrap, .inline-wrap"),oldScroll=oldWrap?oldWrap.scrollTop:0,oldCb=e.querySelector(".cb-body"),oldCbScroll=oldCb?oldCb.scrollTop:0,oldAnchor=anchorSpec?findAppAttr(e,anchorSpec.attr,anchorSpec.val):null,anchorOff=(oldWrap&&oldAnchor&&oldWrap.contains(oldAnchor))?(oldAnchor.getBoundingClientRect().top-oldWrap.getBoundingClientRect().top):null;if(C.inlineData){e.innerHTML=renderInlineContext(C.inlineData);J0()}else{e.innerHTML=(C.compareOpen?renderCompareView():C.activeSessionId?q0():M0())+renderUpdModal()+renderReportModal()+renderAppPaletteModal();J0()}let newWrap=e.querySelector(".wrap, .inline-wrap"),newCb=e.querySelector(".cb-body");if(newWrap&&oldScroll>0)newWrap.scrollTop=oldScroll;if(newCb&&oldCbScroll>0)newCb.scrollTop=oldCbScroll;if(newWrap&&anchorSpec&&anchorOff!==null){let na=findAppAttr(e,anchorSpec.attr,anchorSpec.val);if(na&&newWrap.contains(na)){let d=(na.getBoundingClientRect().top-newWrap.getBoundingClientRect().top)-anchorOff;if(Math.abs(d)>0.5)newWrap.scrollTop+=d}}}function J0(){document.querySelectorAll("[data-range]").forEach(a=>a.addEventListener("click",()=>vz(a.dataset.range)));let e=document.getElementById("btnRefreshGlobal");e&&e.addEventListener("click",()=>vz(C.range));let bth=document.getElementById("btnToggleThemeApp");bth&&bth.addEventListener("click",()=>{let cur=C.themePref||"auto";C.themePref=cur==="auto"?"dark":cur==="dark"?"light":"auto";applyAppThemePref();Ie()});let bapref=document.getElementById("btnAppPrefs");bapref&&bapref.addEventListener("click",ev=>{ev.stopPropagation();C.prefsOpen=!C.prefsOpen;Ie()});document.querySelectorAll("[data-apref-theme]").forEach(b=>b.addEventListener("click",ev=>{ev.stopPropagation();C.themePref=b.dataset.aprefTheme;applyAppThemePref();Ie()}));document.querySelectorAll("[data-apref-lang]").forEach(b=>b.addEventListener("click",ev=>{ev.stopPropagation();setAppLang(b.dataset.aprefLang);Ie()}));document.querySelectorAll("[data-apref-ccy]").forEach(b=>b.addEventListener("click",ev=>{ev.stopPropagation();C.ccy=b.dataset.aprefCcy;Ie()}));let bbudEd=document.getElementById("btnToggleBudgetEdit");bbudEd&&bbudEd.addEventListener("click",()=>{C.budgetEditOpen=!C.budgetEditOpen;Ie()});let bbudSv=document.getElementById("btnSaveBudget");bbudSv&&bbudSv.addEventListener("click",()=>{let next={enabled:Boolean(document.getElementById("chkBudgetOn")?.checked),today:Math.max(0,Number(document.getElementById("inpBudToday")?.value||0)),"7d":Math.max(0,Number(document.getElementById("inpBud7d")?.value||0)),"30d":Math.max(0,Number(document.getElementById("inpBud30d")?.value||0))};C.budgetCfg=next;saveBudgetCfg(next);C.budgetEditOpen=!1;Ie()});document.querySelectorAll("[data-app-gantt]").forEach(g=>g.addEventListener("click",()=>{let n=Number(g.dataset.appGantt);C.openGanttTurns.has(n)?C.openGanttTurns.delete(n):C.openGanttTurns.add(n);Ie({attr:"data-app-gantt",val:n})}));let blang=document.getElementById("btnToggleLangApp");blang&&blang.addEventListener("click",()=>{toggleAppLang();Ie()});let bcmpOpen=document.getElementById("btnOpenCompare");bcmpOpen&&bcmpOpen.addEventListener("click",()=>{let ss=C.analytics?.sessions||[];if(!C.compareA&&ss[0])C.compareA=ss[0].conversation_id;if(!C.compareB&&ss[1])C.compareB=ss[1].conversation_id;C.compareOpen=!0;if(C.compareA&&C.compareB)runCompareApp(C.compareA,C.compareB);else Ie()});let bcmpClose=document.getElementById("btnCloseCompare");bcmpClose&&bcmpClose.addEventListener("click",()=>{C.compareOpen=!1,Ie()});let bcmpRun=document.getElementById("btnRunCompare");bcmpRun&&bcmpRun.addEventListener("click",()=>{let sa=document.getElementById("selCompareA")?.value||"",sb=document.getElementById("selCompareB")?.value||"";runCompareApp(sa,sb)});let bcmpSwap=document.getElementById("btnSwapCompare");bcmpSwap&&bcmpSwap.addEventListener("click",()=>{let tmp=C.compareA;C.compareA=C.compareB;C.compareB=tmp;runCompareApp(C.compareA,C.compareB)});let bcmpCopy=document.getElementById("btnCopyCompareMd");bcmpCopy&&bcmpCopy.addEventListener("click",()=>{let md=buildCompareMarkdown(C.compareData);md&&navigator.clipboard&&navigator.clipboard.writeText(md).then(()=>{C.compareCopied=!0,Ie(),setTimeout(()=>{C.compareCopied=!1,Ie()},1500)}).catch(()=>{})});document.querySelectorAll("[data-pick-cmp]").forEach(btn=>btn.addEventListener("click",ev=>{ev.stopPropagation();let id=btn.dataset.pickCmp;if(C.compareA===id){C.compareA="";Ie();return}if(C.compareB===id){C.compareB="";Ie();return}if(!C.compareA){C.compareA=id;Ie();return}C.compareB=id;runCompareApp(C.compareA,C.compareB)}));let brptOpen=document.getElementById("btnOpenReport");brptOpen&&brptOpen.addEventListener("click",()=>{C.reportModalOpen=!0,C.reportCopied=!1,Ie()});let brptClose=document.getElementById("btnCloseRpt");brptClose&&brptClose.addEventListener("click",()=>{C.reportModalOpen=!1,Ie()});let acmdkBg=document.getElementById("appCmdkBg");acmdkBg&&acmdkBg.addEventListener("click",a=>{a.target===acmdkBg&&(C.cmdkOpen=!1,Ie())});let acmdkIn=document.getElementById("appCmdkIn");acmdkIn&&(acmdkIn.focus(),acmdkIn.setSelectionRange(acmdkIn.value.length,acmdkIn.value.length),acmdkIn.addEventListener("input",()=>{C.cmdkQuery=acmdkIn.value;C.cmdkIdx=0;Ie()}),acmdkIn.addEventListener("keydown",ev=>{let list=C._cmdkItems||[];if(ev.key==="ArrowDown"){ev.preventDefault();if(list.length){C.cmdkIdx=(C.cmdkIdx+1)%list.length;Ie()}}else if(ev.key==="ArrowUp"){ev.preventDefault();if(list.length){C.cmdkIdx=(C.cmdkIdx-1+list.length)%list.length;Ie()}}else if(ev.key==="Enter"){ev.preventDefault();let it=list[C.cmdkIdx];C.cmdkOpen=!1;Ie();it?.run?.()}}));document.querySelectorAll("[data-acmdk]").forEach(el=>el.addEventListener("click",()=>{let it=(C._cmdkItems||[])[Number(el.dataset.acmdk)];C.cmdkOpen=!1;Ie();it?.run?.()}));let brptBg=document.getElementById("rptBackdrop");brptBg&&brptBg.addEventListener("click",a=>{a.target===brptBg&&(C.reportModalOpen=!1,Ie())});let chkRpt=document.getElementById("chkRptRedact");chkRpt&&chkRpt.addEventListener("change",()=>{C.reportRedact=chkRpt.checked,Ie()});let bCopyRpt=document.getElementById("btnCopyRptMd");bCopyRpt&&bCopyRpt.addEventListener("click",()=>{let md=buildPeriodReportMarkdown(C.analytics,{redact:C.reportRedact!==!1});navigator.clipboard&&navigator.clipboard.writeText(md).then(()=>{C.reportCopied=!0,Ie(),setTimeout(()=>{C.reportCopied=!1,Ie()},1600)}).catch(()=>{})});let bDlRpt=document.getElementById("btnDlRptMd");bDlRpt&&bDlRpt.addEventListener("click",()=>{let md=buildPeriodReportMarkdown(C.analytics,{redact:C.reportRedact!==!1});let blob=new Blob([md],{type:"text/markdown;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`agy-context-report-${C.range||"7d"}.md`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)});let bex=document.getElementById("btnExportMdApp");bex&&bex.addEventListener("click",()=>{let md=buildAppMarkdown(C.sessionData);md&&navigator.clipboard&&navigator.clipboard.writeText(md).then(()=>{C.exportDone=!0,Ie(),setTimeout(()=>{C.exportDone=!1,Ie()},1600)}).catch(()=>{})});let xIn=document.getElementById("crossSearchInput");xIn&&xIn.addEventListener("input",()=>{C.xSearchQuery=xIn.value});xIn&&xIn.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();runCrossSearchApp()}});let bxs=document.getElementById("btnRunCrossSearch");bxs&&bxs.addEventListener("click",()=>runCrossSearchApp());let bxc=document.getElementById("btnClrCrossSearch");bxc&&bxc.addEventListener("click",()=>{C.xSearchQuery="",C.xSearchRes=null,Ie()});document.querySelectorAll("[data-xkind]").forEach(a=>a.addEventListener("click",()=>{C.xSearchKind=a.dataset.xkind;C.xSearchQuery?runCrossSearchApp():Ie()}));document.querySelectorAll("[data-open-hit]").forEach(a=>a.addEventListener("click",()=>{let k=a.dataset.hitKind;C.subTab=(k==="command"||k==="file")?"activity":"live";C.actMode=k==="file"?"files":"commands";_z(a.dataset.openHit)}));let bu=document.getElementById("btnOpenUpdate");bu&&bu.addEventListener("click",()=>{C.updModalOpen=!0,Ie(),!C.upd&&doCheckUpdApp()});let bc=document.getElementById("btnCloseUpd");bc&&bc.addEventListener("click",()=>{C.updModalOpen=!1,Ie()});let bb=document.getElementById("updBackdrop");bb&&bb.addEventListener("click",a=>{a.target===bb&&(C.updModalOpen=!1,Ie())});let bck=document.getElementById("btnDoCheckUpd");bck&&bck.addEventListener("click",()=>doCheckUpdApp());let bap=document.getElementById("btnDoApplyUpd");bap&&bap.addEventListener("click",()=>doApplyUpdApp()),document.querySelectorAll("[data-date]").forEach(a=>a.addEventListener("click",()=>{let s=a.dataset.date;C.selectedDate=C.selectedDate===s?"":s,Ie()}));let t=document.getElementById("btnClrDate");t&&t.addEventListener("click",()=>{C.selectedDate="",Ie()}),document.querySelectorAll("[data-ws]").forEach(a=>a.addEventListener("click",()=>{C.selectedWs=a.dataset.ws,Ie()})),document.querySelectorAll("[data-sort]").forEach(a=>a.addEventListener("click",()=>{C.sortBy=a.dataset.sort,Ie()}));let n=document.getElementById("globalSearch");n&&n.addEventListener("input",()=>{C.searchQuery=n.value,Ie();let a=document.getElementById("globalSearch");a&&(a.focus(),a.setSelectionRange(a.value.length,a.value.length))}),document.querySelectorAll("[data-open-session]").forEach(a=>a.addEventListener("click",()=>{C.compareOpen=!1,_z(a.dataset.openSession)}));let o=document.getElementById("btnBackOverview");o&&o.addEventListener("click",()=>{C.activeSessionId="",C.sessionData=null,Ie()});let r=document.getElementById("btnReloadSession");r&&r.addEventListener("click",()=>_z(C.activeSessionId));let auxSel=document.getElementById("auxSessionSel");auxSel&&auxSel.addEventListener("change",()=>_z(auxSel.value)),document.querySelectorAll("[data-stab]").forEach(a=>a.addEventListener("click",()=>{C.subTab=a.dataset.stab,Ie()})),document.querySelectorAll("[data-toggle-turn]").forEach(a=>a.addEventListener("click",()=>{let s=Number(a.dataset.toggleTurn);C.openTurns.has(s)?C.openTurns.delete(s):C.openTurns.add(s),Ie({attr:"data-toggle-turn",val:s})})),document.querySelectorAll("[data-toggle-sub]").forEach(a=>a.addEventListener("click",s=>{s.stopPropagation();let c=a.dataset.toggleSub;C.openSubsteps.has(c)?C.openSubsteps.delete(c):C.openSubsteps.add(c),Ie({attr:"data-toggle-sub",val:c})})),document.querySelectorAll("[data-torder]").forEach(a=>a.addEventListener("click",()=>{C.turnsOrder=a.dataset.torder,Ie()}));let i=document.getElementById("btnToggleAllTurns");i&&i.addEventListener("click",()=>{C.openTurns.size>0?(C.openTurns.clear(),C.openSubsteps.clear()):(C.sessionData?.user_turns||[]).forEach(a=>C.openTurns.add(a.turn_num)),Ie()}),document.querySelectorAll("[data-cb]").forEach(a=>a.addEventListener("click",()=>{let s=a.dataset.cb;if(C.openBrowserKeys.has(s)){C.openBrowserKeys.delete(s),C.focusedCat===s&&(C.focusedCat=null)}else{C.openBrowserKeys.clear(),C.openBrowserKeys.add(s),C.focusedCat=s,C.openCbItemId=null,C.cbQuery=""}Ie({attr:"data-cb",val:s})})),document.querySelectorAll("[data-focus-cat]").forEach(a=>a.addEventListener("click",()=>{let s=a.dataset.focusCat;C.focusedCat===s?C.focusedCat=null:(C.focusedCat=s,C.openBrowserKeys.clear(),C.openBrowserKeys.add(s)),Ie({attr:"data-cb",val:s})}));let btlo=document.getElementById("btnAppTlOvAll");btlo&&btlo.addEventListener("click",()=>{C.focusedCat=null,Ie()});let bclf=document.getElementById("btnAppClrF");bclf&&bclf.addEventListener("click",()=>{C.focusedCat=null,Ie()}),document.querySelectorAll("[data-tlov]").forEach(a=>a.addEventListener("click",()=>{C.tlOv=C.tlOv===a.dataset.tlov?"none":a.dataset.tlov,Ie()})),document.querySelectorAll("[data-tlgran]").forEach(a=>a.addEventListener("click",()=>{C.tlGran=a.dataset.tlgran,Ie()})),document.querySelectorAll("[data-tlmode]").forEach(a=>a.addEventListener("click",()=>{C.tlMode=a.dataset.tlmode,Ie()})),document.querySelectorAll("[data-cbmode]").forEach(a=>a.addEventListener("click",()=>{C.cbMode=a.dataset.cbmode,Ie()})),document.querySelectorAll("[data-cbcmp]").forEach(a=>a.addEventListener("click",()=>{C.cbCmp=a.dataset.cbcmp,Ie()})),document.querySelectorAll("[data-diagcopy]").forEach(a=>a.addEventListener("click",()=>{navigator.clipboard&&navigator.clipboard.writeText(a.dataset.diagcopy).catch(()=>{})}));let bccy=document.getElementById("btnToggleCcy");bccy&&bccy.addEventListener("click",()=>{C.ccy=C.ccy==="CNY"?"USD":"CNY",Ie()}),document.querySelectorAll("[data-cbsort]").forEach(a=>a.addEventListener("click",s=>{s.stopPropagation(),C.cbSort=a.dataset.cbsort,Ie()})),document.querySelectorAll("[data-cbitem]").forEach(a=>a.addEventListener("click",()=>{let id=a.dataset.cbitem;C.openCbItemId=C.openCbItemId===id?null:id,Ie({attr:"data-cbitem",val:id})})),document.querySelectorAll("[data-cbrm]").forEach(a=>a.addEventListener("click",s=>{s.stopPropagation(),C.cbRmode=a.dataset.cbrm,Ie()})),document.querySelectorAll("[data-cbcopy]").forEach(a=>a.addEventListener("click",s=>{s.stopPropagation();let id=a.dataset.cbcopy,cats=(C.inlineData||C.sessionData)?.context?.browser_categories||[],txt="";for(let c of cats){let f=(c.items||[]).find(it=>(it.id||`${c.key}-${it.step_idx||it.idx}`)===id);if(f){txt=f.content||f.preview||"";break}}txt&&navigator.clipboard&&navigator.clipboard.writeText(txt).catch(()=>{})}));let inSel=document.getElementById("inlineStepSel");inSel&&inSel.addEventListener("change",()=>{C.pinnedTurnIdx=inSel.value==="latest"?null:Number(inSel.value),Ie()}),document.querySelectorAll("[data-inlim]").forEach(a=>a.addEventListener("click",()=>{C.inlineCtxLimit=Number(a.dataset.inlim),Ie()}));let inRef=document.getElementById("btnInlineRefresh");inRef&&inRef.addEventListener("click",async()=>{if(C.inlineLoading)return;C.inlineLoading=!0,Ie();try{let sid=C.inlineData?.session?.conversation_id||"";let r=await Zr.callServerTool({name:"get_session_detail",arguments:{session:sid,limit:40,view:"window",ctx_limit:C.inlineCtxLimit||512e3}});if(r?.structuredContent)C.inlineData={...r.structuredContent,_surface:C.inlineData?._surface||"aux_context"}}catch{}C.inlineLoading=!1,Ie()});let cbs=document.getElementById("cbSearchApp");cbs&&cbs.addEventListener("input",()=>{C.cbQuery=cbs.value;let pos=cbs.selectionStart;Ie();let nx=document.getElementById("cbSearchApp");nx&&(nx.focus(),nx.setSelectionRange(pos,pos))}),document.querySelectorAll(".ctx-tl-hit").forEach(a=>a.addEventListener("click",()=>{let ti=Number(a.dataset.ti);C.pinnedTurnIdx=C.pinnedTurnIdx===ti?null:ti,Ie()})),document.querySelectorAll("[data-ev]").forEach(a=>a.addEventListener("click",()=>{C.selectedEventIdx=Number(a.dataset.ev),Ie({attr:"data-ev",val:a.dataset.ev})})),document.querySelectorAll("[data-amode]").forEach(a=>a.addEventListener("click",()=>{C.actMode=a.dataset.amode,Ie()})),document.querySelectorAll("[data-cmdidx]").forEach(a=>a.addEventListener("click",ev=>{if(ev.target.closest(".l-code"))return;let idx=Number(a.dataset.cmdidx);C.openCmdIdx.has(idx)?C.openCmdIdx.delete(idx):C.openCmdIdx.add(idx),Ie({attr:"data-cmdidx",val:idx})})),document.querySelectorAll("[data-fpath]").forEach(a=>a.addEventListener("click",()=>{let fp=a.getAttribute("data-fpath");C.openFilePaths.has(fp)?C.openFilePaths.delete(fp):C.openFilePaths.add(fp),Ie({attr:"data-fpath",val:fp})}))}async function vz(e){C.range=e,C.loadingRange=!0,Ie();try{let t=await Zr.callServerTool({name:"get_global_insights",arguments:{range:e}});t?.structuredContent&&(C.analytics=t.structuredContent)}catch(t){console.error(t)}C.loadingRange=!1,Ie()}async function _z(e){C.activeSessionId=e,C.loadingSession=!0,C.openTurns.clear(),C.openSubsteps.clear(),C.openGanttTurns.clear(),C.openCmdIdx.clear(),C.openFilePaths.clear(),Ie();try{let t=await Zr.callServerTool({name:"get_session_detail",arguments:{session:e,limit:200,view:"window",ctx_limit:512e3}});if(t?.structuredContent){C.sessionData=t.structuredContent;let n=C.sessionData.user_turns||[];n.length&&C.openTurns.add(n[n.length-1].turn_num)}}catch(t){console.error(t)}C.loadingSession=!1,Ie()}Zr.ontoolinput=()=>{};Zr.ontoolresult=e=>{let sc=e?.structuredContent;if(!sc)return;if(sc._surface==="aux_workbench"){C.inlineData=null,C.auxWorkbench=!0,document.documentElement.classList.remove("inline-mode"),document.body.classList.remove("inline-mode"),C.activeSessionId=sc.session?.conversation_id||"current",C.sessionData=sc,C.subTab=sc.default_tab||"context",C.openTurns.clear(),C.openSubsteps.clear();let uts=sc.user_turns||[];uts.length&&C.openTurns.add(uts[uts.length-1].turn_num),Ie();return}if(sc._surface==="inline"||sc._surface==="aux_context"){let isIn=sc._surface==="inline";C.auxWorkbench=!1,document.documentElement.classList.toggle("inline-mode",isIn),document.body.classList.toggle("inline-mode",isIn),C.inlineData=sc,C.inlineCtxLimit=sc.context?.target_limit||512e3,Ie();return}C.inlineData=null,C.auxWorkbench=!1,document.documentElement.classList.remove("inline-mode"),document.body.classList.remove("inline-mode"),C.analytics=sc,C.range=sc.range||"7d",Ie()};Zr.onhostcontextchanged=e=>{if(e?.theme){C.hostTheme=e.theme;if(!C.themePref||C.themePref==="auto")Fv(e.theme)}e?.styles?.variables&&Hv(e.styles.variables)};async function B0(){await Zr.connect();let e=Zr.getHostContext();if(e?.theme){C.hostTheme=e.theme;if(!C.themePref||C.themePref==="auto")Fv(e.theme)}e?.styles?.variables&&Hv(e.styles.variables),setInterval(()=>{C.activeSessionId&&!C.loadingSession&&K0(C.activeSessionId)},5e3)}async function K0(e){try{let t=await Zr.callServerTool({name:"get_session_detail",arguments:{session:e,limit:200,view:"window",ctx_limit:512e3}});t?.structuredContent&&C.activeSessionId===e&&(C.sessionData={...t.structuredContent,plugin_meta:C.sessionData?.plugin_meta},Ie())}catch{}}document.addEventListener("click",ev=>{if(C.prefsOpen&&!ev.target.closest(".app-prefs-anchor")){C.prefsOpen=!1;Ie()}});document.addEventListener("keydown",ev=>{if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==="k"){ev.preventDefault();C.cmdkOpen=!C.cmdkOpen;C.cmdkQuery="";C.cmdkIdx=0;Ie();return}if(ev.key==="Escape"&&(C.cmdkOpen||C.prefsOpen||C.reportModalOpen||C.updModalOpen)){C.cmdkOpen=!1;C.prefsOpen=!1;C.reportModalOpen=!1;C.updModalOpen=!1;Ie()}});B0();
+function Ie(anchorSpec){let e=document.getElementById("root"),oldWrap=e.querySelector(".wrap, .inline-wrap"),oldScroll=oldWrap?oldWrap.scrollTop:0,oldCb=e.querySelector(".cb-body"),oldCbScroll=oldCb?oldCb.scrollTop:0,oldAnchor=anchorSpec?findAppAttr(e,anchorSpec.attr,anchorSpec.val):null,anchorOff=(oldWrap&&oldAnchor&&oldWrap.contains(oldAnchor))?(oldAnchor.getBoundingClientRect().top-oldWrap.getBoundingClientRect().top):null;if(C.inlineData){e.innerHTML=renderInlineContext(C.inlineData);J0()}else{e.innerHTML=(C.compareOpen?renderCompareView():C.activeSessionId?q0():M0())+renderUpdModal()+renderReportModal()+renderAppPaletteModal();J0()}let newWrap=e.querySelector(".wrap, .inline-wrap"),newCb=e.querySelector(".cb-body");if(newWrap&&oldScroll>0)newWrap.scrollTop=oldScroll;if(newCb&&oldCbScroll>0)newCb.scrollTop=oldCbScroll;if(newWrap&&anchorSpec&&anchorOff!==null){let na=findAppAttr(e,anchorSpec.attr,anchorSpec.val);if(na&&newWrap.contains(na)){let d=(na.getBoundingClientRect().top-newWrap.getBoundingClientRect().top)-anchorOff;if(Math.abs(d)>0.5)newWrap.scrollTop+=d}}}function J0(){document.querySelectorAll("[data-range]").forEach(a=>a.addEventListener("click",()=>vz(a.dataset.range)));let e=document.getElementById("btnRefreshGlobal");e&&e.addEventListener("click",()=>vz(C.range));let bth=document.getElementById("btnToggleThemeApp");bth&&bth.addEventListener("click",()=>{let cur=C.themePref||"auto";C.themePref=cur==="auto"?"dark":cur==="dark"?"light":"auto";applyAppThemePref();Ie()});let bapref=document.getElementById("btnAppPrefs");bapref&&bapref.addEventListener("click",ev=>{ev.stopPropagation();C.prefsOpen=!C.prefsOpen;Ie()});document.querySelectorAll("[data-apref-theme]").forEach(b=>b.addEventListener("click",ev=>{ev.stopPropagation();C.themePref=b.dataset.aprefTheme;applyAppThemePref();Ie()}));document.querySelectorAll("[data-apref-lang]").forEach(b=>b.addEventListener("click",ev=>{ev.stopPropagation();setAppLang(b.dataset.aprefLang);Ie()}));document.querySelectorAll("[data-apref-ccy]").forEach(b=>b.addEventListener("click",ev=>{ev.stopPropagation();C.ccy=b.dataset.aprefCcy;Ie()}));let bbudEd=document.getElementById("btnToggleBudgetEdit");bbudEd&&bbudEd.addEventListener("click",()=>{C.budgetEditOpen=!C.budgetEditOpen;Ie()});let bbudSv=document.getElementById("btnSaveBudget");bbudSv&&bbudSv.addEventListener("click",()=>{let next={enabled:Boolean(document.getElementById("chkBudgetOn")?.checked),today:Math.max(0,Number(document.getElementById("inpBudToday")?.value||0)),"7d":Math.max(0,Number(document.getElementById("inpBud7d")?.value||0)),"30d":Math.max(0,Number(document.getElementById("inpBud30d")?.value||0))};C.budgetCfg=next;saveBudgetCfg(next);C.budgetEditOpen=!1;Ie()});document.querySelectorAll("[data-app-gantt]").forEach(g=>g.addEventListener("click",()=>{let n=Number(g.dataset.appGantt);C.openGanttTurns.has(n)?C.openGanttTurns.delete(n):C.openGanttTurns.add(n);Ie({attr:"data-app-gantt",val:n})}));let blang=document.getElementById("btnToggleLangApp");blang&&blang.addEventListener("click",()=>{toggleAppLang();Ie()});let bcmpOpen=document.getElementById("btnOpenCompare");bcmpOpen&&bcmpOpen.addEventListener("click",()=>{let ss=C.analytics?.sessions||[];if(!C.compareA&&ss[0])C.compareA=ss[0].conversation_id;if(!C.compareB&&ss[1])C.compareB=ss[1].conversation_id;C.compareOpen=!0;if(C.compareA&&C.compareB)runCompareApp(C.compareA,C.compareB);else Ie()});let bcmpClose=document.getElementById("btnCloseCompare");bcmpClose&&bcmpClose.addEventListener("click",()=>{C.compareOpen=!1,Ie()});let bcmpRun=document.getElementById("btnRunCompare");bcmpRun&&bcmpRun.addEventListener("click",()=>{let sa=document.getElementById("selCompareA")?.value||"",sb=document.getElementById("selCompareB")?.value||"";runCompareApp(sa,sb)});let bcmpSwap=document.getElementById("btnSwapCompare");bcmpSwap&&bcmpSwap.addEventListener("click",()=>{let tmp=C.compareA;C.compareA=C.compareB;C.compareB=tmp;runCompareApp(C.compareA,C.compareB)});let bcmpCopy=document.getElementById("btnCopyCompareMd");bcmpCopy&&bcmpCopy.addEventListener("click",()=>{let md=buildCompareMarkdown(C.compareData);md&&navigator.clipboard&&navigator.clipboard.writeText(md).then(()=>{C.compareCopied=!0,Ie(),setTimeout(()=>{C.compareCopied=!1,Ie()},1500)}).catch(()=>{})});document.querySelectorAll("[data-pick-cmp]").forEach(btn=>btn.addEventListener("click",ev=>{ev.stopPropagation();let id=btn.dataset.pickCmp;if(C.compareA===id){C.compareA="";Ie();return}if(C.compareB===id){C.compareB="";Ie();return}if(!C.compareA){C.compareA=id;Ie();return}C.compareB=id;runCompareApp(C.compareA,C.compareB)}));let brptOpen=document.getElementById("btnOpenReport");brptOpen&&brptOpen.addEventListener("click",()=>{C.reportModalOpen=!0,C.reportCopied=!1,Ie()});let brptClose=document.getElementById("btnCloseRpt");brptClose&&brptClose.addEventListener("click",()=>{C.reportModalOpen=!1,Ie()});let bAppCmdk=document.getElementById("btnAppCmdk");bAppCmdk&&bAppCmdk.addEventListener("click",()=>{C.cmdkOpen=!0;C.cmdkQuery="";C.cmdkIdx=0;Ie()});if(typeof bindAppPaletteEvents==="function")bindAppPaletteEvents();let brptBg=document.getElementById("rptBackdrop");brptBg&&brptBg.addEventListener("click",a=>{a.target===brptBg&&(C.reportModalOpen=!1,Ie())});let chkRpt=document.getElementById("chkRptRedact");chkRpt&&chkRpt.addEventListener("change",()=>{C.reportRedact=chkRpt.checked,Ie()});let bCopyRpt=document.getElementById("btnCopyRptMd");bCopyRpt&&bCopyRpt.addEventListener("click",()=>{let md=buildPeriodReportMarkdown(C.analytics,{redact:C.reportRedact!==!1});navigator.clipboard&&navigator.clipboard.writeText(md).then(()=>{C.reportCopied=!0,Ie(),setTimeout(()=>{C.reportCopied=!1,Ie()},1600)}).catch(()=>{})});let bDlRpt=document.getElementById("btnDlRptMd");bDlRpt&&bDlRpt.addEventListener("click",()=>{let md=buildPeriodReportMarkdown(C.analytics,{redact:C.reportRedact!==!1});let blob=new Blob([md],{type:"text/markdown;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=`agy-context-report-${C.range||"7d"}.md`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)});let bex=document.getElementById("btnExportMdApp");bex&&bex.addEventListener("click",()=>{let md=buildAppMarkdown(C.sessionData);md&&navigator.clipboard&&navigator.clipboard.writeText(md).then(()=>{C.exportDone=!0,Ie(),setTimeout(()=>{C.exportDone=!1,Ie()},1600)}).catch(()=>{})});let xIn=document.getElementById("crossSearchInput");xIn&&xIn.addEventListener("input",()=>{C.xSearchQuery=xIn.value});xIn&&xIn.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();runCrossSearchApp()}});let bxs=document.getElementById("btnRunCrossSearch");bxs&&bxs.addEventListener("click",()=>runCrossSearchApp());let bxc=document.getElementById("btnClrCrossSearch");bxc&&bxc.addEventListener("click",()=>{C.xSearchQuery="",C.xSearchRes=null,Ie()});document.querySelectorAll("[data-xkind]").forEach(a=>a.addEventListener("click",()=>{C.xSearchKind=a.dataset.xkind;C.xSearchQuery?runCrossSearchApp():Ie()}));document.querySelectorAll("[data-open-hit]").forEach(a=>a.addEventListener("click",()=>{let k=a.dataset.hitKind;C.subTab=(k==="command"||k==="file")?"activity":"live";C.actMode=k==="file"?"files":"commands";_z(a.dataset.openHit)}));let bu=document.getElementById("btnOpenUpdate");bu&&bu.addEventListener("click",()=>{C.updModalOpen=!0,Ie(),!C.upd&&doCheckUpdApp()});let bc=document.getElementById("btnCloseUpd");bc&&bc.addEventListener("click",()=>{C.updModalOpen=!1,Ie()});let bb=document.getElementById("updBackdrop");bb&&bb.addEventListener("click",a=>{a.target===bb&&(C.updModalOpen=!1,Ie())});let bck=document.getElementById("btnDoCheckUpd");bck&&bck.addEventListener("click",()=>doCheckUpdApp());let bap=document.getElementById("btnDoApplyUpd");bap&&bap.addEventListener("click",()=>doApplyUpdApp()),document.querySelectorAll("[data-date]").forEach(a=>a.addEventListener("click",()=>{let s=a.dataset.date;C.selectedDate=C.selectedDate===s?"":s,Ie()}));let t=document.getElementById("btnClrDate");t&&t.addEventListener("click",()=>{C.selectedDate="",Ie()}),document.querySelectorAll("[data-ws]").forEach(a=>a.addEventListener("click",()=>{C.selectedWs=a.dataset.ws,Ie()})),document.querySelectorAll("[data-sort]").forEach(a=>a.addEventListener("click",()=>{C.sortBy=a.dataset.sort,Ie()}));let n=document.getElementById("globalSearch");n&&n.addEventListener("input",()=>{C.searchQuery=n.value,Ie();let a=document.getElementById("globalSearch");a&&(a.focus(),a.setSelectionRange(a.value.length,a.value.length))}),document.querySelectorAll("[data-open-session]").forEach(a=>a.addEventListener("click",()=>{C.compareOpen=!1,_z(a.dataset.openSession)}));let o=document.getElementById("btnBackOverview");o&&o.addEventListener("click",()=>{C.activeSessionId="",C.sessionData=null,Ie()});let r=document.getElementById("btnReloadSession");r&&r.addEventListener("click",()=>_z(C.activeSessionId));let auxSel=document.getElementById("auxSessionSel");auxSel&&auxSel.addEventListener("change",()=>_z(auxSel.value)),document.querySelectorAll("[data-stab]").forEach(a=>a.addEventListener("click",()=>{C.subTab=a.dataset.stab,Ie()})),document.querySelectorAll("[data-toggle-turn]").forEach(a=>a.addEventListener("click",()=>{let s=Number(a.dataset.toggleTurn);C.openTurns.has(s)?C.openTurns.delete(s):C.openTurns.add(s),Ie({attr:"data-toggle-turn",val:s})})),document.querySelectorAll("[data-toggle-sub]").forEach(a=>a.addEventListener("click",s=>{s.stopPropagation();let c=a.dataset.toggleSub;C.openSubsteps.has(c)?C.openSubsteps.delete(c):C.openSubsteps.add(c),Ie({attr:"data-toggle-sub",val:c})})),document.querySelectorAll("[data-torder]").forEach(a=>a.addEventListener("click",()=>{C.turnsOrder=a.dataset.torder,Ie()}));let i=document.getElementById("btnToggleAllTurns");i&&i.addEventListener("click",()=>{C.openTurns.size>0?(C.openTurns.clear(),C.openSubsteps.clear()):(C.sessionData?.user_turns||[]).forEach(a=>C.openTurns.add(a.turn_num)),Ie()}),document.querySelectorAll("[data-cb]").forEach(a=>a.addEventListener("click",()=>{let s=a.dataset.cb;if(C.openBrowserKeys.has(s)){C.openBrowserKeys.delete(s),C.focusedCat===s&&(C.focusedCat=null)}else{C.openBrowserKeys.clear(),C.openBrowserKeys.add(s),C.focusedCat=s,C.openCbItemId=null,C.cbQuery=""}Ie({attr:"data-cb",val:s})})),document.querySelectorAll("[data-focus-cat]").forEach(a=>a.addEventListener("click",()=>{let s=a.dataset.focusCat;C.focusedCat===s?C.focusedCat=null:(C.focusedCat=s,C.openBrowserKeys.clear(),C.openBrowserKeys.add(s)),Ie({attr:"data-cb",val:s})}));let btlo=document.getElementById("btnAppTlOvAll");btlo&&btlo.addEventListener("click",()=>{C.focusedCat=null,Ie()});let bclf=document.getElementById("btnAppClrF");bclf&&bclf.addEventListener("click",()=>{C.focusedCat=null,Ie()}),document.querySelectorAll("[data-tlov]").forEach(a=>a.addEventListener("click",()=>{C.tlOv=C.tlOv===a.dataset.tlov?"none":a.dataset.tlov,Ie()})),document.querySelectorAll("[data-tlgran]").forEach(a=>a.addEventListener("click",()=>{C.tlGran=a.dataset.tlgran,Ie()})),document.querySelectorAll("[data-tlmode]").forEach(a=>a.addEventListener("click",()=>{C.tlMode=a.dataset.tlmode,Ie()})),document.querySelectorAll("[data-cbmode]").forEach(a=>a.addEventListener("click",()=>{C.cbMode=a.dataset.cbmode,Ie()})),document.querySelectorAll("[data-cbcmp]").forEach(a=>a.addEventListener("click",()=>{C.cbCmp=a.dataset.cbcmp,Ie()})),document.querySelectorAll("[data-diagcopy]").forEach(a=>a.addEventListener("click",()=>{navigator.clipboard&&navigator.clipboard.writeText(a.dataset.diagcopy).catch(()=>{})}));let bccy=document.getElementById("btnToggleCcy");bccy&&bccy.addEventListener("click",()=>{C.ccy=C.ccy==="CNY"?"USD":"CNY",Ie()}),document.querySelectorAll("[data-cbsort]").forEach(a=>a.addEventListener("click",s=>{s.stopPropagation(),C.cbSort=a.dataset.cbsort,Ie()})),document.querySelectorAll("[data-cbitem]").forEach(a=>a.addEventListener("click",()=>{let id=a.dataset.cbitem;C.openCbItemId=C.openCbItemId===id?null:id,Ie({attr:"data-cbitem",val:id})})),document.querySelectorAll("[data-cbrm]").forEach(a=>a.addEventListener("click",s=>{s.stopPropagation(),C.cbRmode=a.dataset.cbrm,Ie()})),document.querySelectorAll("[data-cbcopy]").forEach(a=>a.addEventListener("click",s=>{s.stopPropagation();let id=a.dataset.cbcopy,cats=(C.inlineData||C.sessionData)?.context?.browser_categories||[],txt="";for(let c of cats){let f=(c.items||[]).find(it=>(it.id||`${c.key}-${it.step_idx||it.idx}`)===id);if(f){txt=f.content||f.preview||"";break}}txt&&navigator.clipboard&&navigator.clipboard.writeText(txt).catch(()=>{})}));let inSel=document.getElementById("inlineStepSel");inSel&&inSel.addEventListener("change",()=>{C.pinnedTurnIdx=inSel.value==="latest"?null:Number(inSel.value),Ie()}),document.querySelectorAll("[data-inlim]").forEach(a=>a.addEventListener("click",()=>{C.inlineCtxLimit=Number(a.dataset.inlim),Ie()}));let inRef=document.getElementById("btnInlineRefresh");inRef&&inRef.addEventListener("click",async()=>{if(C.inlineLoading)return;C.inlineLoading=!0,Ie();try{let sid=C.inlineData?.session?.conversation_id||"";let r=await Zr.callServerTool({name:"get_session_detail",arguments:{session:sid,limit:40,view:"window",ctx_limit:C.inlineCtxLimit||512e3}});if(r?.structuredContent)C.inlineData={...r.structuredContent,_surface:C.inlineData?._surface||"aux_context"}}catch{}C.inlineLoading=!1,Ie()});let cbs=document.getElementById("cbSearchApp");cbs&&cbs.addEventListener("input",()=>{C.cbQuery=cbs.value;let pos=cbs.selectionStart;Ie();let nx=document.getElementById("cbSearchApp");nx&&(nx.focus(),nx.setSelectionRange(pos,pos))}),document.querySelectorAll(".ctx-tl-hit").forEach(a=>a.addEventListener("click",()=>{let ti=Number(a.dataset.ti);C.pinnedTurnIdx=C.pinnedTurnIdx===ti?null:ti,Ie()})),document.querySelectorAll("[data-ev]").forEach(a=>a.addEventListener("click",()=>{C.selectedEventIdx=Number(a.dataset.ev),Ie({attr:"data-ev",val:a.dataset.ev})})),document.querySelectorAll("[data-amode]").forEach(a=>a.addEventListener("click",()=>{C.actMode=a.dataset.amode,Ie()})),document.querySelectorAll("[data-cmdidx]").forEach(a=>a.addEventListener("click",ev=>{if(ev.target.closest(".l-code"))return;let idx=Number(a.dataset.cmdidx);C.openCmdIdx.has(idx)?C.openCmdIdx.delete(idx):C.openCmdIdx.add(idx),Ie({attr:"data-cmdidx",val:idx})})),document.querySelectorAll("[data-fpath]").forEach(a=>a.addEventListener("click",()=>{let fp=a.getAttribute("data-fpath");C.openFilePaths.has(fp)?C.openFilePaths.delete(fp):C.openFilePaths.add(fp),Ie({attr:"data-fpath",val:fp})}))}async function vz(e){C.range=e,C.loadingRange=!0,Ie();try{let t=await Zr.callServerTool({name:"get_global_insights",arguments:{range:e}});t?.structuredContent&&(C.analytics=t.structuredContent)}catch(t){console.error(t)}C.loadingRange=!1,Ie()}async function _z(e){C.activeSessionId=e,C.loadingSession=!0,C.openTurns.clear(),C.openSubsteps.clear(),C.openGanttTurns.clear(),C.openCmdIdx.clear(),C.openFilePaths.clear(),Ie();try{let t=await Zr.callServerTool({name:"get_session_detail",arguments:{session:e,limit:200,view:"window",ctx_limit:512e3}});if(t?.structuredContent){C.sessionData=t.structuredContent;let n=C.sessionData.user_turns||[];n.length&&C.openTurns.add(n[n.length-1].turn_num)}}catch(t){console.error(t)}C.loadingSession=!1,Ie()}Zr.ontoolinput=()=>{};Zr.ontoolresult=e=>{let sc=e?.structuredContent;if(!sc)return;if(sc._surface==="aux_workbench"){C.inlineData=null,C.auxWorkbench=!0,document.documentElement.classList.remove("inline-mode"),document.body.classList.remove("inline-mode"),C.activeSessionId=sc.session?.conversation_id||"current",C.sessionData=sc,C.subTab=sc.default_tab||"context",C.openTurns.clear(),C.openSubsteps.clear();let uts=sc.user_turns||[];uts.length&&C.openTurns.add(uts[uts.length-1].turn_num),Ie();return}if(sc._surface==="inline"||sc._surface==="aux_context"){let isIn=sc._surface==="inline";C.auxWorkbench=!1,document.documentElement.classList.toggle("inline-mode",isIn),document.body.classList.toggle("inline-mode",isIn),C.inlineData=sc,C.inlineCtxLimit=sc.context?.target_limit||512e3,Ie();return}C.inlineData=null,C.auxWorkbench=!1,document.documentElement.classList.remove("inline-mode"),document.body.classList.remove("inline-mode"),C.analytics=sc,C.range=sc.range||"7d",Ie()};Zr.onhostcontextchanged=e=>{if(e?.theme){C.hostTheme=e.theme;if(!C.themePref||C.themePref==="auto")Fv(e.theme)}e?.styles?.variables&&Hv(e.styles.variables)};async function B0(){await Zr.connect();let e=Zr.getHostContext();if(e?.theme){C.hostTheme=e.theme;if(!C.themePref||C.themePref==="auto")Fv(e.theme)}e?.styles?.variables&&Hv(e.styles.variables),setInterval(()=>{C.activeSessionId&&!C.loadingSession&&K0(C.activeSessionId)},5e3)}async function K0(e){try{let t=await Zr.callServerTool({name:"get_session_detail",arguments:{session:e,limit:200,view:"window",ctx_limit:512e3}});t?.structuredContent&&C.activeSessionId===e&&(C.sessionData={...t.structuredContent,plugin_meta:C.sessionData?.plugin_meta},Ie())}catch{}}document.addEventListener("click",ev=>{if(C.prefsOpen&&!ev.target.closest(".app-prefs-anchor")){C.prefsOpen=!1;Ie()}});document.addEventListener("keydown",ev=>{if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==="k"){ev.preventDefault();C.cmdkOpen=!C.cmdkOpen;C.cmdkQuery="";C.cmdkIdx=0;Ie();return}if(ev.key==="Escape"){if(C.cmdkOpen||C.prefsOpen||C.reportModalOpen||C.updModalOpen){C.cmdkOpen=!1;C.prefsOpen=!1;C.reportModalOpen=!1;C.updModalOpen=!1;Ie();return}const tg=(ev.target&&ev.target.tagName||"").toUpperCase();if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT")return;if(C.compareOpen){C.compareOpen=!1;Ie();return}if(C.activeSessionId){C.activeSessionId="";Ie();return}}});B0();
 /*! Bundled license information:
 
 @modelcontextprotocol/client/dist/src-CeKsbNLO.mjs:

@@ -550,15 +550,38 @@
 
       const tipEl = $('tlTip');
       const briefEl = $('tlBrief');
+      const tlSvg = elCtxBody.querySelector('.tl-svg');
+      const hoverG = tlSvg?.querySelector('.tl-hover-g');
+      const hoverLine = tlSvg?.querySelector('.tl-hover-line');
+      const hoverDot = tlSvg?.querySelector('.tl-hover-dot');
+      const tlHud = $('tlHud');
       elCtxBody.querySelectorAll('.tl-bar').forEach((bar) => {
         const ti = Number(bar.dataset.ti);
         bar.addEventListener('mouseenter', () => {
           const t = turns[ti];
-          if (t && tipEl) {
+          if (!t) return;
+          const deltaStr = `${t.delta >= 0 ? '+' : ''}${fmtNum(t.delta)}`;
+          if (tipEl) {
             tipEl.firstElementChild.textContent =
-              `#${t.step_index} · 窗口 ${fmtNum(t.total)} · Δ${t.delta >= 0 ? '+' : ''}${fmtNum(t.delta)} · 缓存 ${fmtPct(t.cache_hit_rate)} · ${t.tps || 0} t/s${t.compacted ? ' [压缩]' : ''}${t.had_error ? ' [重试]' : ''}`;
+              `#${t.step_index} · ${tr('窗口', 'Win')} ${fmtNum(t.total)} · Δ${deltaStr} · ${tr('缓存', 'Hit')} ${fmtPct(t.cache_hit_rate)} · ${t.tps || 0} t/s${t.compacted ? tr(' [压缩]', ' [Compact]') : ''}${t.had_error ? tr(' [重试]', ' [Retry]') : ''}`;
           }
-          if (t && briefEl && state.pinnedTurnIdx === null) {
+          if (hoverG && hoverLine && hoverDot) {
+            const cx = bar.dataset.cx || '0';
+            const cy = bar.dataset.cy || '0';
+            hoverLine.setAttribute('x1', cx);
+            hoverLine.setAttribute('x2', cx);
+            hoverDot.setAttribute('cx', cx);
+            hoverDot.setAttribute('cy', cy);
+            hoverG.style.display = '';
+          }
+          if (tlHud) {
+            const px = Number(bar.dataset.px || 50);
+            tlHud.style.left = px > 54 ? '8px' : 'auto';
+            tlHud.style.right = px > 54 ? 'auto' : '8px';
+            tlHud.innerHTML = `<strong style="color:var(--cyan)">#${t.step_index}</strong> · ${fmtNum(t.total)} <span style="color:${t.delta < 0 ? 'var(--green)' : (t.delta > 15000 ? 'var(--yellow)' : 'var(--text-muted)')}">(${deltaStr})</span><br>${tr('缓存', 'Hit')} <span style="color:var(--green)">${fmtPct(t.cache_hit_rate)}</span> · ${t.tps || 0} t/s${t.dur_s ? ` · ${t.dur_s}s` : ''}`;
+            tlHud.classList.add('show');
+          }
+          if (briefEl && state.pinnedTurnIdx === null) {
             briefEl.innerHTML = renderTurnBriefHtml(t, ti, turns.length);
           }
         });
@@ -567,6 +590,12 @@
           renderContext(state.lastData, true, { id: 'tlWrap' });
         });
       });
+      if (tlSvg) {
+        tlSvg.addEventListener('mouseleave', () => {
+          if (hoverG) hoverG.style.display = 'none';
+          if (tlHud) tlHud.classList.remove('show');
+        });
+      }
       elCtxBody.querySelectorAll('[data-cb-key]').forEach((h) => {
         h.addEventListener('click', () => {
           const k = h.dataset.cbKey;
@@ -614,8 +643,8 @@
             const found = (b.items || []).find((it) => (it.id || `${b.key}-${it.step_idx || it.idx}`) === iid);
             if (found) { txt = found.content || found.preview || ''; break; }
           }
-          if (txt && navigator.clipboard) {
-            navigator.clipboard.writeText(txt).then(() => showToast('已复制内容到剪贴板')).catch(() => {});
+          if (txt) {
+            copyWithFeedback(txt, btn, tr('已复制内容到剪贴板', 'Copied to clipboard'));
           }
         });
       });
@@ -629,7 +658,7 @@
       const btnCopySmart = $('btnCopySmartCompact');
       if (btnCopySmart && health?.smart_compact_cmd) {
         btnCopySmart.addEventListener('click', () => {
-          navigator.clipboard?.writeText(health.smart_compact_cmd).then(() => showToast(tr('已复制定制 /compact 指令', 'Copied tailored /compact'))).catch(() => {});
+          copyWithFeedback(health.smart_compact_cmd, btnCopySmart, tr('已复制定制 /compact 指令', 'Copied tailored /compact'));
         });
       }
       const btnJumpDrop = $('btnJumpCacheDrop');

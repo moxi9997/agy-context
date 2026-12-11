@@ -75,6 +75,12 @@
         }
         return true;
       });
+      const fleetCntEl = $('fleetSearchCnt');
+      if (fleetCntEl) {
+        const showCnt = Boolean(q || state.fleetKind !== 'all');
+        fleetCntEl.style.display = showCnt ? 'inline-flex' : 'none';
+        if (showCnt) fleetCntEl.textContent = `${filteredEvents.length}/${events.length}`;
+      }
       const selEv = filteredEvents.find((e) => e.idx === state.fleetSelectedEvIdx) || filteredEvents[0] || null;
       const kindBadge = (k) => {
         if (k === 'delegation') return `<span class="badge" style="color:var(--purple);background:var(--purple-bg)">${tr('委派', 'Delegate')}</span>`;

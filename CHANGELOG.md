@@ -2,6 +2,15 @@
 
 All notable changes to **AGY Context** are documented in this file.
 
+## [2.1.0] - 2026-12-11
+### Enhanced (Ultra-Craft Interaction Polish)
+- **Sliding GPU Tab Indicator & Spring Micro-Interactions**: Replaced instant border swaps with a GPU-accelerated sliding cyan ink bar (`#tabInk` + `ResizeObserver`), added spring-damped entrance animations for Command Palette, modals, preferences popovers, and toasts, tactile button press feedback (`scale(0.96)`), and keyboard-only `:focus-visible` focus rings across both Sidecar and Global Dashboard (full `prefers-reduced-motion` support).
+- **Wide-Mode Draggable Split-Pane Resizers**: All 5 wide split-pane views (`Live Tail`, `Context`, `Turns`, `Fleet`, `Commands & Files`) now feature an invisible-until-hover draggable divider with per-tab ratio persistence (`localStorage`), smooth 120fps pointer capture, and double-click (or `⌘K` action) reset to golden ratios.
+- **Interactive Context Timeline Crosshair & Floating HUD**: Hovering across the Context Timeline SVG moves a zero-rerender vertical crosshair + glowing dot and auto-flipping frosted HUD displaying exact `#step`, window tokens, delta, cache hit rate, and TPS.
+- **Inline Copy Confirmation (`✓ 已复制`)**: Every copy button across Live Inspector, Context Browser, Health Playbook, `/compact`, Turns, Commands/Files, and Export Modal now confirms in-place in calm green for 1.35s alongside toast feedback.
+- **Step Spotlight Pulse & Jump-Back Breadcrumb (`Alt+[`)**: Direct `#step` jumps from Health Doctor, Cache Drops, Heavy Steps, File Activity, or `⌘K` now trigger a 1.4s cyan breathing spotlight halo and reveal a floating `← 返回原页` pill to restore the previous tab & scroll position in one click.
+- **Upgraded Dual `⌘K` Command Palettes & Search UX**: Added `<mark>` fuzzy match highlighting (title, subtitle & badge), recent-3 command memory, `Tab` group jumping, zero-DOM-rebuild arrow navigation, compact `⌘K` header trigger pills on both Sidecar & Global Dashboard, live search hit counts (`X/Y`) with `<mark class="hl">` highlighting, and actionable one-click filter reset buttons in empty states.
+
 ## [2.0.0] - 2026-12-11
 ### Added
 - **Global `⌘K / Ctrl+K` Command Palette (Both Sidecar & Global Dashboard)**: Linear/Raycast-grade keyboard-first palette with fuzzy matching, `#N` direct step jump, Smart Prescriptions (Tailored `/compact`, Jump to Latest Error, Jump to Heaviest Step, Jump to Cache Drops), Tab & View switching, Session Switcher, Quick Export, and Preferences — works identically in both the Sidecar Workbench (`ui/js/palette.js`) and Global Insights Dashboard (`insights/js/palette.js`).
