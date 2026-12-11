@@ -1,0 +1,26 @@
+name: Feature Request
+description: Propose a new feature, metric, adapter, or UX enhancement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Use Case
+      description: What workflow or pain point does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe the ideal UX, CLI command, metric, or architecture.
+    validations:
+      required: true
+  - type: checkboxes
+    id: principles
+    attributes:
+      label: Alignment with AGY Context Principles
+      options:
+        - label: Compatible with 100% local read-only operation (no DB writes, no OAuth reads)
+        - label: Compatible with zero external npm runtime dependencies

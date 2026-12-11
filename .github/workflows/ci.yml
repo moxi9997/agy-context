@@ -25,7 +25,7 @@ jobs:
       - name: Syntax check Node.js modules
         shell: bash
         run: |
-          for f in reader.mjs updater.mjs cli.mjs sidecars/panel/main.mjs mcp/server.mjs scripts/build-ui.mjs scripts/build-insights.mjs scripts/build-release.mjs; do
+          for f in reader.mjs updater.mjs cli.mjs core/config.mjs core/protobuf.mjs core/pricing.mjs core/health.mjs core/burn-rate.mjs core/adapters/index.mjs core/adapters/antigravity.mjs core/adapters/jsonl-agent.mjs sidecars/panel/main.mjs mcp/server.mjs scripts/build-ui.mjs scripts/build-insights.mjs scripts/build-release.mjs scripts/bench.mjs; do
             node --check "$f"
           done
 
@@ -36,3 +36,6 @@ jobs:
 
       - name: Run zero-dependency test suite
         run: node --test tests/*.test.mjs
+
+      - name: Run 5,000-step large-session performance benchmark
+        run: node scripts/bench.mjs

@@ -4,18 +4,24 @@
  * 100% local read-only SQLite telemetry, health doctor, search, A/B compare & offline HTML/MD export.
  *
  * Usage:
- *   node cli.mjs status [--session <id>] [--json]
- *   node cli.mjs doctor [--session <id>] [--json]
- *   node cli.mjs analytics [--range today|7d|30d|all] [--json]
- *   node cli.mjs search <query> [--kind all|command|error|file|user] [--range 30d] [--limit 20] [--json]
- *   node cli.mjs compare <sessionA> <sessionB> [--json]
- *   node cli.mjs export [--session <id>] [--format md|html|json] [--out <file>] [--no-redact]
+ *   agy-context status     [--session <id>] [--json]
+ *   agy-context doctor     [--session <id>] [--json]
+ *   agy-context watch      [--session <id>] [--interval 2]
+ *   agy-context statusline [--session <id>] [--format plain|tmux|json]
+ *   agy-context burn       [--hours 5] [--json]
+ *   agy-context analytics  [--range today|7d|30d|all] [--json]
+ *   agy-context search     <query> [--kind all|command|error|file|user] [--range 30d] [--limit 20] [--json]
+ *   agy-context compare    <sessionA> <sessionB> [--json]
+ *   agy-context export     [--session <id>] [--format md|html|json] [--out <file>] [--no-redact]
+ *   agy-context config     [show|init|path] [--force] [--json]
+ *   agy-context adapters   [--json]
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compareSessions, readActivity, readAnalytics, searchCrossSessions } from './reader.mjs';
+import { compareSessions, detectAllAdapters, readActivity, readAnalytics, readBurnRate, searchCrossSessions } from './reader.mjs';
+import { getConfigPath, initUserConfigFile, loadUserConfig } from './core/config.mjs';
 import { getLocalVersion } from './updater.mjs';
 
 const USE_COLOR = Boolean(process.stdout.isTTY && !process.env.NO_COLOR);
@@ -101,13 +107,18 @@ function printHelp() {
   console.log(`${C.bold}${C.cyan}AGY Context CLI${C.reset} v${getLocalVersion()} ${C.dim}(100% Local Read-Only · Zero Dependencies)${C.reset}
 
 Usage:
-  node cli.mjs status    [--session <id>] [--json]
-  node cli.mjs doctor    [--session <id>] [--json]
-  node cli.mjs analytics [--range today|7d|30d|all] [--json]
-  node cli.mjs search    <query> [--kind all|command|error|file|user] [--range 30d] [--limit 20] [--json]
-  node cli.mjs compare   <sessionA> <sessionB> [--json]
-  node cli.mjs export    [--session <id>] [--format md|html|json] [--out <file>] [--no-redact]
-  node cli.mjs --version | --help
+  agy-context status     [--session <id>] [--json]
+  agy-context doctor     [--session <id>] [--json]
+  agy-context watch      [--session <id>] [--interval 2]
+  agy-context statusline [--session <id>] [--format plain|tmux|json]
+  agy-context burn       [--hours 5] [--json]
+  agy-context analytics  [--range today|7d|30d|all] [--json]
+  agy-context search     <query> [--kind all|command|error|file|user] [--range 30d] [--limit 20] [--json]
+  agy-context compare    <sessionA> <sessionB> [--json]
+  agy-context export     [--session <id>] [--format md|html|json] [--out <file>] [--no-redact]
+  agy-context config     [show|init|path] [--force] [--json]
+  agy-context adapters   [--json]
+  agy-context --version | --help
 `);
 }
 
@@ -315,6 +326,124 @@ export function runCli(argv = process.argv.slice(2)) {
     for (const m of res.metrics || []) {
       const win = m.better === 'a' ? `${C.green}← A${C.reset}` : (m.better === 'b' ? `${C.green}B →${C.reset}` : `${C.dim}=${C.reset}`);
       console.log(`  ${m.key.padEnd(28)} A=${String(m.val_a).padEnd(10)} B=${String(m.val_b).padEnd(10)} ${win}`);
+    }
+    return 0;
+  }
+
+  if (cmd === 'statusline') {
+    const data = readActivity({ selectedSession: String(flags.session || ''), limit: 30, viewMode: 'window', ctxLimit: 512_000 });
+    const ctx = data.context || {};
+    const h = data.health || {};
+    const fmt = String(flags.format || 'plain').toLowerCase();
+    const payload = {
+      active: Boolean(data.active),
+      running: Boolean(data.session?.is_running),
+      usage_pct: Number(ctx.usage_pct || 0),
+      cache_hit_pct: Math.round(Number(ctx.avg_cache_hit_rate || 0) * 1000) / 10,
+      cost_usd: Number(ctx.estimated_cost_usd || 0),
+      health_score: Number(h.score || 0),
+      health_grade: h.grade || '-',
+    };
+    if (flags.json || fmt === 'json') {
+      console.log(JSON.stringify(payload));
+      return 0;
+    }
+    if (!data.active) {
+      console.log('AGY idle');
+      return 0;
+    }
+    const dot = payload.running ? '●' : '○';
+    if (fmt === 'tmux') {
+      const col = payload.usage_pct >= 80 ? '#[fg=red]' : payload.usage_pct >= 60 ? '#[fg=yellow]' : '#[fg=cyan]';
+      console.log(`${col}${dot} AGY ${payload.usage_pct}%#[default] · ${payload.cache_hit_pct}%hit · $${payload.cost_usd.toFixed(2)} · ${payload.health_grade}${payload.health_score}`);
+      return 0;
+    }
+    console.log(`${dot} AGY ${payload.usage_pct}% · ${payload.cache_hit_pct}%hit · $${payload.cost_usd.toFixed(2)} · ${payload.health_grade}${payload.health_score}`);
+    return 0;
+  }
+
+  if (cmd === 'burn') {
+    const hrs = Number(flags.hours || args[0] || 0) || null;
+    const res = readBurnRate({ windowHours: hrs });
+    if (flags.json) {
+      console.log(JSON.stringify(res, null, 2));
+      return 0;
+    }
+    const b = res.burn_rate;
+    const lvColor = b.level === 'danger' ? C.red : b.level === 'warn' ? C.yellow : C.green;
+    console.log(`${C.bold}${C.cyan}Rolling ${b.window_hours}h Burn-Rate Monitor${C.reset}  ${C.dim}(${b.sessions_count} sessions, ${b.running_count} running)${C.reset}`);
+    console.log(`  Tokens   : ${C.bold}${fmtNum(b.total_tokens)}${C.reset}  ${C.dim}(${fmtNum(b.tokens_per_min)} tok/min · ${b.total_turns} turns)${C.reset}`);
+    console.log(`  Spend    : ${lvColor}$${b.estimated_cost_usd.toFixed(2)}${C.reset}  ${C.dim}($${b.usd_per_hour.toFixed(2)}/hr · 8h proj ~$${b.projected_workday_usd.toFixed(2)})${C.reset}`);
+    console.log(`  Savings  : ${C.green}$${b.estimated_cache_savings_usd.toFixed(2)}${C.reset} saved by prompt cache`);
+    console.log(`  Budget   : ${lvColor}${b.window_budget_pct}%${C.reset} of $${b.daily_budget_usd.toFixed(2)} daily cap${b.hours_to_budget_cap !== null ? ` (~${b.hours_to_budget_cap}h to cap)` : ''}`);
+    return 0;
+  }
+
+  if (cmd === 'watch') {
+    const sec = Math.max(1, Math.min(30, Number(flags.interval || 2) || 2));
+    const renderTick = () => {
+      const data = readActivity({ selectedSession: String(flags.session || ''), limit: 40, viewMode: 'window', ctxLimit: 512_000 });
+      const burn = readBurnRate().burn_rate;
+      const s = data.session || {};
+      const ctx = data.context || {};
+      const h = data.health || {};
+      const st = data.stats || {};
+      if (process.stdout.isTTY) process.stdout.write('\x1b[2J\x1b[H');
+      console.log(`${C.bold}${C.cyan}AGY Context Live Watch${C.reset} ${C.dim}(every ${sec}s · Ctrl+C to exit)${C.reset}`);
+      if (!data.active) {
+        console.log(`\n${C.yellow}No active Antigravity session detected.${C.reset}`);
+        return;
+      }
+      const badge = s.is_running ? `${C.green}● RUNNING${C.reset}` : `${C.dim}○ IDLE${C.reset}`;
+      console.log(`\n${C.bold}${s.title}${C.reset}  ${badge}  ${C.dim}#${st.latest_step}${C.reset}`);
+      console.log(`  Window : ${bar((ctx.usage_pct || 0) / 100, 24)} ${C.bold}${ctx.usage_pct || 0}%${C.reset} (${fmtNum(ctx.active_context_tokens)} / ${fmtNum(ctx.target_limit)})`);
+      console.log(`  Cache  : ${C.green}${fmtPct(ctx.avg_cache_hit_rate)}${C.reset} · Speed ${ctx.avg_tps || 0} t/s · Cost $${Number(ctx.estimated_cost_usd || 0).toFixed(2)} (saved $${Number(ctx.estimated_cache_savings_usd || 0).toFixed(2)})`);
+      console.log(`  Health : ${C.bold}${h.score ?? '—'}/100 (${h.grade || '—'})${C.reset} · Retries ${st.failure_count || 0}`);
+      console.log(`  ${burn.window_hours}h Burn: $${burn.estimated_cost_usd.toFixed(2)} (${burn.usd_per_hour.toFixed(2)}/hr · ${fmtNum(burn.tokens_per_min)} tok/min)`);
+    };
+    renderTick();
+    const timer = setInterval(renderTick, sec * 1000);
+    process.on('SIGINT', () => { clearInterval(timer); process.exit(0); });
+    return 0;
+  }
+
+  if (cmd === 'config') {
+    const sub = String(args[0] || 'show').toLowerCase();
+    const cfgPath = getConfigPath();
+    if (sub === 'path') {
+      console.log(cfgPath);
+      return 0;
+    }
+    if (sub === 'init') {
+      const r = initUserConfigFile({ configPath: cfgPath, force: Boolean(flags.force) });
+      if (flags.json) {
+        console.log(JSON.stringify(r, null, 2));
+        return 0;
+      }
+      console.log(r.created ? `${C.green}Created config template -> ${r.path}${C.reset}` : `${C.yellow}Config already exists -> ${r.path} (pass --force to overwrite)${C.reset}`);
+      return 0;
+    }
+    const cfg = loadUserConfig({ configPath: cfgPath, bypassCache: true });
+    if (flags.json) {
+      console.log(JSON.stringify({ path: cfgPath, exists: fs.existsSync(cfgPath), config: cfg }, null, 2));
+      return 0;
+    }
+    console.log(`${C.bold}AGY Context Config${C.reset} ${C.dim}(${cfgPath}${fs.existsSync(cfgPath) ? '' : ' · using defaults'})${C.reset}`);
+    console.log(JSON.stringify(cfg, null, 2));
+    return 0;
+  }
+
+  if (cmd === 'adapters') {
+    const list = detectAllAdapters();
+    if (flags.json) {
+      console.log(JSON.stringify({ ok: true, adapters: list }, null, 2));
+      return 0;
+    }
+    console.log(`${C.bold}${C.cyan}Registered Read-Only Telemetry Adapters${C.reset}`);
+    for (const a of list) {
+      const tag = a.available ? `${C.green}● DETECTED${C.reset}` : `${C.dim}○ not found${C.reset}`;
+      console.log(`  ${C.bold}${a.id.padEnd(14)}${C.reset} ${tag}  ${a.name} (${a.sessionCount} sessions)`);
+      console.log(`    ${C.dim}${a.rootPath} — ${a.note}${C.reset}`);
     }
     return 0;
   }

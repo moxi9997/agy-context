@@ -6,11 +6,12 @@
 
 [![Release](https://img.shields.io/github/v/release/moxi9997/agy-context?style=flat-square&color=38bdf8)](https://github.com/moxi9997/agy-context/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/moxi9997/agy-context/ci.yml?style=flat-square&label=CI%20%28macOS%20%7C%20Linux%20%7C%20Windows%29)](https://github.com/moxi9997/agy-context/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0%20runtime%20deps-22c55e?style=flat-square)](#architecture--development)
 [![Read-Only](https://img.shields.io/badge/SQLite-100%25%20read--only-a78bfa?style=flat-square)](#security--privacy)
 [![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-64748b?style=flat-square)](#installation)
 
-[简体中文](./README.md) · **English** · [Changelog](./CHANGELOG.md)
+[简体中文](./README.md) · **English** · [Interactive Demo](./docs/demo/index.html) · [Architecture](./docs/ARCHITECTURE.md) · [Module Design](./docs/MODULES.md) · [Dev Standards](./docs/DEVELOPMENT.md) · [Changelog](./CHANGELOG.md)
 
 </div>
 
@@ -71,14 +72,19 @@
   - **Sliding GPU Tab Ink Bar, Spring Animations & Inline `✓ Copied` Confirmation**: Tactile button press states, keyboard-only `:focus-visible` rings, in-place green copy confirmation on every copy action, search match counts with `<mark>` highlights, and one-click empty-state filter resets.
 - **Global `⌘K / Ctrl+K` Command Palette (v2.0 / Enhanced in v2.1)**: Built into both the Sidecar Workbench and Global Insights Dashboard (with a compact header `⌘K` pill) — featuring `<mark>` fuzzy highlights, recent-3 command memory, `Tab` group jumping, zero-rerender keyboard navigation, `#N` direct step jumps, and Smart Prescriptions.
 - **Standalone Interactive HTML Session Report (New in v2.0)**: Export any session into a single self-contained `.html` file (`Download Interactive HTML` or `cli.mjs export --format html`) with zero external assets, built-in Dark/Light toggle, inline SVG context growth curve, 5-dimension Health Doctor scorecard, Cache Drop Attribution, and default-on privacy redaction.
-- **Zero-Dependency Cross-Platform Terminal CLI (`cli.mjs`, New in v2.0)**: Bundled directly inside the plugin runtime (`macOS / Linux / Windows`, with `--json` for scripts & CI):
+- **Zero-Dependency Cross-Platform Terminal CLI (`cli.mjs` / `npx agy-context`, Upgraded in v2.2)**: Zero-dep `package.json` (`bin: agy-context`) supporting `macOS / Linux / Windows` and `--json` output across every subcommand:
   ```bash
-  node ~/.gemini/config/plugins/agy-context/cli.mjs status                    # Live session snapshot, window & cost
-  node ~/.gemini/config/plugins/agy-context/cli.mjs doctor                    # 5-dimension Health Doctor + /compact
-  node ~/.gemini/config/plugins/agy-context/cli.mjs analytics 7d              # 7-day trends & cache savings
-  node ~/.gemini/config/plugins/agy-context/cli.mjs search "RESOURCE_EXHAUSTED" # Cross-session full-text search
-  node ~/.gemini/config/plugins/agy-context/cli.mjs compare <idA> <idB>       # Side-by-side A/B scorecard
-  node ~/.gemini/config/plugins/agy-context/cli.mjs export --format html --out report.html # Portable redacted HTML
+  npx agy-context status                    # Live session snapshot, window & cost
+  npx agy-context doctor                    # 5-dimension Health Doctor + /compact
+  npx agy-context watch                     # Live refreshing terminal monitor + 5h burn rate
+  npx agy-context statusline --format tmux  # Compact 1-line status for tmux / Starship / zsh
+  npx agy-context burn --hours 5            # Rolling 5h burn velocity & budget cap projection
+  npx agy-context analytics 7d              # 7-day trends & cache savings
+  npx agy-context search "RESOURCE_EXHAUSTED" # Cross-session full-text search
+  npx agy-context compare <idA> <idB>       # Side-by-side A/B scorecard
+  npx agy-context export --format html --out report.html # Portable redacted HTML
+  npx agy-context config init               # Scaffold ~/.agy-context.json (custom pricing/budgets)
+  npx agy-context adapters                  # List registered read-only agent telemetry adapters
   ```
 - **Proactive Anomaly Alert Engine (New in v1.5)**: Click the header bell `🔔` to configure 4 thresholds (Stall Silence, Context Compaction Line, Cache Hit Drop, Retry Storm) with 3-minute cooldown deduplication, optional **Web Audio soft chime**, optional desktop notifications, and click-to-jump alert history.
 - **Full Bilingual UI (`中文 / English`, New in v1.5)**: Instant zero-dependency Chinese ↔ English toggle in both Sidecar and Global Dashboard (or shortcut `l`), auto-detecting system language and persisting preference.
@@ -101,7 +107,7 @@
 | `Esc` | Close active modal/palette or clear & blur search |
 
 ### 4. Built-In Zero-Dependency Online Self-Updater
-- Click the version pill (`v2.1.0`) in the header to check GitHub Releases and **update in one click**.
+- Click the version pill (`v2.2.0`) in the header to check GitHub Releases and **update in one click**.
 - **Zero background network calls by default**: Only contacts GitHub Releases when manually triggered (optional 12h auto-check opt-in available in modal).
 - **Verified & Atomic**: Locked to HTTPS + `moxi9997/agy-context` allowlist, validates bundle + per-file SHA-256 before writing, creates backups, and rolls back automatically on any error.
 
@@ -154,41 +160,48 @@ Expand-Archive -Path .\agy-context.zip -DestinationPath "$env:USERPROFILE\.gemin
 
 ```text
 agy-context/
-├── plugin.json                # Plugin manifest
-├── reader.mjs                 # Pure read-only SQLite & Protobuf engine (health doctor + cache attribution + search)
-├── cli.mjs                    # Zero-dependency cross-platform CLI (status / doctor / analytics / search / compare / export)
+├── LICENSE                    # MIT License
+├── SECURITY.md                # Security guarantees & vulnerability reporting
+├── CONTRIBUTING.md            # Contribution guidelines
+├── package.json               # Zero-dependency package manifest (npx agy-context + npm scripts)
+├── plugin.json                # Antigravity plugin manifest
+├── reader.mjs                 # Read-only SQLite facade (cache attribution, search, A/B compare)
+├── cli.mjs                    # Zero-dependency CLI (status/doctor/watch/statusline/burn/config/adapters)
 ├── updater.mjs                # Zero-dependency SHA-256 verified atomic updater
-├── ui.html                    # Compiled single-file sidecar UI (runtime & self-updater artifact)
-├── ui/                        # Modular sidecar sources (styles.css / theme-boot.js / body.html / js/*.js incl. palette.js)
-├── insights/                  # Modular global dashboard sources (styles.css / vendor/ / js/*.js incl. palette.js)
+├── core/                      # Modular domain layer (config / protobuf / pricing / health / burn-rate / adapters/*)
+├── ui.html                    # Compiled single-file sidecar UI
+├── ui/                        # Readable modular sidecar sources (13 JS modules)
+├── insights/                  # Readable modular global dashboard sources (dashboard.js + 7 modules + isolated vendor SDK)
 ├── sidecars/panel/main.mjs    # Sidecar HTTP API server
 ├── mcp/
 │   ├── server.mjs             # Global Insights MCP stdio server
 │   └── insights_app.html      # Compiled single-file Global Insights MCP App
-├── scripts/
-│   ├── build-ui.mjs           # Zero-dependency sidecar UI assembler & validator
-│   ├── build-insights.mjs     # Zero-dependency global dashboard assembler & validator
-│   ├── build-release.mjs      # Release packager (zip + bundle.json.gz + manifest.json)
-│   ├── install.sh             # macOS / Linux installer
-│   └── install.ps1            # Windows PowerShell installer
-└── tests/                     # Zero-dependency node:test suite (26 tests)
+├── docs/
+│   ├── ARCHITECTURE.md        # Software Architecture Design Document
+│   ├── MODULES.md             # Module Design Specification
+│   ├── DEVELOPMENT.md         # Development Guide & Engineering Standards
+│   └── demo/index.html        # Zero-install static interactive browser demo
+├── scripts/                   # build-ui / build-insights / build-demo / build-release / bench / install
+└── tests/                     # Zero-dependency node:test suite (31 tests + 5,000-step benchmark ~24ms)
 ```
 
 ### Development Commands
 
 ```bash
-# Reassemble single-file ui.html & mcp/insights_app.html from modular sources
-node scripts/build-ui.mjs
-node scripts/build-insights.mjs
+# Reassemble single-file ui.html, mcp/insights_app.html & static demo
+npm run build
 
-# Verify compiled artifacts match modular sources (enforced in CI)
-node scripts/build-ui.mjs --check && node scripts/build-insights.mjs --check
+# Verify artifact parity & syntax across all .mjs modules (enforced in CI)
+npm run check
 
 # Run full zero-dependency test suite (macOS / Linux / Windows)
-node --test tests/*.test.mjs
+npm test
+
+# Run 5,000-step large-session performance benchmark (~24ms)
+npm run bench
 
 # Build release artifacts into dist/
-node scripts/build-release.mjs --tag v2.1.0
+node scripts/build-release.mjs --tag v2.2.0
 ```
 
 ---

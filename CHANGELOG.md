@@ -2,6 +2,18 @@
 
 All notable changes to **AGY Context** are documented in this file.
 
+## [2.2.0] - 2026-12-11
+### Added
+- **Open-Source Governance & Engineering Docs**: Added MIT `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, GitHub Issue/PR templates, **Software Architecture Design (`docs/ARCHITECTURE.md`)**, **Module Design Specification (`docs/MODULES.md`)**, and **Development Guide & Engineering Standards (`docs/DEVELOPMENT.md`)**.
+- **Modular `core/` Domain Architecture & Readable Dashboard Source**: Extracted `core/config.mjs`, `core/protobuf.mjs`, `core/pricing.mjs`, `core/health.mjs`, `core/burn-rate.mjs`, and `core/adapters/{index,antigravity,jsonl-agent}.mjs` out of `reader.mjs`; de-minified legacy `insights/js/app-core.js` into clean, readable `insights/js/dashboard.js`.
+- **Zero-Friction Distribution (`package.json`) & Power-User CLI**: Added zero-dependency `package.json` (`bin: agy-context`) and upgraded `cli.mjs` with `watch`, `statusline [--format plain|tmux|json]`, `burn [--hours 5]`, `config [show|init|path]`, and `adapters`.
+- **Local User Configuration (`~/.agy-context.json`)**: Supports custom model pricing overrides, currency/FX rate, rolling burn-rate window, budget caps, and ignored workspaces without touching Antigravity host configs.
+- **Rolling 5-Hour Burn-Rate Engine & Multi-Agent Adapter Registry**: Tracks `tokens/min`, `$/hr`, 8h workday projection, and daily budget headroom (surfaced in Global Dashboard & CLI `burn` + `/api/burn`), alongside a pluggable read-only telemetry adapter registry (`Antigravity`, `Claude Code JSONL`, `Codex JSONL`).
+- **Zero-Install Static Browser Demo & 5,000-Step Benchmark**: Added `scripts/build-demo.mjs` -> `docs/demo/index.html` and `scripts/bench.mjs` (~24 ms for 5,000-step parse + health + burn-rate, enforced in 3-OS CI).
+
+### Fixed
+- Removed Electron/macOS-sticky native `title` tooltips on the Global Dashboard 7-day bar chart and 8-week activity heatmap so OS tooltip overlays never linger across panes.
+
 ## [2.1.0] - 2026-12-11
 ### Enhanced (Ultra-Craft Interaction Polish)
 - **Sliding GPU Tab Indicator & Spring Micro-Interactions**: Replaced instant border swaps with a GPU-accelerated sliding cyan ink bar (`#tabInk` + `ResizeObserver`), added spring-damped entrance animations for Command Palette, modals, preferences popovers, and toasts, tactile button press feedback (`scale(0.96)`), and keyboard-only `:focus-visible` focus rings across both Sidecar and Global Dashboard (full `prefers-reduced-motion` support).

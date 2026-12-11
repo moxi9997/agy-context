@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Response, SidecarApp } from 'sidecar_sdk';
-import { compareSessions, readActivity, readAnalytics, searchCrossSessions } from '../../reader.mjs';
+import { compareSessions, detectAllAdapters, readActivity, readAnalytics, readBurnRate, searchCrossSessions } from '../../reader.mjs';
 import { applyUpdate, checkUpdate, getLocalVersion, GITHUB_REPO, RELEASES_PAGE } from '../../updater.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -110,6 +110,18 @@ app.api('/api/compare', async (data) => {
     () => compareSessions(cidA, cidB),
     { a: null, b: null, metrics: [] },
   );
+  return jsonRes(payload, 200);
+}, 'GET');
+
+// 3.7 Rolling N-hour burn-rate & registered adapters (read-only)
+app.api('/api/burn', async (data) => {
+  const hrs = Number(data?.hours || 0) || null;
+  const payload = safeCall(() => readBurnRate({ windowHours: hrs }), { burn_rate: null });
+  return jsonRes(payload, 200);
+}, 'GET');
+
+app.api('/api/adapters', async () => {
+  const payload = safeCall(() => ({ ok: true, adapters: detectAllAdapters() }), { adapters: [] });
   return jsonRes(payload, 200);
 }, 'GET');
 

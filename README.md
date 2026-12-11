@@ -6,11 +6,12 @@
 
 [![Release](https://img.shields.io/github/v/release/moxi9997/agy-context?style=flat-square&color=38bdf8)](https://github.com/moxi9997/agy-context/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/moxi9997/agy-context/ci.yml?style=flat-square&label=CI%20%28macOS%20%7C%20Linux%20%7C%20Windows%29)](https://github.com/moxi9997/agy-context/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0%20runtime%20deps-22c55e?style=flat-square)](#架构与开发)
 [![Read-Only](https://img.shields.io/badge/SQLite-100%25%20read--only-a78bfa?style=flat-square)](#安全与隐私保证)
 [![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-64748b?style=flat-square)](#安装指南)
 
-**简体中文** · [English](./README_EN.md) · [更新日志 (Changelog)](./CHANGELOG.md)
+**简体中文** · [English](./README_EN.md) · [在线交互 Demo](./docs/demo/index.html) · [架构设计书](./docs/ARCHITECTURE.md) · [模块设计](./docs/MODULES.md) · [开发规范](./docs/DEVELOPMENT.md) · [更新日志](./CHANGELOG.md)
 
 </div>
 
@@ -71,14 +72,19 @@
   - **滑动 GPU Tab 指示条 + 弹簧微动效 + 就地 `✓ 已复制` 确认**：全站按钮微压回弹、键盘 `:focus-visible` 焦点环、就地绿色复制确认、搜索实时计数与 `<mark>` 高亮、空态一键重置筛选。
 - **双面板 `⌘K / Ctrl+K` 全局极速命令面板（v2.0 / v2.1 增强）**：右侧实时工作台与左侧全局洞察大盘顶栏均配有极简 `⌘K` 入口，支持 `<mark>` 模糊高亮、最近 3 条常用置顶、`Tab` 跳组、零重绘方向键导航、输入 `#步骤号` 瞬间直达与一键触发智能处方。
 - **单文件交互式 HTML 复盘报告导出（v2.0 新增）**：除 Markdown 与 JSON 外，导出弹窗新增 `下载交互 HTML`，一键生成**零外部资源依赖**的离线单文件 `.html` 报告，内置深浅主题一键切换、内联 SVG 上下文增长曲线、5 维健康度体检表、缓存跌落归因与 Top 耗尽步骤（默认开启隐私脱敏），可直接发给团队或归档。
-- **零依赖跨平台终端 CLI（`cli.mjs` · v2.0 新增）**：随插件运行目录原生分发（兼容 macOS / Linux / Windows，支持 `--json` 接入脚本或 CI）：
+- **零依赖跨平台终端 CLI（`cli.mjs` / `npx agy-context` · v2.2 升级）**：内置零依赖 `package.json`（支持 `npx` 与全局安装），兼容 macOS / Linux / Windows，全子命令支持 `--json`：
   ```bash
-  node ~/.gemini/config/plugins/agy-context/cli.mjs status                    # 实时会话状态、窗口占用与费用
-  node ~/.gemini/config/plugins/agy-context/cli.mjs doctor                    # 5 维健康度打分 + 定制 /compact 处方
-  node ~/.gemini/config/plugins/agy-context/cli.mjs analytics 7d              # 近 7 天全景统计、环比趋势与缓存省钱
-  node ~/.gemini/config/plugins/agy-context/cli.mjs search "RESOURCE_EXHAUSTED" # 跨会话全文检索
-  node ~/.gemini/config/plugins/agy-context/cli.mjs compare <idA> <idB>       # 双会话 A/B 量化对比
-  node ~/.gemini/config/plugins/agy-context/cli.mjs export --format html --out report.html # 导出脱敏交互式 HTML 报告
+  npx agy-context status                    # 实时会话状态、窗口占用与费用
+  npx agy-context doctor                    # 5 维健康度打分 + 定制 /compact 处方
+  npx agy-context watch                     # 实时刷新终端仪表盘（含 5h 燃尽速度）
+  npx agy-context statusline --format tmux  # 单行极简状态输出（适配 tmux / Starship / zsh）
+  npx agy-context burn --hours 5            # 5 小时滚动燃尽速率与预算触顶预测
+  npx agy-context analytics 7d              # 近 7 天全景统计、环比趋势与缓存省钱
+  npx agy-context search "RESOURCE_EXHAUSTED" # 跨会话全文检索
+  npx agy-context compare <idA> <idB>       # 双会话 A/B 量化对比
+  npx agy-context export --format html --out report.html # 导出脱敏交互式 HTML 报告
+  npx agy-context config init               # 初始化 ~/.agy-context.json（自定义模型单价/预算）
+  npx agy-context adapters                  # 查看已注册多 Agent 只读数据源适配器
   ```
 - **主动异常提醒引擎（v1.5 新增）**：顶栏铃铛 `🔔` 可自定义 4 项阈值（静默卡死、上下文压缩线、缓存跌落雪崩、累计失败重试），支持 3 分钟防刷屏冷却、可选 **Web Audio 柔和提示音**、可选系统桌面通知与历史提醒一键定位。
 - **全界面中英文 i18n 一键切换（v1.5 新增）**：右侧栏与全局洞察看板均内置零依赖 `中文 / English` 即时切换按钮（及快捷键 `l`），自动识别系统语言并持久化偏好。
@@ -101,7 +107,7 @@
 | `Esc` | 关闭当前弹窗/命令面板或清空并失焦搜索框 |
 
 ### 4. 内置在线热更新（零依赖 + SHA-256 双重校验）
-- 点击顶栏版本号（`v2.1.0`）或全局看板「更新」按钮即可检查 GitHub Releases 最新版本并**一键在线更新**。
+- 点击顶栏版本号（`v2.2.0`）或全局看板「更新」按钮即可检查 GitHub Releases 最新版本并**一键在线更新**。
 - **默认零后台联网**：仅在用户手动点击「检查更新」时请求 GitHub Releases；如需自动提醒，可在更新弹窗中主动开启「每 12 小时自动检查」。
 - **安全机制**：下载源白名单锁定 `moxi9997/agy-context` + HTTPS；先校验整包 SHA-256 与逐文件 SHA-256 再落盘；更新前自动备份、失败自动回滚。
 
@@ -154,41 +160,48 @@ Expand-Archive -Path .\agy-context.zip -DestinationPath "$env:USERPROFILE\.gemin
 
 ```text
 agy-context/
-├── plugin.json                # 插件清单
-├── reader.mjs                 # 纯只读 SQLite & Protobuf 解析引擎（健康体检 / 缓存归因 / 跨会话检索）
-├── cli.mjs                    # 零依赖跨平台终端 CLI（status / doctor / analytics / search / compare / export）
+├── LICENSE                    # MIT 开源协议
+├── SECURITY.md                # 安全架构保证与漏洞上报说明
+├── CONTRIBUTING.md            # 贡献指南
+├── package.json               # 零外部依赖包清单（支持 npx agy-context 与 npm scripts）
+├── plugin.json                # Antigravity 插件清单
+├── reader.mjs                 # 只读 SQLite 门面（缓存归因 / 跨会话检索 / A/B 对比）
+├── cli.mjs                    # 零依赖终端 CLI（status / doctor / watch / statusline / burn / config / adapters）
 ├── updater.mjs                # 零依赖 SHA-256 校验与原子回滚在线更新器
-├── ui.html                    # 编译生成的单文件零依赖侧栏 UI（供运行时与自更新使用）
-├── ui/                        # 模块化侧栏源码（styles.css / theme-boot.js / body.html / js/*.js 含 palette.js）
-├── insights/                  # 模块化全局看板源码（styles.css / vendor/ / js/*.js 含 palette.js）
+├── core/                      # 模块化领域引擎（config / protobuf / pricing / health / burn-rate / adapters/*）
+├── ui.html                    # 编译生成的单文件零依赖侧栏 UI
+├── ui/                        # 模块化可读侧栏源码（13 个 JS 模块）
+├── insights/                  # 模块化可读全局看板源码（dashboard.js + 7 个业务模块 + vendor SDK 隔离）
 ├── sidecars/panel/main.mjs    # 右侧栏 Sidecar HTTP API 服务
 ├── mcp/
 │   ├── server.mjs             # 左侧全局洞察 MCP stdio 服务
 │   └── insights_app.html      # 编译生成的单文件全局洞察 MCP App
-├── scripts/
-│   ├── build-ui.mjs           # 零依赖侧栏 UI 汇编器与语法校验工具
-│   ├── build-insights.mjs     # 零依赖全局看板汇编器与语法校验工具
-│   ├── build-release.mjs      # 发布产物打包脚本（zip + bundle.json.gz + manifest.json）
-│   ├── install.sh             # macOS / Linux 一键安装脚本
-│   └── install.ps1            # Windows PowerShell 一键安装脚本
-└── tests/                     # 零依赖 node:test 自动化测试套件（26 项测试）
+├── docs/
+│   ├── ARCHITECTURE.md        # 软件架构设计书（含 Mermaid 架构图与信任边界）
+│   ├── MODULES.md             # 模块设计文档与接口契约
+│   ├── DEVELOPMENT.md         # 开发指南、工程规范与可审计治理要求
+│   └── demo/index.html        # 零安装浏览器交互式静态 Demo
+├── scripts/                   # build-ui / build-insights / build-demo / build-release / bench / install
+└── tests/                     # 零依赖 node:test 自动化测试套件（31 项测试 + 5000 步基准 ~24ms）
 ```
 
 ### 常用开发命令
 
 ```bash
-# 修改 ui/ 或 insights/ 源码后，重新生成单文件产物并做语法校验
-node scripts/build-ui.mjs
-node scripts/build-insights.mjs
+# 重新编译单文件 ui.html、mcp/insights_app.html 与静态 Demo
+npm run build
 
-# 校验单文件产物与模块化源码完全一致（CI 必检）
-node scripts/build-ui.mjs --check && node scripts/build-insights.mjs --check
+# 校验产物一致性与全量 .mjs 语法（CI 必检）
+npm run check
 
 # 运行零依赖全量单元测试（macOS / Linux / Windows 通用）
-node --test tests/*.test.mjs
+npm test
+
+# 运行 5,000 步大体积会话性能基准测试（实测 ~24ms）
+npm run bench
 
 # 本地构建发布包（产物位于 dist/）
-node scripts/build-release.mjs --tag v2.1.0
+node scripts/build-release.mjs --tag v2.2.0
 ```
 
 ### 发版流程

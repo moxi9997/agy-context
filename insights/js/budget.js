@@ -51,6 +51,11 @@ function renderSavingsAndBudgetStrip(analytics) {
       <button class="btn active" id="btnSaveBudget">${trApp('保存', 'Save')}</button>
     </div>` : '';
 
+  const burn = analytics?.burn_rate || null;
+  const burnPill = burn && burn.sessions_count > 0
+    ? `<span class="ws-tag mono" style="font-size:10px;color:${burn.level === 'danger' ? 'var(--red)' : (burn.level === 'warn' ? 'var(--amber)' : 'var(--cyan)')}">${burn.window_hours}h ${trApp('燃尽', 'Burn')} ${fmtCostApp(burn.usd_per_hour)}/h</span>`
+    : '';
+
   return `
     <section class="sav-bud-grid">
       <div class="card sav-card">
@@ -66,7 +71,7 @@ function renderSavingsAndBudgetStrip(analytics) {
 
       <div class="card bud-card ${hasBudget ? tone : ''}">
         <div class="card-hdr">
-          <span>${rangeLbl}</span>
+          <span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${rangeLbl}${burnPill}</span>
           <div style="display:flex;align-items:center;gap:6px">
             ${hasBudget ? `<span class="mono" style="font-size:11px;font-weight:700;color:${tone === 'danger' ? 'var(--red)' : (tone === 'warn' ? 'var(--amber)' : 'var(--green)')}">${pct}%</span>` : ''}
             <button class="btn" id="btnToggleBudgetEdit" style="padding:2px 8px;font-size:10.5px">${C.budgetEditOpen ? trApp('收起', 'Close') : trApp('设置预算', 'Budget')}</button>

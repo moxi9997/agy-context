@@ -24,7 +24,7 @@ const JS_MODULES = [
   'js/report.js',
   'js/compare.js',
   'js/palette.js',
-  'js/app-core.js',
+  'js/dashboard.js',
 ];
 
 function readNorm(rel) {
