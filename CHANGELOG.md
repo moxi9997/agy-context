@@ -2,6 +2,13 @@
 
 All notable changes to **AGY Context** are documented in this file.
 
+## [3.0.0] - 2026-12-11
+### Added
+- **Multi-Agent True Read-Only Parsing (Antigravity + Codex CLI + Claude Code)**: Upgraded `core/adapters/jsonl-agent.mjs` from discovery-only to a full mtime-cached read-only JSONL parser for **OpenAI Codex CLI** (`~/.codex/sessions`) and **Claude Code** (`~/.claude/projects`). Unified analytics (`readAnalytics`, `readBurnRate`, `cli.mjs analytics/burn --source all|antigravity|codex|claude-code`) and Global Dashboard now aggregate tokens, prompt-cache hit rate, cost, savings, and 5h burn rate across all detected coding agents with a sleek `全部 Agent / Antigravity / Codex / Claude` switcher bar and per-card source badges (`AGY` / `Codex` / `Claude`).
+- **Pure Local Session Stars, Tags & Notes (`core/notes.mjs`)**: Independent atomic local store (`~/.agy-context-notes.json`, zero writes to Antigravity DBs) with full UI + MCP + Sidecar API + CLI (`agy-context note` / `notes`) support — star important sessions, attach `#tags`, write post-mortem notes, filter by `★ Starred` or `#tag` in Global Dashboard, and star the active session in 1 keystroke from Sidecar `⌘K`.
+- **Full `core/` Modular Refactor**: Extracted `core/sqlite.mjs`, `core/diff.mjs`, `core/cache-attribution.mjs`, `core/compare.mjs`, and `core/notes.mjs` out of `reader.mjs` (13 focused, pure-ESM `core/` modules), plus semantic helper facade `insights/js/helpers.js` and `insights/js/notes-ui.js`.
+- **Public Showcase & Live GitHub Pages Demo**: Added 1280×640 vector Hero Social Banner (`docs/images/social-banner.svg`), GitHub Pages root landing (`docs/index.html` -> `./demo/`), and updated test coverage to **35 zero-dependency tests** + 5,000-step benchmark (~24 ms).
+
 ## [2.2.0] - 2026-12-11
 ### Added
 - **Open-Source Governance & Engineering Docs**: Added MIT `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, GitHub Issue/PR templates, **Software Architecture Design (`docs/ARCHITECTURE.md`)**, **Module Design Specification (`docs/MODULES.md`)**, and **Development Guide & Engineering Standards (`docs/DEVELOPMENT.md`)**.

@@ -1,17 +1,19 @@
 <div align="center">
 
+![AGY Context v3.0.0 Banner](./docs/images/social-banner.svg)
+
 # AGY Context
 
-**100% Local Read-Only, Zero-Dependency, Cross-Platform Context Insights & Real-Time Activity Workbench for Antigravity**
+**100% Local Read-Only, Zero-Dependency Multi-Agent Context Observability & Real-Time Workbench (Antigravity · Codex · Claude Code)**
 
 [![Release](https://img.shields.io/github/v/release/moxi9997/agy-context?style=flat-square&color=38bdf8)](https://github.com/moxi9997/agy-context/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/moxi9997/agy-context/ci.yml?style=flat-square&label=CI%20%28macOS%20%7C%20Linux%20%7C%20Windows%29)](https://github.com/moxi9997/agy-context/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-38bdf8?style=flat-square)](https://moxi9997.github.io/agy-context/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0%20runtime%20deps-22c55e?style=flat-square)](#architecture--development)
 [![Read-Only](https://img.shields.io/badge/SQLite-100%25%20read--only-a78bfa?style=flat-square)](#security--privacy)
-[![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-64748b?style=flat-square)](#installation)
 
-[简体中文](./README.md) · **English** · [Interactive Demo](./docs/demo/index.html) · [Architecture](./docs/ARCHITECTURE.md) · [Module Design](./docs/MODULES.md) · [Dev Standards](./docs/DEVELOPMENT.md) · [Changelog](./CHANGELOG.md)
+[简体中文](./README.md) · **English** · [Live Demo](https://moxi9997.github.io/agy-context/) · [Architecture](./docs/ARCHITECTURE.md) · [Module Design](./docs/MODULES.md) · [Dev Standards](./docs/DEVELOPMENT.md) · [Changelog](./CHANGELOG.md)
 
 </div>
 
@@ -56,8 +58,10 @@
   - **Command Inspector**: Filter by executable (`bash`, `node`, `git`, `pwsh`, `cmd`, including quoted Windows paths with spaces), exit codes, durations, and one-click copy.
   - **File Activity Dual-Pane Inspector + Real Unified Diff (Enhanced in v1.5)**: Wide sliding inspector & narrow inline expand showing each file's full chronological timeline, line-change stats, **color-coded Unified Diff hunks**, and one-click jump to Live Tail steps.
 
-### 2. Global Insights Dashboard (Sidebar MCP App)
-- **Cross-Session Analytics + Cache Savings & Budget Guard (New in v1.6)**: 6 core KPIs with **period-over-period delta badges (`Δ% / ±pp`)**, **Estimated Cache Savings** quantifying dollars & percentage saved vs uncached pricing, configurable **24h / 7d / 30d Budget Guard progress bar**, 7-day dual bar charts, 8-week heatmap, dual donuts, and **Model / Project Cache Efficiency & Cost Leaderboards**.
+### 2. Global Insights Dashboard (Sidebar MCP App · Multi-Agent Unified)
+- **Multi-Agent Read-Only Aggregation (New in v3.0)**: Parses local sessions across **Antigravity (SQLite WAL)**, **OpenAI Codex CLI (JSONL)**, and **Claude Code (JSONL)** with a 1-click **`All Agents / Antigravity / Codex / Claude`** switcher, source badges, unified cost/cache-savings KPIs, and **5-hour rolling burn rate (`$/h`)**.
+- **Pure Local Stars, Tags & Notes (New in v3.0)**: Stored cleanly in `~/.agy-context-notes.json` (zero writes to host DBs) — star key sessions, attach `#tags`, record post-mortem notes, filter by `★ Starred` or `#tag`, and star active sessions from Sidecar `⌘K` or `npx agy-context note`.
+- **Cross-Session Analytics + Cache Savings & Budget Guard**: 6 core KPIs with **period-over-period delta badges (`Δ% / ±pp`)**, **Estimated Cache Savings** quantifying dollars & percentage saved vs uncached pricing, configurable **24h / 7d / 30d Budget Guard progress bar**, 7-day dual bar charts, 8-week heatmap, dual donuts, and **Model / Project Cache Efficiency & Cost Leaderboards**.
 - **Sidecar Parity**: Features the same slim `⚙` Preferences Popover, collapsed-by-default **Turn Gantt Waterfall**, and File Activity Unified Diff previews inside single-session drill-downs.
 - **Session A/B Compare (New in v1.5)**: Pick any 2 sessions from the cards wall (or click `⇄ Compare`) for a quantified side-by-side scorecard comparing total duration, TTFT, TPS, cache hit rate, cache drops, tokens, cost, and retries with winner highlights & Markdown export.
 - **One-Click Period Review Report (New in v1.5)**: Click `↓ Report` to generate a daily / weekly / monthly Markdown review report (with period deltas, model/project efficiency, Top 10 heaviest sessions, and default-on privacy redaction).
@@ -79,7 +83,9 @@
   npx agy-context watch                     # Live refreshing terminal monitor + 5h burn rate
   npx agy-context statusline --format tmux  # Compact 1-line status for tmux / Starship / zsh
   npx agy-context burn --hours 5            # Rolling 5h burn velocity & budget cap projection
-  npx agy-context analytics 7d              # 7-day trends & cache savings
+  npx agy-context analytics 7d --source all # Multi-agent trends & cache savings (all/antigravity/codex/claude-code)
+  npx agy-context note <id> --star --tag perf --text "Root cause" # Save local star, tags & note
+  npx agy-context notes --starred           # List starred / tagged sessions
   npx agy-context search "RESOURCE_EXHAUSTED" # Cross-session full-text search
   npx agy-context compare <idA> <idB>       # Side-by-side A/B scorecard
   npx agy-context export --format html --out report.html # Portable redacted HTML
@@ -107,7 +113,7 @@
 | `Esc` | Close active modal/palette or clear & blur search |
 
 ### 4. Built-In Zero-Dependency Online Self-Updater
-- Click the version pill (`v2.2.0`) in the header to check GitHub Releases and **update in one click**.
+- Click the version pill (`v3.0.0`) in the header to check GitHub Releases and **update in one click**.
 - **Zero background network calls by default**: Only contacts GitHub Releases when manually triggered (optional 12h auto-check opt-in available in modal).
 - **Verified & Atomic**: Locked to HTTPS + `moxi9997/agy-context` allowlist, validates bundle + per-file SHA-256 before writing, creates backups, and rolls back automatically on any error.
 
@@ -168,10 +174,10 @@ agy-context/
 ├── reader.mjs                 # Read-only SQLite facade (cache attribution, search, A/B compare)
 ├── cli.mjs                    # Zero-dependency CLI (status/doctor/watch/statusline/burn/config/adapters)
 ├── updater.mjs                # Zero-dependency SHA-256 verified atomic updater
-├── core/                      # Modular domain layer (config / protobuf / pricing / health / burn-rate / adapters/*)
+├── core/                      # 13 modular domain files (config/sqlite/protobuf/pricing/diff/cache-attribution/health/burn-rate/compare/notes/adapters/*)
 ├── ui.html                    # Compiled single-file sidecar UI
 ├── ui/                        # Readable modular sidecar sources (13 JS modules)
-├── insights/                  # Readable modular global dashboard sources (dashboard.js + 7 modules + isolated vendor SDK)
+├── insights/                  # Readable modular global dashboard sources (10 modules + isolated vendor SDK)
 ├── sidecars/panel/main.mjs    # Sidecar HTTP API server
 ├── mcp/
 │   ├── server.mjs             # Global Insights MCP stdio server
@@ -180,9 +186,9 @@ agy-context/
 │   ├── ARCHITECTURE.md        # Software Architecture Design Document
 │   ├── MODULES.md             # Module Design Specification
 │   ├── DEVELOPMENT.md         # Development Guide & Engineering Standards
-│   └── demo/index.html        # Zero-install static interactive browser demo
+│   └── demo/index.html        # GitHub Pages zero-install static interactive browser demo
 ├── scripts/                   # build-ui / build-insights / build-demo / build-release / bench / install
-└── tests/                     # Zero-dependency node:test suite (31 tests + 5,000-step benchmark ~24ms)
+└── tests/                     # Zero-dependency node:test suite (35 tests + 5,000-step benchmark ~24ms)
 ```
 
 ### Development Commands
@@ -201,7 +207,7 @@ npm test
 npm run bench
 
 # Build release artifacts into dist/
-node scripts/build-release.mjs --tag v2.2.0
+node scripts/build-release.mjs --tag v3.0.0
 ```
 
 ---

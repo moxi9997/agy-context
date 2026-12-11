@@ -18,8 +18,10 @@ const OUT_HTML = path.join(REPO_ROOT, 'mcp', 'insights_app.html');
 
 const JS_MODULES = [
   'js/i18n.js',
+  'js/helpers.js',
   'js/diff-render.js',
   'js/budget.js',
+  'js/notes-ui.js',
   'js/gantt.js',
   'js/report.js',
   'js/compare.js',

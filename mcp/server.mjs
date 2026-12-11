@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { compareSessions, readActivity, readAnalytics, searchCrossSessions } from '../reader.mjs';
+import { compareSessions, getSessionNote, listNotedSessions, readActivity, readAnalytics, saveSessionNote, searchCrossSessions } from '../reader.mjs';
 import { applyUpdate, checkUpdate, getLocalVersion, GITHUB_REPO, RELEASES_PAGE } from '../updater.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -60,6 +60,7 @@ const TOOLS = [
       type: 'object',
       properties: {
         range: { type: 'string', enum: ['today', '7d', '30d', 'all'] },
+        source: { type: 'string', enum: ['all', 'antigravity', 'codex', 'claude-code'] },
       },
     },
     _meta: {
@@ -115,6 +116,35 @@ const TOOLS = [
     _meta: {
       ui: { visibility: ['app'] },
     },
+  },
+  {
+    name: 'save_session_note',
+    title: 'Save Session Star, Tags & Note',
+    description: 'App-only tool to save star/tags/note for a session in independent local ~/.agy-context-notes.json (never writes to Antigravity DB).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        conversation_id: { type: 'string' },
+        starred: { type: 'boolean' },
+        tags: { type: 'array', items: { type: 'string' } },
+        note: { type: 'string' },
+      },
+      required: ['conversation_id'],
+    },
+    _meta: { ui: { visibility: ['app'] } },
+  },
+  {
+    name: 'get_session_notes',
+    title: 'List Session Notes & Stars',
+    description: 'App-only tool to list starred or tagged sessions from local ~/.agy-context-notes.json.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        starred_only: { type: 'boolean' },
+        tag: { type: 'string' },
+      },
+    },
+    _meta: { ui: { visibility: ['app'] } },
   },
   {
     name: 'check_update',
@@ -317,7 +347,9 @@ async function handleRequest(req) {
       if (name === 'open_agy_context' || name === 'get_global_insights') {
         const allowed = new Set(['today', '7d', '30d', 'all']);
         const range = allowed.has(args.range) ? args.range : '7d';
-        const data = safeCall(() => readAnalytics(range));
+        const allowedSources = new Set(['all', 'antigravity', 'codex', 'claude-code']);
+        const source = allowedSources.has(args.source) ? args.source : 'all';
+        const data = safeCall(() => readAnalytics(range, { source }));
         if (data && typeof data === 'object') {
           data.plugin_meta = {
             version: getLocalVersion(),
@@ -352,6 +384,35 @@ async function handleRequest(req) {
         const res = safeCall(() => compareSessions(cleanId(args.session_a), cleanId(args.session_b)));
         sendResult(id, {
           content: [{ type: 'text', text: res?.ok ? `Compared ${res.a?.title} vs ${res.b?.title}` : (res?.warning || 'Comparison failed') }],
+          structuredContent: res,
+        });
+        return;
+      }
+
+      if (name === 'save_session_note') {
+        const cid = typeof args.conversation_id === 'string' ? args.conversation_id.trim() : '';
+        const res = safeCall(() => saveSessionNote(cid, {
+          starred: args.starred,
+          tags: args.tags,
+          note: args.note,
+        }));
+        sendResult(id, {
+          content: [{ type: 'text', text: res?.ok ? `Saved note for ${cid}` : (res?.warning || 'Failed to save note') }],
+          structuredContent: res,
+        });
+        return;
+      }
+
+      if (name === 'get_session_notes') {
+        const res = safeCall(() => ({
+          ok: true,
+          items: listNotedSessions({
+            starredOnly: Boolean(args.starred_only),
+            tag: typeof args.tag === 'string' ? args.tag : '',
+          }),
+        }));
+        sendResult(id, {
+          content: [{ type: 'text', text: `Loaded ${res?.items?.length || 0} noted sessions.` }],
           structuredContent: res,
         });
         return;

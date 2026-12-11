@@ -45,10 +45,17 @@
 - **Public API**:
   - `computeBurnRate(sessions, opts?): BurnRateSummary`
 
-### 1.6 `core/adapters/` — Multi-Agent Data Source Adapter Registry
-- **`core/adapters/index.mjs`**: Central registry (`registerAdapter`, `listAdapters`, `detectAllAdapters`).
+### 1.6 `core/sqlite.mjs`, `core/diff.mjs`, `core/cache-attribution.mjs`, `core/compare.mjs`, `core/notes.mjs`
+- **`core/sqlite.mjs`**: Strict read-only SQLite connection (`openRo`, `withRoDb`), Windows/POSIX transient lock retry (`sleepSync`, `readTextRetry`), and mtime/WAL snapshot cache helpers (`lruSet`, `getDbStatSig`).
+- **`core/diff.mjs`**: Cross-platform path/command extractors (`shortPath`, `baseNameCross`, `extractProgramName`, `extractSkillName`, `extractWorkspaceLabel`) and compact Unified Diff hunk builder (`buildCompactDiffHunks`).
+- **`core/cache-attribution.mjs`**: 5-cause prompt-cache drop classifier (`classifyCacheDrop`).
+- **`core/compare.mjs`**: Cross-session A/B scorecard builder (`buildComparisonMetrics`).
+- **`core/notes.mjs`**: Independent atomic local store (`~/.agy-context-notes.json`) for session stars, `#tags`, and post-mortem notes (`getSessionNote`, `saveSessionNote`, `listNotedSessions`) — zero writes to Antigravity DBs.
+
+### 1.7 `core/adapters/` — Multi-Agent Data Source Adapter Registry
+- **`core/adapters/index.mjs`**: Central registry (`registerAdapter`, `listAdapters`, `detectAllAdapters`, `listExternalSessions`).
 - **`core/adapters/antigravity.mjs`**: Primary production read-only SQLite adapter for `~/.gemini/antigravity/conversations/`.
-- **`core/adapters/jsonl-agent.mjs`**: Lightweight read-only JSONL transcript adapter capable of detecting local Claude Code (`~/.claude/projects`) / Codex (`~/.codex/sessions`) / Gemini CLI JSONL logs without writing or locking files.
+- **`core/adapters/jsonl-agent.mjs`**: Full mtime-cached read-only JSONL transcript parser for **OpenAI Codex CLI** (`~/.codex/sessions`) and **Claude Code** (`~/.claude/projects`), outputting normalized multi-agent session telemetry (tokens, cache hit rate, USD spend & cache savings, tools, turns).
 
 ### 1.7 `reader.mjs` — Read-Only Telemetry Facade
 - **Responsibility**: Strict read-only SQLite access (`openRo`), mtime/WAL snapshot caching, transcript step parsing, 3-level turn & TTFT timing breakdown, cache-drop 5-cause attribution, compact unified diff hunks, cross-session 64-entry LRU full-text search, A/B session comparison, and re-exports of core domain utilities for full backward compatibility.
@@ -112,7 +119,9 @@ Built via `scripts/build-insights.mjs`:
 | `insights/js/compare.js` | Side-by-side Session A/B Compare scorecard & Markdown exporter. |
 | `insights/js/report.js` | Redacted Period Review Markdown report generator (daily / weekly / monthly). |
 | `insights/js/palette.js` | Global Dashboard `⌘K / Ctrl+K` Command Palette with in-place zero-rerender search & keyboard navigation. |
-| `insights/js/dashboard.js` | Clean, formatted, human-readable first-party Global Dashboard views, charts, state machine, and MCP tool bindings (replaces legacy minified `app-core.js`). |
+| `insights/js/helpers.js` | Semantic helper facade over dashboard state & rendering primitives. |
+| `insights/js/notes-ui.js` | Multi-Agent Source Switcher (`All / Antigravity / Codex / Claude`), Starred/Tag filters, and Note Editor modal. |
+| `insights/js/dashboard.js` | Clean, formatted, human-readable first-party Global Dashboard views, charts, state machine, and MCP tool bindings. |
 
 ---
 

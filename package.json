@@ -1,6 +1,6 @@
 {
   "name": "agy-context",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "description": "100% local read-only, zero-dependency context insights, health doctor, burn-rate monitor & live workbench for Antigravity",
   "type": "module",
   "license": "MIT",
@@ -48,7 +48,7 @@
   },
   "scripts": {
     "build": "node scripts/build-ui.mjs && node scripts/build-insights.mjs && node scripts/build-demo.mjs",
-    "check": "node scripts/build-ui.mjs --check && node scripts/build-insights.mjs --check && node scripts/build-demo.mjs --check && node --check reader.mjs updater.mjs cli.mjs core/config.mjs core/protobuf.mjs core/pricing.mjs core/health.mjs core/burn-rate.mjs core/adapters/index.mjs core/adapters/antigravity.mjs core/adapters/jsonl-agent.mjs mcp/server.mjs sidecars/panel/main.mjs scripts/bench.mjs scripts/build-demo.mjs",
+    "check": "node scripts/build-ui.mjs --check && node scripts/build-insights.mjs --check && node scripts/build-demo.mjs --check && node --check reader.mjs updater.mjs cli.mjs core/config.mjs core/sqlite.mjs core/protobuf.mjs core/pricing.mjs core/diff.mjs core/cache-attribution.mjs core/health.mjs core/burn-rate.mjs core/compare.mjs core/notes.mjs core/adapters/index.mjs core/adapters/antigravity.mjs core/adapters/jsonl-agent.mjs mcp/server.mjs sidecars/panel/main.mjs scripts/bench.mjs scripts/build-demo.mjs",
     "test": "node --test tests/*.test.mjs",
     "bench": "node scripts/bench.mjs",
     "release:pack": "node scripts/build-release.mjs"

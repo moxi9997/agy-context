@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Response, SidecarApp } from 'sidecar_sdk';
-import { compareSessions, detectAllAdapters, readActivity, readAnalytics, readBurnRate, searchCrossSessions } from '../../reader.mjs';
+import { compareSessions, detectAllAdapters, getSessionNote, listNotedSessions, loadNotesStore, readActivity, readAnalytics, readBurnRate, saveSessionNote, searchCrossSessions } from '../../reader.mjs';
 import { applyUpdate, checkUpdate, getLocalVersion, GITHUB_REPO, RELEASES_PAGE } from '../../updater.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -73,14 +73,17 @@ app.api('/api/analytics', async (data) => {
   const range = allowed.has(data?.range) ? data.range : '7d';
   const force = data?.force === '1' || data?.force === 'true';
 
-  const cached = analyticsCache.get(range);
+  const allowedSources = new Set(['all', 'antigravity', 'codex', 'claude-code']);
+  const source = allowedSources.has(data?.source) ? data.source : 'all';
+  const cacheKey = `${range}|${source}`;
+  const cached = analyticsCache.get(cacheKey);
   if (!force && cached && Date.now() - cached.ts < ANALYTICS_TTL_MS) {
     return jsonRes(cached.data, 200);
   }
 
-  const payload = safeCall(() => readAnalytics(range), { range, sessions: [] });
+  const payload = safeCall(() => readAnalytics(range, { source }), { range, source, sessions: [] });
   if (payload?.ok) {
-    analyticsCache.set(range, { ts: Date.now(), data: payload });
+    analyticsCache.set(cacheKey, { ts: Date.now(), data: payload });
   }
   return jsonRes(payload, 200);
 }, 'GET');
@@ -113,10 +116,11 @@ app.api('/api/compare', async (data) => {
   return jsonRes(payload, 200);
 }, 'GET');
 
-// 3.7 Rolling N-hour burn-rate & registered adapters (read-only)
+// 3.7 Rolling N-hour burn-rate, registered adapters & local session notes (read-only DB + independent notes file)
 app.api('/api/burn', async (data) => {
   const hrs = Number(data?.hours || 0) || null;
-  const payload = safeCall(() => readBurnRate({ windowHours: hrs }), { burn_rate: null });
+  const source = typeof data?.source === 'string' ? data.source : 'all';
+  const payload = safeCall(() => readBurnRate({ windowHours: hrs, source }), { burn_rate: null });
   return jsonRes(payload, 200);
 }, 'GET');
 
@@ -124,6 +128,30 @@ app.api('/api/adapters', async () => {
   const payload = safeCall(() => ({ ok: true, adapters: detectAllAdapters() }), { adapters: [] });
   return jsonRes(payload, 200);
 }, 'GET');
+
+app.api('/api/notes', async (data) => {
+  const cid = typeof data?.session === 'string' ? data.session.trim() : '';
+  const payload = safeCall(
+    () => (cid ? { ok: true, conversation_id: cid, entry: getSessionNote(cid) } : { ok: true, ...loadNotesStore(), items: listNotedSessions() }),
+    { sessions: {}, items: [] },
+  );
+  return jsonRes(payload, 200);
+}, 'GET');
+
+app.api('/api/notes', async (data) => {
+  const cid = typeof data?.conversation_id === 'string' ? data.conversation_id.trim() : '';
+  if (!cid) return jsonRes({ ok: false, error: 'Missing conversation_id' }, 400);
+  const payload = safeCall(() => {
+    const r = saveSessionNote(cid, {
+      starred: data?.starred,
+      tags: data?.tags,
+      note: data?.note,
+    });
+    analyticsCache.clear();
+    return r;
+  }, { ok: false });
+  return jsonRes(payload, payload.ok ? 200 : 400);
+}, 'POST');
 
 // 4. Local plugin version info (zero network)
 app.api('/api/version', () => {

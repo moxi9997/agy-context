@@ -143,6 +143,29 @@
         }
 
         // 4. Core actions & preferences
+        if (data.session?.conversation_id) {
+          const isStar = Boolean(data.note_meta?.starred);
+          items.push({
+            id: 'act:star',
+            group: tr('常用操作', 'Actions'),
+            title: isStar ? tr('取消当前会话星标', 'Unstar Current Session') : tr('为当前会话打星标', 'Star Current Session'),
+            sub: tr('仅保存在本地 ~/.agy-context-notes.json', 'Saved locally to ~/.agy-context-notes.json'),
+            badge: isStar ? '★' : '☆',
+            kw: 'star bookmark note 收藏 星标 批注',
+            run: () => {
+              const nextStar = !isStar;
+              const safeFetch = window.sidecar?.fetch ? window.sidecar.fetch : fetch;
+              safeFetch('/api/notes', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ conversation_id: data.session.conversation_id, starred: nextStar }),
+              }).then(() => {
+                if (state.lastData) state.lastData.note_meta = { ...(state.lastData.note_meta || {}), starred: nextStar };
+                showToast(nextStar ? tr('★ 已为当前会话打星标', '★ Session starred') : tr('☆ 已取消会话星标', '☆ Star removed'));
+              }).catch(() => {});
+            },
+          });
+        }
         items.push(
           {
             id: 'act:export',

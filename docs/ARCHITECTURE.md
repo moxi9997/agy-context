@@ -1,6 +1,6 @@
 # AGY Context — Software Architecture Design Document (软件架构设计书)
 
-> **Version**: 2.2.0 · **Status**: Production Architecture · **Runtime**: Pure Node.js `>= 22.5` (Zero External Runtime Dependencies)
+> **Version**: 3.0.0 · **Status**: Production Architecture · **Runtime**: Pure Node.js `>= 22.5` (Zero External Runtime Dependencies)
 
 ---
 

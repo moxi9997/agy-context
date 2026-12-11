@@ -20,7 +20,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compareSessions, detectAllAdapters, readActivity, readAnalytics, readBurnRate, searchCrossSessions } from './reader.mjs';
+import { compareSessions, detectAllAdapters, getSessionNote, listNotedSessions, readActivity, readAnalytics, readBurnRate, saveSessionNote, searchCrossSessions } from './reader.mjs';
 import { getConfigPath, initUserConfigFile, loadUserConfig } from './core/config.mjs';
 import { getLocalVersion } from './updater.mjs';
 
@@ -111,8 +111,10 @@ Usage:
   agy-context doctor     [--session <id>] [--json]
   agy-context watch      [--session <id>] [--interval 2]
   agy-context statusline [--session <id>] [--format plain|tmux|json]
-  agy-context burn       [--hours 5] [--json]
-  agy-context analytics  [--range today|7d|30d|all] [--json]
+  agy-context burn       [--hours 5] [--source all|antigravity|codex|claude-code] [--json]
+  agy-context analytics  [--range today|7d|30d|all] [--source all|antigravity|codex|claude-code] [--json]
+  agy-context note       <sessionId> [--star|--unstar] [--tag a,b] [--text "..."] [--json]
+  agy-context notes      [--starred] [--tag <tag>] [--json]
   agy-context search     <query> [--kind all|command|error|file|user] [--range 30d] [--limit 20] [--json]
   agy-context compare    <sessionA> <sessionB> [--json]
   agy-context export     [--session <id>] [--format md|html|json] [--out <file>] [--no-redact]
@@ -276,14 +278,16 @@ export function runCli(argv = process.argv.slice(2)) {
   }
 
   if (cmd === 'analytics') {
-    const range = ['today', '7d', '30d', 'all'].includes(flags.range) ? flags.range : '7d';
-    const data = readAnalytics(range);
+    const range = ['today', '7d', '30d', 'all'].includes(flags.range || args[0]) ? (flags.range || args[0]) : '7d';
+    const source = String(flags.source || 'all');
+    const data = readAnalytics(range, { source });
     if (flags.json) {
       console.log(JSON.stringify(data, null, 2));
       return 0;
     }
     const k = data.kpi || {};
-    console.log(`${C.bold}${C.cyan}AGY Context Analytics${C.reset} (${range})`);
+    const srcInfo = data.source_counts ? ` · AGY ${data.source_counts.antigravity} / Codex ${data.source_counts.codex} / Claude ${data.source_counts['claude-code']}` : '';
+    console.log(`${C.bold}${C.cyan}AGY Context Analytics${C.reset} (${range} · ${data.source || 'all'})${C.dim}${srcInfo}${C.reset}`);
     console.log(`Sessions: ${k.session_count} (${k.running_count} running)  Turns: ${k.total_turns}  Active: ${fmtDur(k.total_active_sec)}`);
     console.log(`Tokens  : ${fmtNum(k.total_tokens)}  Cache Hit: ${C.green}${fmtPct(k.avg_cache_hit_rate)}${C.reset}  Retries: ${k.total_failures}`);
     console.log(`Cost    : $${Number(k.estimated_cost_usd || 0).toFixed(2)}  ${C.green}Cache Saved: $${Number(k.estimated_cache_savings_usd || 0).toFixed(2)} (${k.cache_savings_pct || 0}%)${C.reset}`);
@@ -364,7 +368,8 @@ export function runCli(argv = process.argv.slice(2)) {
 
   if (cmd === 'burn') {
     const hrs = Number(flags.hours || args[0] || 0) || null;
-    const res = readBurnRate({ windowHours: hrs });
+    const source = String(flags.source || 'all');
+    const res = readBurnRate({ windowHours: hrs, source });
     if (flags.json) {
       console.log(JSON.stringify(res, null, 2));
       return 0;
@@ -430,6 +435,46 @@ export function runCli(argv = process.argv.slice(2)) {
     }
     console.log(`${C.bold}AGY Context Config${C.reset} ${C.dim}(${cfgPath}${fs.existsSync(cfgPath) ? '' : ' · using defaults'})${C.reset}`);
     console.log(JSON.stringify(cfg, null, 2));
+    return 0;
+  }
+
+  if (cmd === 'note') {
+    const cid = String(args[0] || flags.session || '').trim();
+    if (!cid) {
+      console.error(`${C.red}Usage: agy-context note <sessionId> [--star|--unstar] [--tag a,b] [--text "..."]${C.reset}`);
+      return 1;
+    }
+    const patch = {};
+    if (flags.star) patch.starred = true;
+    if (flags.unstar) patch.starred = false;
+    if (typeof flags.tag === 'string') patch.tags = flags.tag;
+    if (typeof flags.text === 'string') patch.note = flags.text;
+    const res = Object.keys(patch).length ? saveSessionNote(cid, patch) : { ok: true, conversation_id: cid, entry: getSessionNote(cid) };
+    if (flags.json) {
+      console.log(JSON.stringify(res, null, 2));
+      return 0;
+    }
+    const e = res.entry;
+    console.log(`${C.bold}${e.starred ? '★' : '☆'} ${cid}${C.reset}  ${e.tags?.length ? C.cyan + e.tags.map((t) => `#${t}`).join(' ') + C.reset : ''}`);
+    if (e.note) console.log(`  ${e.note}`);
+    return 0;
+  }
+
+  if (cmd === 'notes') {
+    const items = listNotedSessions({
+      starredOnly: Boolean(flags.starred),
+      tag: typeof flags.tag === 'string' ? flags.tag : '',
+    });
+    if (flags.json) {
+      console.log(JSON.stringify({ ok: true, total: items.length, items }, null, 2));
+      return 0;
+    }
+    console.log(`${C.bold}${C.cyan}Saved Session Notes & Stars${C.reset} (${items.length})`);
+    for (const it of items) {
+      const tags = (it.tags || []).map((t) => `#${t}`).join(' ');
+      console.log(`  ${it.starred ? C.yellow + '★' + C.reset : '·'} ${C.bold}${it.conversation_id}${C.reset} ${C.cyan}${tags}${C.reset}`);
+      if (it.note) console.log(`    ${C.dim}${it.note}${C.reset}`);
+    }
     return 0;
   }
 

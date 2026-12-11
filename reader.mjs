@@ -8,16 +8,21 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
 import { loadUserConfig } from './core/config.mjs';
+import { openRo, withRoDb, readTextRetry, lruSet, getFileStatSig, getDbStatSig } from './core/sqlite.mjs';
 import { decodeVarint, parseProto, asUtf8, getFirst, getAll } from './core/protobuf.mjs';
 import { getModelPricing, estimateCostUsd, estimateCacheSavingsUsd } from './core/pricing.mjs';
+import { shortPath, baseNameCross, extractProgramName, countLines, extractSkillName, extractWorkspaceLabel, buildCompactDiffHunks } from './core/diff.mjs';
+import { classifyCacheDrop } from './core/cache-attribution.mjs';
 import { computeSessionHealth } from './core/health.mjs';
 import { computeBurnRate } from './core/burn-rate.mjs';
-import { detectAllAdapters } from './core/adapters/index.mjs';
+import { buildComparisonMetrics } from './core/compare.mjs';
+import { getSessionNote, loadNotesStore, saveSessionNote, listNotedSessions } from './core/notes.mjs';
+import { detectAllAdapters, listExternalSessions } from './core/adapters/index.mjs';
+
+export { openRo };
 
 const HOME = os.homedir();
-const HOME_NORM = HOME.replace(/\\/g, '/');
 const ANTIGRAVITY_DIR = path.join(HOME, '.gemini', 'antigravity');
 export const SUMMARIES_DB = path.join(ANTIGRAVITY_DIR, 'conversation_summaries.db');
 export const CONVERSATIONS_DIR = path.join(ANTIGRAVITY_DIR, 'conversations');
@@ -34,31 +39,6 @@ const sessionDbCache = new Map();
 const MAX_TRANSCRIPT_CACHE = 16;
 const MAX_SESSION_DB_CACHE = 8;
 
-function lruSet(map, key, val, max) {
-  if (map.has(key)) map.delete(key);
-  map.set(key, val);
-  if (map.size > max) {
-    const oldest = map.keys().next().value;
-    map.delete(oldest);
-  }
-}
-
-function getFileStatSig(filePath) {
-  if (!filePath) return 'none';
-  try {
-    const st = fs.statSync(filePath);
-    return `${st.size}:${Math.round(st.mtimeMs)}`;
-  } catch {
-    return 'missing';
-  }
-}
-
-function getDbStatSig(dbPath) {
-  const base = getFileStatSig(dbPath);
-  const wal = getFileStatSig(dbPath + '-wal');
-  return `${base}|wal:${wal}`;
-}
-
 const STEP_TYPE_META = {
   14: ['user', '用户输入'],
   15: ['model', '模型消息'],
@@ -69,92 +49,8 @@ const STEP_TYPE_META = {
 
 const EXIT_CODE_RE = /Command exited with code (-?\d+)/;
 const ATTEMPT_RE = /attempt\s+(\d+)/i;
-const SHELL_SKIP_CMDS = new Set([
-  'set', 'cd', 'export', 'local', 'echo', 'printf', 'true', 'false',
-  'if', 'then', 'else', 'fi', 'for', 'do', 'done', 'while', 'case', 'esac',
-  'trap', 'source', '.', 'exec', 'wait', 'sleep', 'env', 'nohup', 'sudo', 'time',
-  'cmd', 'powershell', 'pwsh', 'call', 'rem',
-  'set-location', 'sl', 'push-location', 'pushd', 'pop-location', 'popd', 'chcp', 'cls', 'start',
-]);
 
-const SLEEP_SAB = new Int32Array(new SharedArrayBuffer(4));
-
-function sleepSync(ms) {
-  if (ms <= 0) return;
-  try {
-    Atomics.wait(SLEEP_SAB, 0, 0, ms);
-  } catch {}
-}
-
-function isTransientLockErr(err) {
-  const code = String(err?.code || '');
-  const msg = String(err?.message || err || '');
-  return /EBUSY|EPERM|EAGAIN|SQLITE_BUSY|SQLITE_LOCKED/i.test(code) || /busy|locked|EBUSY|EPERM/i.test(msg);
-}
-
-function readTextRetry(filePath, attempts = 3) {
-  for (let i = 0; i < attempts; i++) {
-    try {
-      return fs.readFileSync(filePath, 'utf8');
-    } catch (err) {
-      if (i < attempts - 1 && isTransientLockErr(err)) {
-        sleepSync(35 * (i + 1));
-        continue;
-      }
-      throw err;
-    }
-  }
-  return '';
-}
-
-export function openRo(dbPath) {
-  let lastErr;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    let db = null;
-    try {
-      db = new DatabaseSync(dbPath, { readOnly: true, timeout: 2500 });
-      db.exec('PRAGMA query_only = ON;');
-      db.exec('PRAGMA busy_timeout = 2500;');
-      return db;
-    } catch (err) {
-      if (db) {
-        try { db.close(); } catch {}
-      }
-      lastErr = err;
-      if (attempt < 2 && isTransientLockErr(err)) {
-        sleepSync(45 * (attempt + 1));
-        continue;
-      }
-      throw err;
-    }
-  }
-  throw lastErr;
-}
-
-function withRoDb(dbPath, fn) {
-  let lastErr;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    let db = null;
-    try {
-      db = openRo(dbPath);
-      return fn(db);
-    } catch (err) {
-      lastErr = err;
-      if (attempt < 2 && isTransientLockErr(err)) {
-        sleepSync(50 * (attempt + 1));
-        continue;
-      }
-      throw err;
-    } finally {
-      if (db) {
-        try { db.close(); } catch {}
-      }
-    }
-  }
-  throw lastErr;
-}
-
-// Protobuf wire helpers imported from ./core/protobuf.mjs
+// SQLite & Protobuf helpers imported from ./core/sqlite.mjs and ./core/protobuf.mjs
 
 function getSub(fields, num) {
   const raw = getFirst(fields, num, 'bytes');
@@ -197,28 +93,7 @@ function collapseWs(text, maxLen = 240) {
   return cleaned.length > maxLen ? cleaned.slice(0, maxLen - 1) + '…' : cleaned;
 }
 
-function shortPath(p) {
-  if (!p) return '';
-  let norm = String(p);
-  if (/^file:\/\//i.test(norm)) {
-    try { norm = decodeURIComponent(norm.replace(/^file:\/\/\/?([a-zA-Z]:)/, '$1').replace(/^file:\/\//i, '')); } catch {}
-  }
-  norm = norm.replace(/\\/g, '/');
-  if (HOME_NORM && norm.toLowerCase().startsWith(HOME_NORM.toLowerCase())) {
-    norm = '~' + norm.slice(HOME_NORM.length);
-  }
-  const parts = norm.split('/').filter(Boolean);
-  if (parts.length > 4) return '…/' + parts.slice(-3).join('/');
-  return norm;
-}
-
-function baseNameCross(p) {
-  if (!p) return '';
-  const norm = String(p).replace(/\\/g, '/').replace(/\/+$/, '');
-  const idx = norm.lastIndexOf('/');
-  return idx >= 0 ? norm.slice(idx + 1) : norm;
-}
-
+// Path, command & diff helpers imported from ./core/diff.mjs
 function formatLocalIso(tsSec) {
   const d = new Date(tsSec * 1000);
   const pad = (n) => String(n).padStart(2, '0');
@@ -236,70 +111,6 @@ function localDateKey(tsSec) {
   const d = new Date(tsSec * 1000);
   const pad = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
-function extractProgramName(cmdLine) {
-  if (!cmdLine) return 'shell';
-  const segs = String(cmdLine).split(/[\r\n;]+|&&|\|\||\|/);
-  for (const seg of segs) {
-    const s = seg.trim();
-    if (!s || s.startsWith('#')) continue;
-    const tokens = s.match(/"[^"]*"|'[^']*'|\S+/g) || [];
-    let cmd = null;
-    for (const tok of tokens) {
-      const t = tok.replace(/^["'()]+|["'()]+$/g, '');
-      if (!t || t === '&') continue;
-      if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(t) || /^\$env:/i.test(t)) continue;
-      if (/^[-/](?:c|k|command|noprofile|nop|noninteractive|executionpolicy|bypass|u|e)$/i.test(t)) continue;
-      const cand = baseNameCross(t).replace(/\.(?:exe|cmd|bat|ps1|com)$/i, '');
-      if (!cand) continue;
-      if (SHELL_SKIP_CMDS.has(cand.toLowerCase())) {
-        // Wrapper commands (`pwsh -Command ...`, `cmd /c ...`, `sudo ...`, `env ...`, `nohup ...`): keep scanning next token
-        if (/^(?:cmd|powershell|pwsh|sudo|env|nohup|time|exec|call|start)$/i.test(cand)) continue;
-        cmd = null;
-        break;
-      }
-      cmd = cand;
-      break;
-    }
-    if (!cmd) continue;
-    if (/^[A-Za-z0-9._+-]+$/.test(cmd)) return cmd.slice(0, 32);
-  }
-  return 'shell';
-}
-
-function countLines(s) {
-  if (!s) return 0;
-  let c = 1;
-  for (let i = 0; i < s.length; i++) if (s.charCodeAt(i) === 10) c++;
-  return c;
-}
-
-function extractSkillName(pathStr) {
-  if (!pathStr) return null;
-  const norm = String(pathStr).replace(/\\/g, '/');
-  const normLower = norm.toLowerCase();
-  if (!normLower.endsWith('/skill.md') && normLower !== 'skill.md') return null;
-  const parts = norm.split('/').filter(Boolean);
-  if (parts.length >= 2) {
-    const parent = parts[parts.length - 2];
-    if (parent.toLowerCase() === 'skills' && parts.length >= 3) return parts[parts.length - 3];
-    return parent;
-  }
-  return 'skill';
-}
-
-function extractWorkspaceLabel(ws) {
-  let wsLabel = 'default-workspace';
-  if (!ws) return wsLabel;
-  try {
-    const arr = typeof ws === 'string' && ws.startsWith('[') ? JSON.parse(ws) : [ws];
-    if (Array.isArray(arr) && typeof arr[0] === 'string' && arr[0]) {
-      const decoded = decodeURIComponent(arr[0]);
-      wsLabel = baseNameCross(decoded) || 'default-workspace';
-    }
-  } catch {}
-  return wsLabel;
 }
 
 // ---------- Timestamp & Step Parsers ----------
@@ -991,51 +802,23 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
       const gapSec = (prevUsageTs && ts && ts > prevUsageTs) ? Math.round(ts - prevUsageTs) : 0;
       if (lastHit !== null && lastHit > 0.7 && hitRate < lastHit - 0.25) {
         cacheDropCount++;
-        const lostCacheTok = Math.max(0, Math.round(ctx * (lastHit - hitRate)));
-        let causeCode = 'prefix_shift';
-        let causeLabel = '前缀变更';
-        let causeDetail = '提示词前缀、系统规则或工具定义发生变化';
-        let suggestion = '检查是否中途新加载技能/MCP 工具或修改了系统指令';
-        if (modelSwitched) {
-          causeCode = 'model_switch';
-          causeLabel = '切换模型';
-          causeDetail = `模型从 ${prevModelSnap} 切换为 ${mName}`;
-          suggestion = '同会话内尽量保持单一模型以延续 KV Cache 前缀命中';
-        } else if (isCompact) {
-          causeCode = 'compaction';
-          causeLabel = '上下文压缩';
-          causeDetail = `触发压缩（释放约 ${Math.round(compactionSaved / 1000)}k tok），前缀重新编码`;
-          suggestion = '压缩后首轮冷启动属预期现象，随后几轮命中率会自动回升';
-        } else if (gapSec >= 270) {
-          causeCode = 'ttl_expired';
-          causeLabel = '缓存 TTL 过期';
-          causeDetail = `距上一轮间隔 ${Math.round(gapSec / 60)} 分钟，服务端缓存已过期`;
-          suggestion = '长间隔后首轮冷启动属正常现象，无需额外干预';
-        } else if (delta > 15_000) {
-          causeCode = 'large_injection';
-          causeLabel = '大体积注入';
-          causeDetail = `单步新增约 +${Math.round(delta / 1000)}k tok（${lastToolName || '工具输出'}）`;
-          suggestion = '读取大文件建议指定起止行号，或限制命令输出行数减少上下文膨胀';
-        }
-        cacheDropEvents.push({
-          turn_idx: allTurns.length,
-          turn_num: Math.max(1, curUserTurnNum),
-          step_index: stepIndex,
+        cacheDropEvents.push(classifyCacheDrop({
+          turnIdx: allTurns.length,
+          turnNum: Math.max(1, curUserTurnNum),
+          stepIndex,
           ts,
-          prev_hit_rate: Math.round(prevHitSnap * 1000) / 1000,
-          hit_rate: Math.round(hitRate * 1000) / 1000,
-          drop_pct: Math.round((prevHitSnap - hitRate) * 1000) / 10,
-          lost_cache_tokens: lostCacheTok,
-          context_tokens: ctx,
-          delta_tokens: delta,
-          gap_sec: gapSec,
-          model: mName,
-          prev_model: prevModelSnap,
-          cause_code: causeCode,
-          cause_label: causeLabel,
-          cause_detail: causeDetail,
-          suggestion,
-        });
+          prevHitRate: prevHitSnap,
+          hitRate,
+          ctxTokens: ctx,
+          deltaTokens: delta,
+          gapSec,
+          modelName: mName,
+          prevModelName: prevModelSnap,
+          modelSwitched,
+          isCompact,
+          compactionSaved,
+          lastToolName,
+        }));
       }
       lastHit = hitRate;
       if (ts) prevUsageTs = ts;
@@ -1345,75 +1128,7 @@ function analyzeTranscript(filePath, viewMode = 'window', targetLimit = 512_000)
   return { ...report };
 }
 
-// ---------- Single-Pass SQLite Aggregator (Commands, Files, Skills, Fleet, 3-Level User Turns, Browser) ----------
-function buildCompactDiffHunks(argsDict, op) {
-  if (!argsDict || (op !== 'edit' && op !== 'write')) return [];
-  const capLine = (l) => (l.length > 200 ? `${l.slice(0, 199)}…` : l);
-  const splitLines = (s) => (s ? String(s).replace(/\r\n/g, '\n').split('\n') : []);
-
-  if (op === 'write') {
-    const raw = String(argsDict.Content || argsDict.CodeContent || '');
-    if (!raw.trim()) return [];
-    const lines = splitLines(raw);
-    return [{
-      context_before: [],
-      old_lines: [],
-      new_lines: lines.slice(0, 10).map(capLine),
-      context_after: [],
-      old_total: 0,
-      new_total: lines.length,
-      truncated: lines.length > 10,
-    }];
-  }
-
-  const pairs = [];
-  if (Array.isArray(argsDict.Edits)) {
-    for (const ed of argsDict.Edits) {
-      if (ed && typeof ed === 'object') {
-        pairs.push([String(ed.Target || ''), String(ed.Replacement || '')]);
-      }
-    }
-  } else if (Array.isArray(argsDict.ReplacementChunks)) {
-    for (const ch of argsDict.ReplacementChunks) {
-      if (ch && typeof ch === 'object') {
-        pairs.push([String(ch.TargetContent || ''), String(ch.ReplacementContent || '')]);
-      }
-    }
-  } else {
-    const t = String(argsDict.Target || argsDict.TargetContent || '');
-    const r = String(argsDict.Replacement || argsDict.ReplacementContent || '');
-    if (t || r) pairs.push([t, r]);
-  }
-
-  const hunks = [];
-  for (const [oldRaw, newRaw] of pairs.slice(0, 3)) {
-    const oldL = splitLines(oldRaw);
-    const newL = splitLines(newRaw);
-    let prefix = 0;
-    while (prefix < oldL.length && prefix < newL.length && oldL[prefix] === newL[prefix]) prefix++;
-    let suffix = 0;
-    while (
-      suffix < oldL.length - prefix &&
-      suffix < newL.length - prefix &&
-      oldL[oldL.length - 1 - suffix] === newL[newL.length - 1 - suffix]
-    ) suffix++;
-    const leadCtx = prefix > 0 ? [oldL[prefix - 1]] : [];
-    const tailCtx = suffix > 0 ? [oldL[oldL.length - suffix]] : [];
-    const oldMid = oldL.slice(prefix, oldL.length - suffix);
-    const newMid = newL.slice(prefix, newL.length - suffix);
-    const maxPerSide = 8;
-    hunks.push({
-      context_before: leadCtx.map(capLine),
-      old_lines: oldMid.slice(0, maxPerSide).map(capLine),
-      new_lines: newMid.slice(0, maxPerSide).map(capLine),
-      context_after: tailCtx.map(capLine),
-      old_total: oldMid.length,
-      new_total: newMid.length,
-      truncated: oldMid.length > maxPerSide || newMid.length > maxPerSide,
-    });
-  }
-  return hunks;
-}
+// Compact diff hunk builder imported from ./core/diff.mjs
 
 function analyzeSessionDb(sconn, ctxReport) {
   const commands = [];
@@ -2326,13 +2041,15 @@ export function readActivity({
   result.commands = agg.commands;
   result.files = agg.files;
   result.health = computeSessionHealth(result);
+  result.note_meta = getSessionNote(result.session?.conversation_id || '');
   return result;
 }
 
 // Session Health Doctor imported from ./core/health.mjs
 
-// ---------- Public API 2: readAnalytics ----------
-export function readAnalytics(rangeName = '7d') {
+// ---------- Public API 2: readAnalytics (Multi-Agent Unified: Antigravity + Codex + Claude Code) ----------
+export function readAnalytics(rangeName = '7d', { source = 'all' } = {}) {
+  const srcFilter = ['all', 'antigravity', 'codex', 'claude-code'].includes(String(source || 'all')) ? String(source || 'all') : 'all';
   const now = Date.now() / 1000;
   const cutoffMap = {
     today: now - 86_400,
@@ -2341,10 +2058,16 @@ export function readAnalytics(rangeName = '7d') {
     all: 0,
   };
   const cutoff = rangeName in cutoffMap ? cutoffMap[rangeName] : now - 7 * 86_400;
+  const userCfg = loadUserConfig();
+  const notesStore = loadNotesStore();
+  const ignoreWs = userCfg.ignoreWorkspaces || [];
 
   const out = {
     ok: true,
     range: rangeName,
+    source: srcFilter,
+    source_counts: { all: 0, antigravity: 0, codex: 0, 'claude-code': 0 },
+    all_tags: [],
     checked_at: now,
     kpi: {
       session_count: 0,
@@ -2379,24 +2102,22 @@ export function readAnalytics(rangeName = '7d') {
     warning: null,
   };
 
-  if (!fs.existsSync(SUMMARIES_DB)) {
-    out.warning = '未找到 conversation_summaries.db';
-    return out;
-  }
-
   let rows = [];
-  try {
-    rows = withRoDb(SUMMARIES_DB, (conn) =>
-      conn
-        .prepare(
-          `SELECT conversation_id, title, preview, step_count, last_modified_time, status, workspace_uris
-           FROM conversation_summaries ORDER BY last_modified_time DESC LIMIT 500`,
-        )
-        .all(),
-    );
-  } catch (err) {
-    out.ok = false;
-    out.warning = `读取 conversation_summaries.db 失败: ${err.message}`;
+  if (fs.existsSync(SUMMARIES_DB)) {
+    try {
+      rows = withRoDb(SUMMARIES_DB, (conn) =>
+        conn
+          .prepare(
+            `SELECT conversation_id, title, preview, step_count, last_modified_time, status, workspace_uris
+             FROM conversation_summaries ORDER BY last_modified_time DESC LIMIT 500`,
+          )
+          .all(),
+      );
+    } catch (err) {
+      out.warning = `读取 conversation_summaries.db 失败: ${err.message}`;
+    }
+  } else if (srcFilter === 'antigravity') {
+    out.warning = '未找到 conversation_summaries.db';
     return out;
   }
 
@@ -2419,7 +2140,8 @@ export function readAnalytics(rangeName = '7d') {
   let tpsSum = 0, tpsCnt = 0, totalFailures = 0, runningCnt = 0;
   const sessionCards = [];
 
-  for (const r of rows) {
+  const includeAntigravity = srcFilter === 'all' || srcFilter === 'antigravity';
+  for (const r of includeAntigravity ? rows : []) {
     const cid = r.conversation_id;
     let lmtTs = parseIsoTs(String(r.last_modified_time || ''));
     const dbPath = path.join(CONVERSATIONS_DIR, `${cid}.db`);
@@ -2537,8 +2259,12 @@ export function readAnalytics(rangeName = '7d') {
     pRec.failures += failCnt;
     projectMap.set(wsLabel, pRec);
 
+    const noteMeta = notesStore.sessions[cid] || { starred: false, tags: [], note: '', updated_at: 0 };
+    if (ignoreWs.length && ignoreWs.some((ig) => wsLabel.toLowerCase().includes(ig))) continue;
+    out.source_counts.antigravity++;
     sessionCards.push({
       conversation_id: cid,
+      source: 'antigravity',
       title: String(r.title || '').trim() || String(r.preview || '').trim() || cid.slice(0, 8),
       is_running: isRunning,
       step_count: Number(r.step_count || 0),
@@ -2555,8 +2281,87 @@ export function readAnalytics(rangeName = '7d') {
       last_message: rep.last_user_prompt || '',
       date_key: dayKey,
       updated_ts: lmtTs,
+      starred: noteMeta.starred,
+      tags: noteMeta.tags,
+      note: noteMeta.note,
     });
   }
+
+  // Merge external multi-agent JSONL sessions (Codex CLI & Claude Code) when requested
+  const extSessions = listExternalSessions({
+    source: srcFilter === 'antigravity' ? 'none' : srcFilter,
+    cutoffSec: cutoff,
+    limit: 80,
+  });
+  for (const es of extSessions) {
+    if (ignoreWs.length && ignoreWs.some((ig) => String(es.workspace || '').toLowerCase().includes(ig))) continue;
+    if (es.source === 'codex') out.source_counts.codex++;
+    else if (es.source === 'claude-code') out.source_counts['claude-code']++;
+    const sIn = Number(es.input_tokens || 0);
+    const sCache = Number(es.cache_read_tokens || 0);
+    const sOut = Number(es.output_tokens || 0);
+    const sTok = sIn + sCache + sOut;
+    const sCost = Number(es.estimated_cost_usd || 0);
+    const sSavings = Number(es.estimated_cache_savings_usd || 0);
+    totalIn += sIn;
+    totalCache += sCache;
+    totalOut += sOut;
+    totalCostUsd += sCost;
+    totalSavingsUsd += sSavings;
+    totalTurnsCnt += Number(es.turns || 1);
+    totalToolCalls += Number(es.tool_calls || 0);
+    totalModelSec += Number(es.duration_sec || 0);
+    if (es.is_running) runningCnt++;
+    if (es.date_key) {
+      dayTokens.set(es.date_key, (dayTokens.get(es.date_key) || 0) + sTok);
+      dayCost.set(es.date_key, (dayCost.get(es.date_key) || 0) + sCost);
+      daySessions.set(es.date_key, (daySessions.get(es.date_key) || 0) + 1);
+    }
+    const wsL = es.workspace || 'default';
+    const pRec = projectMap.get(wsL) || { sessions: 0, tokens: 0, cost_usd: 0, in_tokens: 0, cache_tokens: 0, failures: 0 };
+    pRec.sessions++;
+    pRec.tokens += sTok;
+    pRec.cost_usd += sCost;
+    pRec.in_tokens += sIn;
+    pRec.cache_tokens += sCache;
+    projectMap.set(wsL, pRec);
+    const mRec = modelStats.get(es.model) || { turns: 0, cache_sum: 0, tps_sum: 0, tps_cnt: 0, cost_usd: 0 };
+    const tCnt = Math.max(1, Number(es.turns || 1));
+    mRec.turns += tCnt;
+    mRec.cache_sum += Number(es.cache_hit_rate || 0) * tCnt;
+    mRec.cost_usd += sCost;
+    modelStats.set(es.model, mRec);
+    for (const [tn, tc] of es.top_tools || []) toolTotals.set(tn, (toolTotals.get(tn) || 0) + tc);
+    const noteMeta = notesStore.sessions[es.conversation_id] || { starred: false, tags: [], note: '', updated_at: 0 };
+    sessionCards.push({
+      conversation_id: es.conversation_id,
+      source: es.source,
+      title: es.title,
+      is_running: Boolean(es.is_running),
+      step_count: es.step_count,
+      turn_count: es.turn_count,
+      active_context_tokens: es.active_context_tokens,
+      usage_pct_512: es.usage_pct_512,
+      total_tokens: sTok,
+      cache_hit_rate: es.cache_hit_rate,
+      estimated_cost_usd: sCost,
+      estimated_cache_savings_usd: sSavings,
+      failure_count: 0,
+      model: es.model,
+      workspace: wsL,
+      last_message: '',
+      date_key: es.date_key,
+      updated_ts: es.updated_ts,
+      starred: noteMeta.starred,
+      tags: noteMeta.tags,
+      note: noteMeta.note,
+    });
+  }
+  sessionCards.sort((a, b) => Number(b.updated_ts || 0) - Number(a.updated_ts || 0));
+  out.source_counts.all = out.source_counts.antigravity + out.source_counts.codex + out.source_counts['claude-code'];
+  const tagSet = new Set();
+  for (const s of sessionCards) for (const t of (s.tags || [])) tagSet.add(t);
+  out.all_tags = Array.from(tagSet).sort();
 
   const todayDate = new Date();
   todayDate.setHours(0, 0, 0, 0);
@@ -2702,7 +2507,6 @@ export function readAnalytics(rangeName = '7d') {
   out.top_skills = Array.from(skillTotals.entries()).sort((a, b) => b[1] - a[1]).slice(0, 12);
   out.top_programs = Array.from(progTotals.entries()).sort((a, b) => b[1] - a[1]).slice(0, 12);
   out.sessions = sessionCards;
-  const userCfg = loadUserConfig();
   out.burn_rate = computeBurnRate(sessionCards, {
     windowHours: userCfg.burnWindowHours,
     nowSec: now,
@@ -2711,23 +2515,24 @@ export function readAnalytics(rangeName = '7d') {
   return out;
 }
 
-export function readBurnRate({ windowHours = null } = {}) {
+export function readBurnRate({ windowHours = null, source = 'all' } = {}) {
   const userCfg = loadUserConfig();
   const hrs = Number(windowHours) > 0 ? Number(windowHours) : userCfg.burnWindowHours;
-  const analytics = readAnalytics(hrs <= 24 ? 'today' : '7d');
+  const analytics = readAnalytics(hrs <= 24 ? 'today' : '7d', { source });
   const burn = computeBurnRate(analytics.sessions || [], {
     windowHours: hrs,
     dailyBudgetUsd: userCfg.budgets.today,
   });
   return {
     ok: analytics.ok,
+    source: analytics.source,
     checked_at: Date.now() / 1000,
     burn_rate: burn,
     warning: analytics.warning || null,
   };
 }
 
-export { loadUserConfig, detectAllAdapters };
+export { loadUserConfig, detectAllAdapters, getSessionNote, saveSessionNote, listNotedSessions, loadNotesStore };
 
 // ---------- Public API 3: Cross-Session Full-Text Search (Read-Only + Cached) ----------
 const searchIndexCache = new Map();
@@ -2854,7 +2659,8 @@ export function searchCrossSessions({ query = '', kind = 'all', range = '30d', l
   }
 
   const matches = [];
-  for (const r of rows) {
+  const includeAntigravity = srcFilter === 'all' || srcFilter === 'antigravity';
+  for (const r of includeAntigravity ? rows : []) {
     const cid = r.conversation_id;
     const lmtTs = parseIsoTs(String(r.last_modified_time || ''));
     if (cutoff > 0 && lmtTs && lmtTs < cutoff) continue;
@@ -2956,31 +2762,7 @@ export function compareSessions(sessionA, sessionB) {
   if (!a || !b) {
     return { ok: false, warning: '无法加载其中一个或多个会话数据', a, b, metrics: [] };
   }
-  const specs = [
-    { key: 'total_duration_s', higherBetter: false },
-    { key: 'avg_ttft_s', higherBetter: false },
-    { key: 'avg_tps', higherBetter: true },
-    { key: 'avg_cache_hit_rate', higherBetter: true },
-    { key: 'cache_drop_count', higherBetter: false },
-    { key: 'cumulative_tokens', higherBetter: false },
-    { key: 'active_context_tokens', higherBetter: false },
-    { key: 'estimated_cost_usd', higherBetter: false },
-    { key: 'estimated_cache_savings_usd', higherBetter: true },
-    { key: 'failure_count', higherBetter: false },
-    { key: 'command_count', higherBetter: null },
-    { key: 'file_count', higherBetter: null },
-  ];
-  const metrics = specs.map(({ key, higherBetter }) => {
-    const va = Number(a[key] || 0);
-    const vb = Number(b[key] || 0);
-    const delta = Math.round((vb - va) * 10000) / 10000;
-    const deltaPct = va !== 0 ? Math.round(((vb - va) / Math.abs(va)) * 1000) / 10 : (vb !== 0 ? 100 : 0);
-    let better = 'tie';
-    if (higherBetter !== null && Math.abs(vb - va) > 1e-6) {
-      better = higherBetter ? (vb > va ? 'b' : 'a') : (vb < va ? 'b' : 'a');
-    }
-    return { key, val_a: va, val_b: vb, delta, delta_pct: deltaPct, better };
-  });
+  const metrics = buildComparisonMetrics(a, b);
   return { ok: true, checked_at: Date.now() / 1000, a, b, metrics, warning: null };
 }
 

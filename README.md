@@ -1,17 +1,19 @@
 <div align="center">
 
+![AGY Context v3.0.0 Banner](./docs/images/social-banner.svg)
+
 # AGY Context
 
-**纯本地只读、跨平台零依赖、支持深浅双主题与一键热更新的 Antigravity 上下文洞察与实时工作台插件**
+**纯本地只读、跨平台零依赖、支持多 Agent 统一聚合（Antigravity · Codex · Claude Code）的上下文可观测与实时工作台**
 
 [![Release](https://img.shields.io/github/v/release/moxi9997/agy-context?style=flat-square&color=38bdf8)](https://github.com/moxi9997/agy-context/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/moxi9997/agy-context/ci.yml?style=flat-square&label=CI%20%28macOS%20%7C%20Linux%20%7C%20Windows%29)](https://github.com/moxi9997/agy-context/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-38bdf8?style=flat-square)](https://moxi9997.github.io/agy-context/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](./LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0%20runtime%20deps-22c55e?style=flat-square)](#架构与开发)
 [![Read-Only](https://img.shields.io/badge/SQLite-100%25%20read--only-a78bfa?style=flat-square)](#安全与隐私保证)
-[![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-64748b?style=flat-square)](#安装指南)
 
-**简体中文** · [English](./README_EN.md) · [在线交互 Demo](./docs/demo/index.html) · [架构设计书](./docs/ARCHITECTURE.md) · [模块设计](./docs/MODULES.md) · [开发规范](./docs/DEVELOPMENT.md) · [更新日志](./CHANGELOG.md)
+**简体中文** · [English](./README_EN.md) · [在线交互 Demo](https://moxi9997.github.io/agy-context/) · [架构设计书](./docs/ARCHITECTURE.md) · [模块设计](./docs/MODULES.md) · [开发规范](./docs/DEVELOPMENT.md) · [更新日志](./CHANGELOG.md)
 
 </div>
 
@@ -56,8 +58,10 @@
   - **命令执行检查器**：按主程序聚合过滤、退出码与耗时统计、完整脚本复制（兼容 Windows PowerShell / CMD 含空格引号路径）。
   - **文件活动双栏检查器 + 真实 Diff 预览（v1.5 增强）**：宽屏双栏滑动抽屉 / 窄屏内联展开，完整展示每个文件的读/改/写/搜索时间线、行号变更提示、**高亮 Unified Diff 代码片段**与一键定位实时流步骤。
 
-### 2. 左侧导航栏全局洞察仪表板（MCP App · AGY Context）
-- **跨会话全景大盘 + 缓存省钱 & 预算守护（v1.6 新增）**：6 项核心 KPI 附带**环比上一同等周期变化（Δ% / ±pp）**；新增**「缓存命中节省估算」**量化高缓存命中省下的费用与比例，内置可配置的**日 / 7 天 / 30 天费用预算守护进度条**；搭配近 7 天用量与费用双柱图、8 周活跃热力图、Token 与耗时双环形图及**模型 / 项目缓存效率与费用排行榜**。
+### 2. 左侧导航栏全局洞察仪表板（MCP App · 多 Agent 统一聚合）
+- **多 Agent 统一只读聚合（v3.0 新增）**：原生只读解析 **Antigravity（SQLite WAL）+ OpenAI Codex CLI（JSONL）+ Claude Code（JSONL）** 本地会话日志，支持一键切换 **`全部 Agent / Antigravity / Codex / Claude`**，统一汇总 Token、缓存命中率、费用、缓存省钱与 **5 小时滚动燃尽率（`$/h`）**。
+- **纯本地会话星标、标签与复盘批注（v3.0 新增）**：绝不碰宿主数据库，独立保存于 `~/.agy-context-notes.json`；支持卡片一键打星（`★`）、写批注与 `#标签` 筛选（Sidecar `⌘K` 与 CLI `agy-context note` 同步支持）。
+- **跨会话全景大盘 + 缓存省钱 & 预算守护**：6 项核心 KPI 附带**环比上一同等周期变化（Δ% / ±pp）**；新增**「缓存命中节省估算」**量化高缓存命中省下的费用与比例，内置可配置的**日 / 7 天 / 30 天费用预算守护进度条**；搭配近 7 天用量与费用双柱图、8 周活跃热力图、Token 与耗时双环形图及**模型 / 项目缓存效率与费用排行榜**。
 - **同源交互与单会话复盘**：全局看板顶栏内置同款 `⚙` 偏好菜单，单会话统计页同样集成默认收起的**轮次甘特时间轴**与文件真实 Diff 预览。
 - **跨会话 A/B 对比（v1.5 新增）**：在会话卡片墙勾选任意 2 个会话（或顶栏点击 `⇄ 会话对比`），并排量化对比总耗时、TTFT、吐字速度 TPS、缓存命中率、跌落次数、Token、费用与重试次数，自动标注胜出项并支持一键复制对比 Markdown。
 - **一键导出周期复盘周报 / 月报（v1.5 新增）**：顶栏点击 `↓ 周报` 自动生成当前周期（日报 / 周报 / 月报）Markdown 复盘报告（含环比趋势、模型与项目效率榜、Top 10 高消耗会话，默认开启隐私脱敏）。
@@ -79,7 +83,9 @@
   npx agy-context watch                     # 实时刷新终端仪表盘（含 5h 燃尽速度）
   npx agy-context statusline --format tmux  # 单行极简状态输出（适配 tmux / Starship / zsh）
   npx agy-context burn --hours 5            # 5 小时滚动燃尽速率与预算触顶预测
-  npx agy-context analytics 7d              # 近 7 天全景统计、环比趋势与缓存省钱
+  npx agy-context analytics 7d --source all # 多 Agent 统一全景统计（all/antigravity/codex/claude-code）
+  npx agy-context note <id> --star --tag perf --text "核心根因" # 纯本地打星标与复盘批注
+  npx agy-context notes --starred           # 查看已星标/按标签筛选的复盘会话
   npx agy-context search "RESOURCE_EXHAUSTED" # 跨会话全文检索
   npx agy-context compare <idA> <idB>       # 双会话 A/B 量化对比
   npx agy-context export --format html --out report.html # 导出脱敏交互式 HTML 报告
@@ -107,7 +113,7 @@
 | `Esc` | 关闭当前弹窗/命令面板或清空并失焦搜索框 |
 
 ### 4. 内置在线热更新（零依赖 + SHA-256 双重校验）
-- 点击顶栏版本号（`v2.2.0`）或全局看板「更新」按钮即可检查 GitHub Releases 最新版本并**一键在线更新**。
+- 点击顶栏版本号（`v3.0.0`）或全局看板「更新」按钮即可检查 GitHub Releases 最新版本并**一键在线更新**。
 - **默认零后台联网**：仅在用户手动点击「检查更新」时请求 GitHub Releases；如需自动提醒，可在更新弹窗中主动开启「每 12 小时自动检查」。
 - **安全机制**：下载源白名单锁定 `moxi9997/agy-context` + HTTPS；先校验整包 SHA-256 与逐文件 SHA-256 再落盘；更新前自动备份、失败自动回滚。
 
@@ -168,10 +174,10 @@ agy-context/
 ├── reader.mjs                 # 只读 SQLite 门面（缓存归因 / 跨会话检索 / A/B 对比）
 ├── cli.mjs                    # 零依赖终端 CLI（status / doctor / watch / statusline / burn / config / adapters）
 ├── updater.mjs                # 零依赖 SHA-256 校验与原子回滚在线更新器
-├── core/                      # 模块化领域引擎（config / protobuf / pricing / health / burn-rate / adapters/*）
+├── core/                      # 13 个模块化领域引擎（config/sqlite/protobuf/pricing/diff/cache-attribution/health/burn-rate/compare/notes/adapters/*）
 ├── ui.html                    # 编译生成的单文件零依赖侧栏 UI
 ├── ui/                        # 模块化可读侧栏源码（13 个 JS 模块）
-├── insights/                  # 模块化可读全局看板源码（dashboard.js + 7 个业务模块 + vendor SDK 隔离）
+├── insights/                  # 模块化可读全局看板源码（10 个业务模块 + vendor SDK 隔离）
 ├── sidecars/panel/main.mjs    # 右侧栏 Sidecar HTTP API 服务
 ├── mcp/
 │   ├── server.mjs             # 左侧全局洞察 MCP stdio 服务
@@ -180,9 +186,9 @@ agy-context/
 │   ├── ARCHITECTURE.md        # 软件架构设计书（含 Mermaid 架构图与信任边界）
 │   ├── MODULES.md             # 模块设计文档与接口契约
 │   ├── DEVELOPMENT.md         # 开发指南、工程规范与可审计治理要求
-│   └── demo/index.html        # 零安装浏览器交互式静态 Demo
+│   └── demo/index.html        # GitHub Pages 零安装浏览器交互式静态 Demo
 ├── scripts/                   # build-ui / build-insights / build-demo / build-release / bench / install
-└── tests/                     # 零依赖 node:test 自动化测试套件（31 项测试 + 5000 步基准 ~24ms）
+└── tests/                     # 零依赖 node:test 自动化测试套件（35 项测试 + 5000 步基准 ~24ms）
 ```
 
 ### 常用开发命令
@@ -201,7 +207,7 @@ npm test
 npm run bench
 
 # 本地构建发布包（产物位于 dist/）
-node scripts/build-release.mjs --tag v2.2.0
+node scripts/build-release.mjs --tag v3.0.0
 ```
 
 ### 发版流程

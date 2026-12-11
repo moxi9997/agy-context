@@ -29,6 +29,20 @@ export function detectAllAdapters() {
   }));
 }
 
+export function listExternalSessions({ source = 'all', cutoffSec = 0, limit = 60 } = {}) {
+  const out = [];
+  for (const adapter of listAdapters()) {
+    if (adapter.primary) continue;
+    if (source !== 'all' && adapter.id !== source) continue;
+    if (typeof adapter.listSessions !== 'function') continue;
+    try {
+      const items = adapter.listSessions({ cutoffSec, limit });
+      if (Array.isArray(items)) out.push(...items);
+    } catch {}
+  }
+  return out.sort((a, b) => (b.updated_ts || 0) - (a.updated_ts || 0));
+}
+
 // Register built-in read-only adapters
 registerAdapter(createAntigravityAdapter());
 for (const ext of createDefaultExternalAdapters()) {

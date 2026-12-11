@@ -1960,7 +1960,7 @@
             <button id="prefsBtn" class="icon-btn" title="偏好设置（主题 / 语言 / 币种 / 快捷键）">⚙</button>
             <div id="prefsMenu" class="prefs-pop" role="menu" aria-label="偏好设置"></div>
           </div>
-          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v2.2.0</button>
+          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v3.0.0</button>
         </div>
       </div>
 
@@ -5391,7 +5391,7 @@
     ${cmds.map((c) => `<div class="item mono" style="font-size:11px"><strong>#${c.idx} [${clean(c.program)}]</strong> ${c.exit_code !== null && c.exit_code !== undefined ? `(exit ${c.exit_code})` : ''} · $ ${clean(String(c.command || '').slice(0, 140))}</div>`).join('')}
   </section>` : ''}
 
-  <div class="foot">Generated locally by AGY Context v2.2.0 · 100% Pure Read-Only · Zero External Assets</div>
+  <div class="foot">Generated locally by AGY Context v3.0.0 · 100% Pure Read-Only · Zero External Assets</div>
 </div>
 </body>
 </html>`;
@@ -5955,6 +5955,29 @@
         }
 
         // 4. Core actions & preferences
+        if (data.session?.conversation_id) {
+          const isStar = Boolean(data.note_meta?.starred);
+          items.push({
+            id: 'act:star',
+            group: tr('常用操作', 'Actions'),
+            title: isStar ? tr('取消当前会话星标', 'Unstar Current Session') : tr('为当前会话打星标', 'Star Current Session'),
+            sub: tr('仅保存在本地 ~/.agy-context-notes.json', 'Saved locally to ~/.agy-context-notes.json'),
+            badge: isStar ? '★' : '☆',
+            kw: 'star bookmark note 收藏 星标 批注',
+            run: () => {
+              const nextStar = !isStar;
+              const safeFetch = window.sidecar?.fetch ? window.sidecar.fetch : fetch;
+              safeFetch('/api/notes', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ conversation_id: data.session.conversation_id, starred: nextStar }),
+              }).then(() => {
+                if (state.lastData) state.lastData.note_meta = { ...(state.lastData.note_meta || {}), starred: nextStar };
+                showToast(nextStar ? tr('★ 已为当前会话打星标', '★ Session starred') : tr('☆ 已取消会话星标', '☆ Star removed'));
+              }).catch(() => {});
+            },
+          });
+        }
         items.push(
           {
             id: 'act:export',

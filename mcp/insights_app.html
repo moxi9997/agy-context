@@ -658,6 +658,39 @@ select:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
 :root[data-theme="light"] .cmdk-box { box-shadow: 0 22px 60px rgba(15, 23, 42, 0.18); }
 :root[data-theme="light"] .cmdk-item-t mark,
 :root[data-theme="light"] .cmdk-item-s mark { background: rgba(3, 105, 161, 0.14); color: #0369a1; }
+/* v3.0 Multi-Agent Source Bar & Session Stars / Tags / Notes */
+.multi-src-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.notes-filter-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.src-badge {
+  font-family: var(--mono); font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px;
+  border: 1px solid var(--border);
+}
+.src-agy { color: var(--cyan); background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.32); }
+.src-codex { color: var(--green); background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.32); }
+.src-claude { color: var(--purple); background: rgba(167, 139, 250, 0.14); border-color: rgba(167, 139, 250, 0.34); }
+.note-tag-pill {
+  font-family: var(--mono); font-size: 10px; color: var(--cyan);
+  background: rgba(56, 189, 248, 0.10); border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 999px; padding: 1px 6px;
+}
+.note-ico-btn {
+  background: transparent; border: 1px solid transparent; color: var(--dim);
+  border-radius: 5px; padding: 1px 5px; font-size: 12px; cursor: pointer; line-height: 1.2;
+}
+.note-ico-btn:hover { color: var(--text); border-color: var(--border); background: rgba(148, 163, 184, 0.10); }
+.note-ico-btn.starred { color: #facc15; }
+.note-ico-btn.has-note { color: var(--cyan); }
+.note-ta {
+  width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+  border-radius: 7px; padding: 8px 10px; font-family: var(--sans); font-size: 12px;
+  line-height: 1.5; resize: vertical; outline: none;
+}
+.note-ta:focus { border-color: var(--cyan); }
+:root[data-theme="light"] .note-ta { background: #ffffff; border-color: rgba(15, 23, 42, 0.14); }
+:root[data-theme="light"] .note-ico-btn.starred { color: #d97706; }
+
 @media (prefers-reduced-motion: reduce) {
   .cmdk-backdrop, .cmdk-box, .app-prefs-pop { animation: none !important; }
 }
@@ -812,6 +845,28 @@ function trApp(zh, en) {
 
 document.documentElement.lang = __appLang === 'en' ? 'en' : 'zh-CN';
 
+/**
+ * AGY Context — Global Insights Semantic Helper Facade.
+ * Provides descriptive, auditable names over core dashboard state & rendering functions.
+ */
+
+function getDashboardState() {
+  return typeof C === 'object' ? C : {};
+}
+
+function rerenderDashboard(anchorSpec) {
+  if (typeof Ie === 'function') Ie(anchorSpec);
+}
+
+function switchDashboardRange(rangeName, sourceOverride) {
+  if (typeof sourceOverride === 'string') C.sourceFilter = sourceOverride;
+  if (typeof vz === 'function') return vz(rangeName || C.range || '7d');
+}
+
+function openDashboardSession(conversationId) {
+  if (typeof _z === 'function') return _z(conversationId);
+}
+
 // Compact unified diff renderer for Global Dashboard file activity
 function renderAppDiffHunks(hunks) {
   if (!Array.isArray(hunks) || !hunks.length) return '';
@@ -917,6 +972,172 @@ function renderSavingsAndBudgetStrip(analytics) {
         ${editorHtml}
       </div>
     </section>`;
+}
+
+/**
+ * AGY Context — Multi-Agent Source Switcher + Local Session Star / Tag / Note UI.
+ * Persists annotations purely to `~/.agy-context-notes.json` via MCP `save_session_note`.
+ */
+
+function renderSourceBadge(src) {
+  const s = String(src || 'antigravity');
+  if (s === 'codex') return `<span class="src-badge src-codex">Codex</span>`;
+  if (s === 'claude-code') return `<span class="src-badge src-claude">Claude</span>`;
+  return `<span class="src-badge src-agy">AGY</span>`;
+}
+
+function renderSourceAndNotesBar(analytics) {
+  const sc = analytics?.source_counts || { all: 0, antigravity: 0, codex: 0, 'claude-code': 0 };
+  const curSrc = C.sourceFilter || analytics?.source || 'all';
+  const tags = Array.isArray(analytics?.all_tags) ? analytics.all_tags : [];
+  const starredCnt = (analytics?.sessions || []).filter((s) => s.starred).length;
+
+  const srcBtns = [
+    ['all', trApp('全部 Agent', 'All Agents'), sc.all || (analytics?.sessions || []).length],
+    ['antigravity', 'Antigravity', sc.antigravity || 0],
+    ['codex', 'Codex', sc.codex || 0],
+    ['claude-code', 'Claude', sc['claude-code'] || 0],
+  ].filter(([k, , cnt]) => k === 'all' || k === 'antigravity' || cnt > 0 || curSrc === k);
+
+  return `
+    <section class="multi-src-bar">
+      <div class="seg-group" role="tablist" aria-label="Agent Source">
+        ${srcBtns.map(([k, lbl, cnt]) => `<button class="seg-btn ${curSrc === k ? 'active' : ''}" data-src-filter="${k}">${K(lbl)} <span class="mono" style="opacity:.75">${cnt}</span></button>`).join('')}
+      </div>
+      <div class="notes-filter-chips">
+        <button class="btn ${C.onlyStarred ? 'active' : ''}" id="btnFilterStarred" style="padding:3px 9px;font-size:11px">★ ${trApp('已星标', 'Starred')}${starredCnt ? ` (${starredCnt})` : ''}</button>
+        ${tags.slice(0, 8).map((t) => `<button class="btn ${C.selectedTag === t ? 'active' : ''}" data-tag-filter="${K(t)}" style="padding:3px 8px;font-size:10.5px">#${K(t)}</button>`).join('')}
+        ${(C.onlyStarred || C.selectedTag) ? `<button class="btn" id="btnClearNoteFilter" style="padding:3px 8px;font-size:10.5px">${trApp('重置', 'Reset')}</button>` : ''}
+      </div>
+    </section>`;
+}
+
+function renderSessionNoteModal() {
+  if (!C.noteModalCid) return '';
+  const sess = (C.analytics?.sessions || []).find((s) => s.conversation_id === C.noteModalCid) || {
+    conversation_id: C.noteModalCid,
+    title: C.noteModalCid,
+    starred: false,
+    tags: [],
+    note: '',
+  };
+  const tagsVal = (sess.tags || []).join(', ');
+  return `
+    <div id="noteModalBg" class="cmdk-backdrop">
+      <div class="cmdk-box" style="max-width:460px">
+        <div class="cmdk-top">
+          <span style="color:var(--amber);font-weight:700">★</span>
+          <div style="flex:1;min-width:0;font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${trApp('会话星标与复盘批注', 'Session Star, Tags & Note')}</div>
+          <button class="btn" id="btnCloseNoteModal" style="padding:2px 7px">×</button>
+        </div>
+        <div style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+          <div class="dim" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${K(sess.title)}</div>
+          <label style="display:flex;align-items:center;gap:7px;font-size:12px;cursor:pointer">
+            <input type="checkbox" id="chkNoteStar" ${sess.starred ? 'checked' : ''} />
+            <span>${trApp('标记为星标重要会话', 'Star this session')}</span>
+          </label>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <label for="inpNoteTags" class="dim" style="font-size:11px">${trApp('标签（逗号分隔，如：排障, 性能优化）', 'Tags (comma-separated)')}</label>
+            <input id="inpNoteTags" class="search-in" type="text" value="${K(tagsVal)}" placeholder="refactor, bugfix, perf" style="width:100%" />
+          </div>
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <label for="inpNoteBody" class="dim" style="font-size:11px">${trApp('复盘批注（仅保存于 ~/.agy-context-notes.json）', 'Notes (stored locally in ~/.agy-context-notes.json)')}</label>
+            <textarea id="inpNoteBody" class="note-ta" rows="4" placeholder="${trApp('记录关键结论、根因或下次优化方向…', 'Capture key takeaways, root causes, or next steps…')}">${K(sess.note || '')}</textarea>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:2px">
+            <button class="btn" id="btnCancelNote">${trApp('取消', 'Cancel')}</button>
+            <button class="btn active" id="btnSaveNote">${trApp('保存批注', 'Save Note')}</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+async function persistSessionNoteApp(cid, patch) {
+  const list = C.analytics?.sessions || [];
+  const target = list.find((s) => s.conversation_id === cid);
+  if (target) {
+    if (patch.starred !== undefined) target.starred = Boolean(patch.starred);
+    if (patch.tags !== undefined) {
+      target.tags = Array.isArray(patch.tags)
+        ? patch.tags
+        : String(patch.tags || '').split(/[,\uFF0C]/).map((x) => x.trim()).filter(Boolean);
+    }
+    if (patch.note !== undefined) target.note = String(patch.note || '').trim();
+  }
+  const tagSet = new Set();
+  for (const s of list) for (const t of (s.tags || [])) tagSet.add(t);
+  if (C.analytics) C.analytics.all_tags = Array.from(tagSet).sort();
+  Ie();
+  try {
+    await Zr.callServerTool({
+      name: 'save_session_note',
+      arguments: {
+        conversation_id: cid,
+        starred: target ? target.starred : Boolean(patch.starred),
+        tags: target ? target.tags : [],
+        note: target ? target.note : '',
+      },
+    });
+  } catch (err) {
+    console.error('save_session_note failed:', err);
+  }
+}
+
+function bindSourceAndNotesEvents() {
+  document.querySelectorAll('[data-src-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextSrc = btn.dataset.srcFilter || 'all';
+      if (nextSrc === (C.sourceFilter || 'all')) return;
+      C.sourceFilter = nextSrc;
+      vz(C.range || '7d');
+    });
+  });
+
+  const bStar = document.getElementById('btnFilterStarred');
+  if (bStar) bStar.addEventListener('click', () => { C.onlyStarred = !C.onlyStarred; Ie(); });
+
+  document.querySelectorAll('[data-tag-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const t = btn.dataset.tagFilter || '';
+      C.selectedTag = C.selectedTag === t ? '' : t;
+      Ie();
+    });
+  });
+
+  const bClr = document.getElementById('btnClearNoteFilter');
+  if (bClr) bClr.addEventListener('click', () => { C.onlyStarred = false; C.selectedTag = ''; Ie(); });
+
+  document.querySelectorAll('[data-star-cid]').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const cid = btn.dataset.starCid;
+      const cur = (C.analytics?.sessions || []).find((s) => s.conversation_id === cid);
+      persistSessionNoteApp(cid, { starred: !(cur && cur.starred) });
+    });
+  });
+
+  document.querySelectorAll('[data-note-cid]').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      C.noteModalCid = btn.dataset.noteCid;
+      Ie();
+    });
+  });
+
+  const noteBg = document.getElementById('noteModalBg');
+  const closeNote = () => { C.noteModalCid = ''; Ie(); };
+  if (noteBg) noteBg.addEventListener('click', (ev) => { if (ev.target === noteBg) closeNote(); });
+  document.getElementById('btnCloseNoteModal')?.addEventListener('click', closeNote);
+  document.getElementById('btnCancelNote')?.addEventListener('click', closeNote);
+  document.getElementById('btnSaveNote')?.addEventListener('click', () => {
+    const cid = C.noteModalCid;
+    const starred = Boolean(document.getElementById('chkNoteStar')?.checked);
+    const tags = document.getElementById('inpNoteTags')?.value || '';
+    const note = document.getElementById('inpNoteBody')?.value || '';
+    C.noteModalCid = '';
+    persistSessionNoteApp(cid, { starred, tags, note });
+  });
 }
 
 // Collapsed-by-default Turn Gantt Waterfall for Global Dashboard single-session Turns view
@@ -1471,7 +1692,7 @@ function bindAppPaletteEvents() {
 }
 
 // AGY Context — Global Insights Dashboard (First-Party Readable Source)
-var C={range:"30d",analytics:null,selectedDate:"",selectedWs:"all",sortBy:"recent",searchQuery:"",loadingRange:!1,activeSessionId:"",sessionData:null,loadingSession:!1,subTab:"stats",pinnedTurnIdx:null,openBrowserKeys:new Set(["tool"]),turnsOrder:"desc",openTurns:new Set,openSubsteps:new Set,fleetFilter:"all",selectedEventIdx:null,actMode:"commands",progFilter:"",openCmdIdx:new Set,openFilePaths:new Set,openGanttTurns:new Set,prefsOpen:!1,cmdkOpen:!1,cmdkQuery:"",cmdkIdx:0,budgetEditOpen:!1,budgetCfg:null,compareOpen:!1,compareA:"",compareB:"",compareData:null,compareLoading:!1,compareCopied:!1,reportModalOpen:!1,reportRedact:!0,reportCopied:!1},Zr=new Fd({name:"AGY Context",version:"2.2.0"},{});
+var C={range:"30d",sourceFilter:"all",onlyStarred:!1,selectedTag:"",noteModalCid:"",analytics:null,selectedDate:"",selectedWs:"all",sortBy:"recent",searchQuery:"",loadingRange:!1,activeSessionId:"",sessionData:null,loadingSession:!1,subTab:"stats",pinnedTurnIdx:null,openBrowserKeys:new Set(["tool"]),turnsOrder:"desc",openTurns:new Set,openSubsteps:new Set,fleetFilter:"all",selectedEventIdx:null,actMode:"commands",progFilter:"",openCmdIdx:new Set,openFilePaths:new Set,openGanttTurns:new Set,prefsOpen:!1,cmdkOpen:!1,cmdkQuery:"",cmdkIdx:0,budgetEditOpen:!1,budgetCfg:null,compareOpen:!1,compareA:"",compareB:"",compareData:null,compareLoading:!1,compareCopied:!1,reportModalOpen:!1,reportRedact:!0,reportCopied:!1},Zr=new Fd({name:"AGY Context",version:"3.0.0"},{});
 function K(e){
 return String(e??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function ve(e){
@@ -1573,15 +1794,21 @@ ot.forEach(R=>{
 let X=R.workspace||"default-workspace";je[X]=(je[X]||0)+1});
 let at=[["all",ot.length],...Object.entries(je)].map(([R,X])=>`
     <button class="btn ${C.selectedWs===R?"active":""}" data-ws="${K(R)}">${R==="all"?"\u5168\u90E8":K(R)} <span class="dim mono">${X}</span></button>
-  `).join(""),ht=C.searchQuery.trim().toLowerCase(),Je=ot.filter(R=>!(C.selectedDate&&R.date_key!==C.selectedDate||C.selectedWs!=="all"&&(R.workspace||"default-workspace")!==C.selectedWs||ht&&!`${R.title} ${R.workspace} ${R.last_message} ${R.model}`.toLowerCase().includes(ht))).sort((R,X)=>C.sortBy==="tokens"?(X.total_tokens||0)-(R.total_tokens||0):C.sortBy==="context"?(X.active_context_tokens||0)-(R.active_context_tokens||0):(X.updated_ts||0)-(R.updated_ts||0)),Me=Je.map(R=>{
+  `).join(""),ht=C.searchQuery.trim().toLowerCase(),Je=ot.filter(R=>!(C.selectedDate&&R.date_key!==C.selectedDate||C.selectedWs!=="all"&&(R.workspace||"default-workspace")!==C.selectedWs||(C.onlyStarred&&!R.starred)||(C.selectedTag&&!(R.tags||[]).includes(C.selectedTag))||ht&&!`${R.title} ${R.workspace} ${R.last_message} ${R.model} ${(R.tags||[]).join(" ")} ${R.note||""}`.toLowerCase().includes(ht))).sort((R,X)=>C.sortBy==="tokens"?(X.total_tokens||0)-(R.total_tokens||0):C.sortBy==="context"?(X.active_context_tokens||0)-(R.active_context_tokens||0):(X.updated_ts||0)-(R.updated_ts||0)),Me=Je.map(R=>{
 let X=R.usage_pct_512||0;return`
       <div class="scard" data-open-session="${K(R.conversation_id)}">
         <div class="scard-hdr">
           <div class="scard-title">${R.is_running?'<span style="color:var(--green)">\u25CF </span>':""}${K(R.title)}</div>
-          <div class="scard-time">${U0(R.updated_ts)}<br/>${R.date_key||""}</div>
+          <div style="display:flex;align-items:center;gap:4px;flex-shrink:0">
+            <button class="note-ico-btn ${R.starred?"starred":""}" data-star-cid="${K(R.conversation_id)}" type="button">${R.starred?"★":"☆"}</button>
+            <button class="note-ico-btn ${R.note||((R.tags||[]).length)?"has-note":""}" data-note-cid="${K(R.conversation_id)}" type="button">✎</button>
+            <div class="scard-time">${U0(R.updated_ts)}<br/>${R.date_key||""}</div>
+          </div>
         </div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          ${renderSourceBadge(R.source)}
           <span class="ws-tag">${K(R.workspace||"default-workspace")}</span>
+          ${(R.tags||[]).slice(0,3).map(tg=>`<span class="note-tag-pill">#${K(tg)}</span>`).join("")}
           ${R.failure_count>0?`<span class="tpill fail">${trApp("重试","Retries")} ${R.failure_count}</span>`:""}
           <button class="scard-cmp-btn ${(C.compareA===R.conversation_id||C.compareB===R.conversation_id)?"picked":""}" data-pick-cmp="${K(R.conversation_id)}" title="${trApp("选 2 个会话进行 A/B 对比","Pick 2 sessions for A/B compare")}">${C.compareA===R.conversation_id?"A ✓":C.compareB===R.conversation_id?"B ✓":trApp("对比","A/B")}</button>
         </div>
@@ -1678,6 +1905,8 @@ return`
           </div>
         </div>
       </section>
+
+      ${renderSourceAndNotesBar(e)}
 
       ${renderSavingsAndBudgetStrip(e)}
 
@@ -2210,7 +2439,7 @@ if(C.inlineData){
 e.innerHTML=renderInlineContext(C.inlineData);
 J0()}
 else{
-e.innerHTML=(C.compareOpen?renderCompareView():C.activeSessionId?q0():M0())+renderUpdModal()+renderReportModal()+renderAppPaletteModal();
+e.innerHTML=(C.compareOpen?renderCompareView():C.activeSessionId?q0():M0())+renderUpdModal()+renderReportModal()+renderAppPaletteModal()+renderSessionNoteModal();
 J0()}
 let newWrap=e.querySelector(".wrap, .inline-wrap"),newCb=e.querySelector(".cb-body");
 if(newWrap&&oldScroll>0)newWrap.scrollTop=oldScroll;
@@ -2279,6 +2508,7 @@ let bAppCmdk=document.getElementById("btnAppCmdk");
 bAppCmdk&&bAppCmdk.addEventListener("click",()=>{
 C.cmdkOpen=!0;C.cmdkQuery="";C.cmdkIdx=0;Ie()});
 if(typeof bindAppPaletteEvents==="function")bindAppPaletteEvents();
+if(typeof bindSourceAndNotesEvents==="function")bindSourceAndNotesEvents();
 let brptBg=document.getElementById("rptBackdrop");
 brptBg&&brptBg.addEventListener("click",a=>{
 a.target===brptBg&&(C.reportModalOpen=!1,Ie())});
@@ -2394,7 +2624,7 @@ let fp=a.getAttribute("data-fpath");C.openFilePaths.has(fp)?C.openFilePaths.dele
 async function vz(e){
 C.range=e,C.loadingRange=!0,Ie();
 try{
-let t=await Zr.callServerTool({name:"get_global_insights",arguments:{range:e}});
+let t=await Zr.callServerTool({name:"get_global_insights",arguments:{range:e,source:C.sourceFilter||"all"}});
 t?.structuredContent&&(C.analytics=t.structuredContent)}
 catch(t){
 console.error(t)}
@@ -2448,8 +2678,8 @@ C.prefsOpen=!1;Ie()}});
 document.addEventListener("keydown",ev=>{
 if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==="k"){
 ev.preventDefault();C.cmdkOpen=!C.cmdkOpen;C.cmdkQuery="";C.cmdkIdx=0;Ie();return}if(ev.key==="Escape"){
-if(C.cmdkOpen||C.prefsOpen||C.reportModalOpen||C.updModalOpen){
-C.cmdkOpen=!1;C.prefsOpen=!1;C.reportModalOpen=!1;C.updModalOpen=!1;Ie();return}const tg=(ev.target&&ev.target.tagName||"").toUpperCase();if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT")return;if(C.compareOpen){
+if(C.cmdkOpen||C.prefsOpen||C.reportModalOpen||C.updModalOpen||C.noteModalCid){
+C.cmdkOpen=!1;C.prefsOpen=!1;C.reportModalOpen=!1;C.updModalOpen=!1;C.noteModalCid="";Ie();return}const tg=(ev.target&&ev.target.tagName||"").toUpperCase();if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT")return;if(C.compareOpen){
 C.compareOpen=!1;Ie();return}if(C.activeSessionId){
 C.activeSessionId="";Ie();return}}});
 B0();

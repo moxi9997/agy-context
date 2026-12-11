@@ -2011,13 +2011,13 @@
     has_running: true,
     session: {
       conversation_id: 'demo-agy-context-v22',
-      title: '[Interactive Demo] AGY Context v2.2.0 Workbench',
+      title: '[Interactive Demo] AGY Context v3.0.0 Workbench',
       is_running: true,
       step_count: 48,
       workspace: 'agy-context',
     },
     sessions: [
-      { conversation_id: 'demo-agy-context-v22', title: '[Interactive Demo] AGY Context v2.2.0 Workbench', is_running: true, step_count: 48 },
+      { conversation_id: 'demo-agy-context-v22', title: '[Interactive Demo] AGY Context v3.0.0 Workbench', is_running: true, step_count: 48 },
       { conversation_id: 'demo-prev-refactor', title: 'Modularize core/ & De-minify Insights Dashboard', is_running: false, step_count: 84 },
     ],
     stats: {
@@ -2089,7 +2089,7 @@
         { id: 'cache_drops', severity: 'medium', title: '缓存跌落 2 次（主要原因：大体积工具输出注入）', title_en: '2 cache drops (top cause: large_injection)', detail: '累计估算失效 ≈110k tok；最严重一次在步骤 #25。', detail_en: 'Estimated ≈110k cached tokens invalidated; largest drop at step #25.', step_idx: 25 },
         { id: 'heavy_steps', severity: 'info', title: '存在大体积单步输出：#38 read_file（≈25k tok）', title_en: 'Heavy single-step payload: #38 read_file (≈25k tok)', detail: '建议按行号区间精准读取大文件。', detail_en: 'Read large files using targeted StartLine/EndLine ranges.', step_idx: 38 },
       ],
-      smart_compact_cmd: '/compact 请压缩上下文并保留：当前目标「AGY Context v2.2.0 模块化与交互打磨」；关键改动文件：burn-rate.mjs, config.mjs, dashboard.js；保留未完成计划、关键结论与报错根因，丢弃已完成的中间读文件全文与历史重试日志。',
+      smart_compact_cmd: '/compact 请压缩上下文并保留：当前目标「AGY Context v3.0.0 模块化与交互打磨」；关键改动文件：burn-rate.mjs, config.mjs, dashboard.js；保留未完成计划、关键结论与报错根因，丢弃已完成的中间读文件全文与历史重试日志。',
     },
     user_turns: [
       {
@@ -2179,10 +2179,10 @@
       return Promise.resolve(new Response(JSON.stringify(DEMO_ACTIVITY), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     }
     if (u.startsWith('/api/version')) {
-      return Promise.resolve(new Response(JSON.stringify({ ok: true, version: '2.2.0', repo: 'moxi9997/agy-context', releases_url: 'https://github.com/moxi9997/agy-context/releases' }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      return Promise.resolve(new Response(JSON.stringify({ ok: true, version: '3.0.0', repo: 'moxi9997/agy-context', releases_url: 'https://github.com/moxi9997/agy-context/releases' }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     }
     if (u.startsWith('/api/update/check')) {
-      return Promise.resolve(new Response(JSON.stringify({ ok: true, current_version: '2.2.0', latest_version: '2.2.0', has_update: false, can_auto_apply: false }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      return Promise.resolve(new Response(JSON.stringify({ ok: true, current_version: '3.0.0', latest_version: '3.0.0', has_update: false, can_auto_apply: false }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     }
     return origFetch(url, init);
   };
@@ -2210,7 +2210,7 @@
             <button id="prefsBtn" class="icon-btn" title="偏好设置（主题 / 语言 / 币种 / 快捷键）">⚙</button>
             <div id="prefsMenu" class="prefs-pop" role="menu" aria-label="偏好设置"></div>
           </div>
-          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v2.2.0</button>
+          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v3.0.0</button>
         </div>
       </div>
 
@@ -5641,7 +5641,7 @@
     ${cmds.map((c) => `<div class="item mono" style="font-size:11px"><strong>#${c.idx} [${clean(c.program)}]</strong> ${c.exit_code !== null && c.exit_code !== undefined ? `(exit ${c.exit_code})` : ''} · $ ${clean(String(c.command || '').slice(0, 140))}</div>`).join('')}
   </section>` : ''}
 
-  <div class="foot">Generated locally by AGY Context v2.2.0 · 100% Pure Read-Only · Zero External Assets</div>
+  <div class="foot">Generated locally by AGY Context v3.0.0 · 100% Pure Read-Only · Zero External Assets</div>
 </div>
 </body>
 </html>`;
@@ -6205,6 +6205,29 @@
         }
 
         // 4. Core actions & preferences
+        if (data.session?.conversation_id) {
+          const isStar = Boolean(data.note_meta?.starred);
+          items.push({
+            id: 'act:star',
+            group: tr('常用操作', 'Actions'),
+            title: isStar ? tr('取消当前会话星标', 'Unstar Current Session') : tr('为当前会话打星标', 'Star Current Session'),
+            sub: tr('仅保存在本地 ~/.agy-context-notes.json', 'Saved locally to ~/.agy-context-notes.json'),
+            badge: isStar ? '★' : '☆',
+            kw: 'star bookmark note 收藏 星标 批注',
+            run: () => {
+              const nextStar = !isStar;
+              const safeFetch = window.sidecar?.fetch ? window.sidecar.fetch : fetch;
+              safeFetch('/api/notes', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ conversation_id: data.session.conversation_id, starred: nextStar }),
+              }).then(() => {
+                if (state.lastData) state.lastData.note_meta = { ...(state.lastData.note_meta || {}), starred: nextStar };
+                showToast(nextStar ? tr('★ 已为当前会话打星标', '★ Session starred') : tr('☆ 已取消会话星标', '☆ Star removed'));
+              }).catch(() => {});
+            },
+          });
+        }
         items.push(
           {
             id: 'act:export',

@@ -1,5 +1,5 @@
 // AGY Context — Global Insights Dashboard (First-Party Readable Source)
-var C={range:"30d",analytics:null,selectedDate:"",selectedWs:"all",sortBy:"recent",searchQuery:"",loadingRange:!1,activeSessionId:"",sessionData:null,loadingSession:!1,subTab:"stats",pinnedTurnIdx:null,openBrowserKeys:new Set(["tool"]),turnsOrder:"desc",openTurns:new Set,openSubsteps:new Set,fleetFilter:"all",selectedEventIdx:null,actMode:"commands",progFilter:"",openCmdIdx:new Set,openFilePaths:new Set,openGanttTurns:new Set,prefsOpen:!1,cmdkOpen:!1,cmdkQuery:"",cmdkIdx:0,budgetEditOpen:!1,budgetCfg:null,compareOpen:!1,compareA:"",compareB:"",compareData:null,compareLoading:!1,compareCopied:!1,reportModalOpen:!1,reportRedact:!0,reportCopied:!1},Zr=new Fd({name:"AGY Context",version:"2.2.0"},{});
+var C={range:"30d",sourceFilter:"all",onlyStarred:!1,selectedTag:"",noteModalCid:"",analytics:null,selectedDate:"",selectedWs:"all",sortBy:"recent",searchQuery:"",loadingRange:!1,activeSessionId:"",sessionData:null,loadingSession:!1,subTab:"stats",pinnedTurnIdx:null,openBrowserKeys:new Set(["tool"]),turnsOrder:"desc",openTurns:new Set,openSubsteps:new Set,fleetFilter:"all",selectedEventIdx:null,actMode:"commands",progFilter:"",openCmdIdx:new Set,openFilePaths:new Set,openGanttTurns:new Set,prefsOpen:!1,cmdkOpen:!1,cmdkQuery:"",cmdkIdx:0,budgetEditOpen:!1,budgetCfg:null,compareOpen:!1,compareA:"",compareB:"",compareData:null,compareLoading:!1,compareCopied:!1,reportModalOpen:!1,reportRedact:!0,reportCopied:!1},Zr=new Fd({name:"AGY Context",version:"3.0.0"},{});
 function K(e){
 return String(e??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
 function ve(e){
@@ -101,15 +101,21 @@ ot.forEach(R=>{
 let X=R.workspace||"default-workspace";je[X]=(je[X]||0)+1});
 let at=[["all",ot.length],...Object.entries(je)].map(([R,X])=>`
     <button class="btn ${C.selectedWs===R?"active":""}" data-ws="${K(R)}">${R==="all"?"\u5168\u90E8":K(R)} <span class="dim mono">${X}</span></button>
-  `).join(""),ht=C.searchQuery.trim().toLowerCase(),Je=ot.filter(R=>!(C.selectedDate&&R.date_key!==C.selectedDate||C.selectedWs!=="all"&&(R.workspace||"default-workspace")!==C.selectedWs||ht&&!`${R.title} ${R.workspace} ${R.last_message} ${R.model}`.toLowerCase().includes(ht))).sort((R,X)=>C.sortBy==="tokens"?(X.total_tokens||0)-(R.total_tokens||0):C.sortBy==="context"?(X.active_context_tokens||0)-(R.active_context_tokens||0):(X.updated_ts||0)-(R.updated_ts||0)),Me=Je.map(R=>{
+  `).join(""),ht=C.searchQuery.trim().toLowerCase(),Je=ot.filter(R=>!(C.selectedDate&&R.date_key!==C.selectedDate||C.selectedWs!=="all"&&(R.workspace||"default-workspace")!==C.selectedWs||(C.onlyStarred&&!R.starred)||(C.selectedTag&&!(R.tags||[]).includes(C.selectedTag))||ht&&!`${R.title} ${R.workspace} ${R.last_message} ${R.model} ${(R.tags||[]).join(" ")} ${R.note||""}`.toLowerCase().includes(ht))).sort((R,X)=>C.sortBy==="tokens"?(X.total_tokens||0)-(R.total_tokens||0):C.sortBy==="context"?(X.active_context_tokens||0)-(R.active_context_tokens||0):(X.updated_ts||0)-(R.updated_ts||0)),Me=Je.map(R=>{
 let X=R.usage_pct_512||0;return`
       <div class="scard" data-open-session="${K(R.conversation_id)}">
         <div class="scard-hdr">
           <div class="scard-title">${R.is_running?'<span style="color:var(--green)">\u25CF </span>':""}${K(R.title)}</div>
-          <div class="scard-time">${U0(R.updated_ts)}<br/>${R.date_key||""}</div>
+          <div style="display:flex;align-items:center;gap:4px;flex-shrink:0">
+            <button class="note-ico-btn ${R.starred?"starred":""}" data-star-cid="${K(R.conversation_id)}" type="button">${R.starred?"★":"☆"}</button>
+            <button class="note-ico-btn ${R.note||((R.tags||[]).length)?"has-note":""}" data-note-cid="${K(R.conversation_id)}" type="button">✎</button>
+            <div class="scard-time">${U0(R.updated_ts)}<br/>${R.date_key||""}</div>
+          </div>
         </div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          ${renderSourceBadge(R.source)}
           <span class="ws-tag">${K(R.workspace||"default-workspace")}</span>
+          ${(R.tags||[]).slice(0,3).map(tg=>`<span class="note-tag-pill">#${K(tg)}</span>`).join("")}
           ${R.failure_count>0?`<span class="tpill fail">${trApp("重试","Retries")} ${R.failure_count}</span>`:""}
           <button class="scard-cmp-btn ${(C.compareA===R.conversation_id||C.compareB===R.conversation_id)?"picked":""}" data-pick-cmp="${K(R.conversation_id)}" title="${trApp("选 2 个会话进行 A/B 对比","Pick 2 sessions for A/B compare")}">${C.compareA===R.conversation_id?"A ✓":C.compareB===R.conversation_id?"B ✓":trApp("对比","A/B")}</button>
         </div>
@@ -206,6 +212,8 @@ return`
           </div>
         </div>
       </section>
+
+      ${renderSourceAndNotesBar(e)}
 
       ${renderSavingsAndBudgetStrip(e)}
 
@@ -738,7 +746,7 @@ if(C.inlineData){
 e.innerHTML=renderInlineContext(C.inlineData);
 J0()}
 else{
-e.innerHTML=(C.compareOpen?renderCompareView():C.activeSessionId?q0():M0())+renderUpdModal()+renderReportModal()+renderAppPaletteModal();
+e.innerHTML=(C.compareOpen?renderCompareView():C.activeSessionId?q0():M0())+renderUpdModal()+renderReportModal()+renderAppPaletteModal()+renderSessionNoteModal();
 J0()}
 let newWrap=e.querySelector(".wrap, .inline-wrap"),newCb=e.querySelector(".cb-body");
 if(newWrap&&oldScroll>0)newWrap.scrollTop=oldScroll;
@@ -807,6 +815,7 @@ let bAppCmdk=document.getElementById("btnAppCmdk");
 bAppCmdk&&bAppCmdk.addEventListener("click",()=>{
 C.cmdkOpen=!0;C.cmdkQuery="";C.cmdkIdx=0;Ie()});
 if(typeof bindAppPaletteEvents==="function")bindAppPaletteEvents();
+if(typeof bindSourceAndNotesEvents==="function")bindSourceAndNotesEvents();
 let brptBg=document.getElementById("rptBackdrop");
 brptBg&&brptBg.addEventListener("click",a=>{
 a.target===brptBg&&(C.reportModalOpen=!1,Ie())});
@@ -922,7 +931,7 @@ let fp=a.getAttribute("data-fpath");C.openFilePaths.has(fp)?C.openFilePaths.dele
 async function vz(e){
 C.range=e,C.loadingRange=!0,Ie();
 try{
-let t=await Zr.callServerTool({name:"get_global_insights",arguments:{range:e}});
+let t=await Zr.callServerTool({name:"get_global_insights",arguments:{range:e,source:C.sourceFilter||"all"}});
 t?.structuredContent&&(C.analytics=t.structuredContent)}
 catch(t){
 console.error(t)}
@@ -976,8 +985,8 @@ C.prefsOpen=!1;Ie()}});
 document.addEventListener("keydown",ev=>{
 if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==="k"){
 ev.preventDefault();C.cmdkOpen=!C.cmdkOpen;C.cmdkQuery="";C.cmdkIdx=0;Ie();return}if(ev.key==="Escape"){
-if(C.cmdkOpen||C.prefsOpen||C.reportModalOpen||C.updModalOpen){
-C.cmdkOpen=!1;C.prefsOpen=!1;C.reportModalOpen=!1;C.updModalOpen=!1;Ie();return}const tg=(ev.target&&ev.target.tagName||"").toUpperCase();if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT")return;if(C.compareOpen){
+if(C.cmdkOpen||C.prefsOpen||C.reportModalOpen||C.updModalOpen||C.noteModalCid){
+C.cmdkOpen=!1;C.prefsOpen=!1;C.reportModalOpen=!1;C.updModalOpen=!1;C.noteModalCid="";Ie();return}const tg=(ev.target&&ev.target.tagName||"").toUpperCase();if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT")return;if(C.compareOpen){
 C.compareOpen=!1;Ie();return}if(C.activeSessionId){
 C.activeSessionId="";Ie();return}}});
 B0();
