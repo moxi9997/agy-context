@@ -1,7 +1,7 @@
 class AgyContext < Formula
-  desc "Zero-dependency local read-only multi-agent context observability CLI & MCP App"
+  desc "100% local read-only, zero-dependency Antigravity context observability CLI & MCP App"
   homepage "https://github.com/moxi9997/agy-context"
-  url "https://github.com/moxi9997/agy-context/archive/refs/tags/v3.1.0.tar.gz"
+  url "https://github.com/moxi9997/agy-context/archive/refs/tags/v3.2.0.tar.gz"
   license "MIT"
   head "https://github.com/moxi9997/agy-context.git", branch: "main"
 

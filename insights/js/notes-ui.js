@@ -1,38 +1,18 @@
 /**
- * AGY Context — Multi-Agent Source Switcher + Local Session Star / Tag / Note UI.
+ * AGY Context — Local Session Star / Tag / Note UI (Antigravity Sessions).
  * Persists annotations purely to `~/.agy-context-notes.json` via MCP `save_session_note`.
  */
 
-function renderSourceBadge(src) {
-  const s = String(src || 'antigravity');
-  if (s === 'codex') return `<span class="src-badge src-codex">Codex</span>`;
-  if (s === 'claude-code') return `<span class="src-badge src-claude">Claude</span>`;
-  if (s === 'gemini-cli') return `<span class="src-badge src-gemini">Gemini</span>`;
-  return `<span class="src-badge src-agy">AGY</span>`;
-}
-
-function renderSourceAndNotesBar(analytics) {
-  const sc = analytics?.source_counts || { all: 0, antigravity: 0, codex: 0, 'claude-code': 0, 'gemini-cli': 0 };
-  const curSrc = C.sourceFilter || analytics?.source || 'all';
+function renderNotesFilterBar(analytics) {
   const tags = Array.isArray(analytics?.all_tags) ? analytics.all_tags : [];
   const starredCnt = (analytics?.sessions || []).filter((s) => s.starred).length;
-
-  const srcBtns = [
-    ['all', trApp('全部 Agent', 'All Agents'), sc.all || (analytics?.sessions || []).length],
-    ['antigravity', 'Antigravity', sc.antigravity || 0],
-    ['codex', 'Codex', sc.codex || 0],
-    ['claude-code', 'Claude', sc['claude-code'] || 0],
-    ['gemini-cli', 'Gemini CLI', sc['gemini-cli'] || 0],
-  ].filter(([k, , cnt]) => k === 'all' || k === 'antigravity' || cnt > 0 || curSrc === k);
+  if (!starredCnt && !tags.length && !C.onlyStarred && !C.selectedTag) return '';
 
   return `
-    <section class="multi-src-bar">
-      <div class="seg-group" role="tablist" aria-label="Agent Source">
-        ${srcBtns.map(([k, lbl, cnt]) => `<button class="seg-btn ${curSrc === k ? 'active' : ''}" data-src-filter="${k}">${K(lbl)} <span class="mono" style="opacity:.75">${cnt}</span></button>`).join('')}
-      </div>
+    <section class="notes-filter-bar">
       <div class="notes-filter-chips">
         <button class="btn ${C.onlyStarred ? 'active' : ''}" id="btnFilterStarred" style="padding:3px 9px;font-size:11px">★ ${trApp('已星标', 'Starred')}${starredCnt ? ` (${starredCnt})` : ''}</button>
-        ${tags.slice(0, 8).map((t) => `<button class="btn ${C.selectedTag === t ? 'active' : ''}" data-tag-filter="${K(t)}" style="padding:3px 8px;font-size:10.5px">#${K(t)}</button>`).join('')}
+        ${tags.slice(0, 10).map((t) => `<button class="btn ${C.selectedTag === t ? 'active' : ''}" data-tag-filter="${K(t)}" style="padding:3px 8px;font-size:10.5px">#${K(t)}</button>`).join('')}
         ${(C.onlyStarred || C.selectedTag) ? `<button class="btn" id="btnClearNoteFilter" style="padding:3px 8px;font-size:10.5px">${trApp('重置', 'Reset')}</button>` : ''}
       </div>
     </section>`;
@@ -110,16 +90,7 @@ async function persistSessionNoteApp(cid, patch) {
   }
 }
 
-function bindSourceAndNotesEvents() {
-  document.querySelectorAll('[data-src-filter]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const nextSrc = btn.dataset.srcFilter || 'all';
-      if (nextSrc === (C.sourceFilter || 'all')) return;
-      C.sourceFilter = nextSrc;
-      vz(C.range || '7d');
-    });
-  });
-
+function bindNotesEvents() {
   const bStar = document.getElementById('btnFilterStarred');
   if (bStar) bStar.addEventListener('click', () => { C.onlyStarred = !C.onlyStarred; Ie(); });
 

@@ -1,6 +1,5 @@
 /**
  * AGY Context — Single-Session Detail Drill-Down, Inline Context View & Updater Modal.
- * Supports Antigravity SQLite sessions as well as Codex CLI / Claude Code / Gemini CLI sessions.
  */
 
 function renderSessionTurnsTab(data) {
@@ -353,7 +352,7 @@ function renderSessionContextTab(data) {
           </div>
         </div>
         <div class="cb-prop-bar">${propBarHtml}</div>
-        <div style="display:flex;flex-direction:column;gap:7px">${browserRowsHtml || '<div class="dim" style="padding:12px">当前会话无按分类上下文明细（外部 Agent JSONL 模式）</div>'}</div>
+        <div style="display:flex;flex-direction:column;gap:7px">${browserRowsHtml || '<div class="dim" style="padding:12px">暂无按分类上下文明细</div>'}</div>
       </div>
 
       ${
@@ -568,7 +567,6 @@ function renderSessionDetailView() {
       <header class="topbar" style="padding-bottom:0">
         <div class="top-left">
           ${appState.auxWorkbench ? '' : `<button class="btn" id="btnBackOverview">← ${trApp('上下文洞察', 'Insights')}</button>`}
-          ${renderSourceBadge(sess.source)}
           ${
             appState.auxWorkbench && Array.isArray(data.sessions) && data.sessions.length > 1
               ? `<select id="auxSessionSel" class="cb-sel" style="max-width:220px">${data.sessions.map((s) => `<option value="${escHtmlApp(s.conversation_id)}" ${s.conversation_id === sess.conversation_id ? 'selected' : ''}>${s.is_running ? '● ' : ''}${escHtmlApp(s.title)}</option>`).join('')}</select>`
@@ -766,7 +764,7 @@ function buildAppMarkdown(data) {
     '# AGY Context 会话复盘报告',
     '',
     `- **标题**：${mask(sess.title)}`,
-    `- **ID**：\`${sess.conversation_id}\` | **来源**：\`${sess.source || 'antigravity'}\` | **模型**：\`${ctx.model || 'unknown'}\``,
+    `- **ID**：\`${sess.conversation_id}\` | **模型**：\`${ctx.model || 'unknown'}\``,
     '',
     '## 核心指标',
     '',

@@ -658,19 +658,11 @@ select:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
 :root[data-theme="light"] .cmdk-box { box-shadow: 0 22px 60px rgba(15, 23, 42, 0.18); }
 :root[data-theme="light"] .cmdk-item-t mark,
 :root[data-theme="light"] .cmdk-item-s mark { background: rgba(3, 105, 161, 0.14); color: #0369a1; }
-/* v3.0 Multi-Agent Source Bar & Session Stars / Tags / Notes */
-.multi-src-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+/* Local Session Stars / Tags / Notes */
+.notes-filter-bar {
+  display: flex; align-items: center; justify-content: flex-start; gap: 10px; flex-wrap: wrap;
 }
 .notes-filter-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.src-badge {
-  font-family: var(--mono); font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px;
-  border: 1px solid var(--border);
-}
-.src-agy { color: var(--cyan); background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.32); }
-.src-codex { color: var(--green); background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.32); }
-.src-claude { color: var(--purple); background: rgba(167, 139, 250, 0.14); border-color: rgba(167, 139, 250, 0.34); }
-.src-gemini { color: var(--amber); background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.34); }
 .note-tag-pill {
   font-family: var(--mono); font-size: 10px; color: var(--cyan);
   background: rgba(56, 189, 248, 0.10); border: 1px solid rgba(56, 189, 248, 0.25);
@@ -859,8 +851,7 @@ function rerenderDashboard(anchorSpec) {
   if (typeof Ie === 'function') Ie(anchorSpec);
 }
 
-function switchDashboardRange(rangeName, sourceOverride) {
-  if (typeof sourceOverride === 'string') C.sourceFilter = sourceOverride;
+function switchDashboardRange(rangeName) {
   if (typeof vz === 'function') return vz(rangeName || C.range || '7d');
 }
 
@@ -976,40 +967,20 @@ function renderSavingsAndBudgetStrip(analytics) {
 }
 
 /**
- * AGY Context — Multi-Agent Source Switcher + Local Session Star / Tag / Note UI.
+ * AGY Context — Local Session Star / Tag / Note UI (Antigravity Sessions).
  * Persists annotations purely to `~/.agy-context-notes.json` via MCP `save_session_note`.
  */
 
-function renderSourceBadge(src) {
-  const s = String(src || 'antigravity');
-  if (s === 'codex') return `<span class="src-badge src-codex">Codex</span>`;
-  if (s === 'claude-code') return `<span class="src-badge src-claude">Claude</span>`;
-  if (s === 'gemini-cli') return `<span class="src-badge src-gemini">Gemini</span>`;
-  return `<span class="src-badge src-agy">AGY</span>`;
-}
-
-function renderSourceAndNotesBar(analytics) {
-  const sc = analytics?.source_counts || { all: 0, antigravity: 0, codex: 0, 'claude-code': 0, 'gemini-cli': 0 };
-  const curSrc = C.sourceFilter || analytics?.source || 'all';
+function renderNotesFilterBar(analytics) {
   const tags = Array.isArray(analytics?.all_tags) ? analytics.all_tags : [];
   const starredCnt = (analytics?.sessions || []).filter((s) => s.starred).length;
-
-  const srcBtns = [
-    ['all', trApp('全部 Agent', 'All Agents'), sc.all || (analytics?.sessions || []).length],
-    ['antigravity', 'Antigravity', sc.antigravity || 0],
-    ['codex', 'Codex', sc.codex || 0],
-    ['claude-code', 'Claude', sc['claude-code'] || 0],
-    ['gemini-cli', 'Gemini CLI', sc['gemini-cli'] || 0],
-  ].filter(([k, , cnt]) => k === 'all' || k === 'antigravity' || cnt > 0 || curSrc === k);
+  if (!starredCnt && !tags.length && !C.onlyStarred && !C.selectedTag) return '';
 
   return `
-    <section class="multi-src-bar">
-      <div class="seg-group" role="tablist" aria-label="Agent Source">
-        ${srcBtns.map(([k, lbl, cnt]) => `<button class="seg-btn ${curSrc === k ? 'active' : ''}" data-src-filter="${k}">${K(lbl)} <span class="mono" style="opacity:.75">${cnt}</span></button>`).join('')}
-      </div>
+    <section class="notes-filter-bar">
       <div class="notes-filter-chips">
         <button class="btn ${C.onlyStarred ? 'active' : ''}" id="btnFilterStarred" style="padding:3px 9px;font-size:11px">★ ${trApp('已星标', 'Starred')}${starredCnt ? ` (${starredCnt})` : ''}</button>
-        ${tags.slice(0, 8).map((t) => `<button class="btn ${C.selectedTag === t ? 'active' : ''}" data-tag-filter="${K(t)}" style="padding:3px 8px;font-size:10.5px">#${K(t)}</button>`).join('')}
+        ${tags.slice(0, 10).map((t) => `<button class="btn ${C.selectedTag === t ? 'active' : ''}" data-tag-filter="${K(t)}" style="padding:3px 8px;font-size:10.5px">#${K(t)}</button>`).join('')}
         ${(C.onlyStarred || C.selectedTag) ? `<button class="btn" id="btnClearNoteFilter" style="padding:3px 8px;font-size:10.5px">${trApp('重置', 'Reset')}</button>` : ''}
       </div>
     </section>`;
@@ -1087,16 +1058,7 @@ async function persistSessionNoteApp(cid, patch) {
   }
 }
 
-function bindSourceAndNotesEvents() {
-  document.querySelectorAll('[data-src-filter]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const nextSrc = btn.dataset.srcFilter || 'all';
-      if (nextSrc === (C.sourceFilter || 'all')) return;
-      C.sourceFilter = nextSrc;
-      vz(C.range || '7d');
-    });
-  });
-
+function bindNotesEvents() {
   const bStar = document.getElementById('btnFilterStarred');
   if (bStar) bStar.addEventListener('click', () => { C.onlyStarred = !C.onlyStarred; Ie(); });
 
@@ -2004,9 +1966,9 @@ const D0 = renderMiniRingSvg;
 
 /**
  * AGY Context — Global Insights Overview Dashboard Renderer.
- * Renders KPI summary, 7-day trend, 8-week heatmap, multi-agent source & notes bar,
+ * Renders KPI summary, 7-day trend, 8-week heatmap, local star/tag filters,
  * cache savings & 5h burn-rate strip, dual donuts, 4 rank columns, efficiency tables,
- * cross-agent full-text search, and interactive session cards wall.
+ * cross-session full-text search, and interactive session cards wall.
  */
 
 const RANK_PALETTE = ['#38bdf8', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#60a5fa', '#34d399', '#fb923c'];
@@ -2106,7 +2068,7 @@ function renderCrossSearchCard() {
           `扫描 ${st.xSearchRes.scanned_sessions} 个会话 · 命中 ${st.xSearchRes.total_matches} 条`,
           `Scanned ${st.xSearchRes.scanned_sessions} sessions · ${st.xSearchRes.total_matches} hits`,
         )
-      : trApp('跨 Agent 搜历史命令 / 报错 / 文件 / 提问', 'Search commands, errors, files & prompts across all agents');
+      : trApp('搜历史命令 / 报错 / 文件 / 提问', 'Search commands, errors, files & prompts');
 
   const kindBtns = [
     ['all', trApp('全部', 'All')],
@@ -2128,7 +2090,6 @@ function renderCrossSearchCard() {
               (it) => `
           <div class="xsearch-hit k-${escHtmlApp(it.kind)}" data-open-hit="${escHtmlApp(it.conversation_id)}" data-hit-kind="${escHtmlApp(it.kind)}">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap" class="mono">
-              ${renderSourceBadge(it.source)}
               <span class="ws-tag">${it.kind === 'command' ? trApp('命令', 'Cmd') : it.kind === 'error' ? trApp('报错', 'Error') : it.kind === 'file' ? trApp('文件', 'File') : trApp('提问', 'Prompt')}</span>
               <strong>#${it.idx}</strong>
               <span style="font-weight:600;color:var(--text)">${escHtmlApp(it.session_title)}</span>
@@ -2151,7 +2112,7 @@ function renderCrossSearchCard() {
         <span class="card-sub">${subText}</span>
       </div>
       <div class="xsearch-bar">
-        <input id="crossSearchInput" class="search-box" type="search" value="${escHtmlApp(st.xSearchQuery || '')}" placeholder="${trApp('输入关键词按回车检索所有 Agent 历史会话（如 sqlite / 503 / ui.html）…', 'Type keywords & press Enter to search all agent sessions…')}" />
+        <input id="crossSearchInput" class="search-box" type="search" value="${escHtmlApp(st.xSearchQuery || '')}" placeholder="${trApp('输入关键词按回车检索所有历史会话（如 sqlite / 503 / ui.html）…', 'Type keywords & press Enter to search all sessions…')}" />
         <div class="seg-group">${kindBtns}</div>
         <button class="btn" id="btnRunCrossSearch">${st.xSearchLoading ? trApp('检索中…', 'Searching…') : trApp('检索', 'Search')}</button>
         ${st.xSearchQuery ? `<button class="btn" id="btnClrCrossSearch">${trApp('清空', 'Clear')}</button>` : ''}
@@ -2310,7 +2271,6 @@ function renderGlobalOverview() {
               </div>
             </div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-              ${renderSourceBadge(s.source)}
               <span class="ws-tag">${escHtmlApp(s.workspace || 'default-workspace')}</span>
               ${(s.tags || []).slice(0, 3).map((tg) => `<span class="note-tag-pill">#${escHtmlApp(tg)}</span>`).join('')}
               ${s.failure_count > 0 ? `<span class="tpill fail">${trApp('重试', 'Retries')} ${s.failure_count}</span>` : ''}
@@ -2409,7 +2369,7 @@ function renderGlobalOverview() {
         </div>
       </section>
 
-      ${renderSourceAndNotesBar(analytics)}
+      ${renderNotesFilterBar(analytics)}
       ${renderSavingsAndBudgetStrip(analytics)}
 
       <section class="overview-row2">
@@ -2450,7 +2410,6 @@ function renderGlobalOverview() {
 
 /**
  * AGY Context — Single-Session Detail Drill-Down, Inline Context View & Updater Modal.
- * Supports Antigravity SQLite sessions as well as Codex CLI / Claude Code / Gemini CLI sessions.
  */
 
 function renderSessionTurnsTab(data) {
@@ -2803,7 +2762,7 @@ function renderSessionContextTab(data) {
           </div>
         </div>
         <div class="cb-prop-bar">${propBarHtml}</div>
-        <div style="display:flex;flex-direction:column;gap:7px">${browserRowsHtml || '<div class="dim" style="padding:12px">当前会话无按分类上下文明细（外部 Agent JSONL 模式）</div>'}</div>
+        <div style="display:flex;flex-direction:column;gap:7px">${browserRowsHtml || '<div class="dim" style="padding:12px">暂无按分类上下文明细</div>'}</div>
       </div>
 
       ${
@@ -3018,7 +2977,6 @@ function renderSessionDetailView() {
       <header class="topbar" style="padding-bottom:0">
         <div class="top-left">
           ${appState.auxWorkbench ? '' : `<button class="btn" id="btnBackOverview">← ${trApp('上下文洞察', 'Insights')}</button>`}
-          ${renderSourceBadge(sess.source)}
           ${
             appState.auxWorkbench && Array.isArray(data.sessions) && data.sessions.length > 1
               ? `<select id="auxSessionSel" class="cb-sel" style="max-width:220px">${data.sessions.map((s) => `<option value="${escHtmlApp(s.conversation_id)}" ${s.conversation_id === sess.conversation_id ? 'selected' : ''}>${s.is_running ? '● ' : ''}${escHtmlApp(s.title)}</option>`).join('')}</select>`
@@ -3216,7 +3174,7 @@ function buildAppMarkdown(data) {
     '# AGY Context 会话复盘报告',
     '',
     `- **标题**：${mask(sess.title)}`,
-    `- **ID**：\`${sess.conversation_id}\` | **来源**：\`${sess.source || 'antigravity'}\` | **模型**：\`${ctx.model || 'unknown'}\``,
+    `- **ID**：\`${sess.conversation_id}\` | **模型**：\`${ctx.model || 'unknown'}\``,
     '',
     '## 核心指标',
     '',
@@ -3319,7 +3277,6 @@ async function doApplyUpdApp() {
 
 var appState = {
   range: '30d',
-  sourceFilter: 'all',
   onlyStarred: false,
   selectedTag: '',
   noteModalCid: '',
@@ -3363,7 +3320,7 @@ var appState = {
 };
 
 // `Fd`, `Fv`, `Hv` are imported verbatim from `insights/vendor/mcp-ext-apps.js`
-const mcpClient = new Fd({ name: 'AGY Context', version: '3.1.0' }, {});
+const mcpClient = new Fd({ name: 'AGY Context', version: '3.2.0' }, {});
 
 // Compatibility aliases for sibling insights/js modules
 var C = appState;
@@ -3403,7 +3360,6 @@ async function runCrossSearchApp() {
       arguments: {
         query: q,
         kind: appState.xSearchKind || 'all',
-        source: appState.sourceFilter || 'all',
         range: appState.range || '30d',
         limit: 40,
       },
@@ -3603,7 +3559,7 @@ function bindAppEvents() {
   });
 
   if (typeof bindAppPaletteEvents === 'function') bindAppPaletteEvents();
-  if (typeof bindSourceAndNotesEvents === 'function') bindSourceAndNotesEvents();
+  if (typeof bindNotesEvents === 'function') bindNotesEvents();
 
   const rptBg = document.getElementById('rptBackdrop');
   rptBg?.addEventListener('click', (ev) => {
@@ -4008,7 +3964,7 @@ async function loadAnalyticsRange(range) {
   try {
     const res = await mcpClient.callServerTool({
       name: 'get_global_insights',
-      arguments: { range, source: appState.sourceFilter || 'all' },
+      arguments: { range },
     });
     if (res?.structuredContent) appState.analytics = res.structuredContent;
   } catch (err) {

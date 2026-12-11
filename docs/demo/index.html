@@ -1958,7 +1958,7 @@
       dur_s: 4.2 + (i % 4) * 1.6,
       compacted: false,
       had_error: i === 7,
-      user_prompt: i < 6 ? 'Audit SQLite read-only reader & modularize core/' : 'Enable multi-agent drill-down, cross-agent compare & dual-surface demo',
+      user_prompt: i < 6 ? 'Audit SQLite read-only reader & modularize core/' : 'Add Cmd+K palette, 5h burn-rate & dual-surface interactive demo',
       in_tools: i % 2 === 0 ? ['read_file', 'run_command'] : ['edit_file'],
       tools_called: i % 2 === 0 ? ['edit_file'] : ['run_command'],
       response_preview: 'Verified 40 zero-dependency unit tests and 5,000-step benchmark (24.3ms).',
@@ -1989,13 +1989,13 @@
       summary: isErr
         ? '429 RESOURCE_EXHAUSTED (auto-recovered after 6.2s backoff)'
         : isUser
-          ? 'Build multi-agent drill-down (Antigravity + Codex + Claude + Gemini) & dual-surface demo'
+          ? 'Modularize Antigravity context engine, 5h burn-rate & dual-surface demo'
           : isCmd
             ? 'Run zero-dependency test suite & 5,000-step benchmark'
             : cat === 'tool'
-              ? 'edit_file: core/adapters/jsonl-agent.mjs (+148/-12 lines)'
-              : 'All 40 tests passed; 5,000-step benchmark completed in 24.3ms.',
-      command: isCmd ? 'npm run check && npm test && npm run bench' : (cat === 'tool' ? 'core/adapters/jsonl-agent.mjs' : ''),
+              ? 'edit_file: core/burn-rate.mjs (+64/-8 lines)'
+              : 'All unit tests passed; 5,000-step benchmark completed in 23ms.',
+      command: isCmd ? 'npm run check && npm test && npm run bench' : (cat === 'tool' ? 'core/burn-rate.mjs' : ''),
       detail: isErr ? 'HTTP 429 transient upstream rate limit; succeeded on retry attempt 2.' : 'Execution completed cleanly with zero warnings.',
       exit_code: isCmd ? 0 : null,
       attempt: isErr ? 2 : null,
@@ -2010,16 +2010,15 @@
     cache_hit: true,
     has_running: true,
     session: {
-      conversation_id: 'demo-agy-context-v31',
-      source: 'antigravity',
-      title: '[Interactive Demo] AGY Context v3.1.0 Workbench',
+      conversation_id: 'demo-agy-context-v32',
+      title: '[Interactive Demo] AGY Context v3.2.0 Workbench',
       is_running: true,
       step_count: 48,
       workspace: 'agy-context',
     },
     sessions: [
-      { conversation_id: 'demo-agy-context-v31', title: '[Interactive Demo] AGY Context v3.1.0 Workbench', is_running: true, step_count: 48 },
-      { conversation_id: 'codex:019c97a8-demo', title: '[Codex CLI] Refactor core/adapters & JSONL drill-down', is_running: false, step_count: 32 },
+      { conversation_id: 'demo-agy-context-v32', title: '[Interactive Demo] AGY Context v3.2.0 Workbench', is_running: true, step_count: 48 },
+      { conversation_id: 'demo-agy-refactor', title: 'Modularize core/ & Semantic Split Insights Dashboard', is_running: false, step_count: 32 },
     ],
     stats: {
       latest_step: 48,
@@ -2060,8 +2059,8 @@
         { key: 'skill', label: '技能注入', tokens: 4200, color: '#a855f7' },
       ],
       browser: [
-        { key: 'tool_result', label: '工具结果', tokens: 128400, prev_step_delta: 4200, prev_turn_delta: 12800, color: '#14b8a6', items: [{ id: 'tr-1', step_idx: 38, title: 'read_file: reader.mjs', approx_tokens: 24600, preview: 'Read lines 1-420 of reader.mjs', content: '// Pure read-only SQLite + Multi-Agent JSONL facade...' }] },
-        { key: 'assistant', label: '助手消息与思考', tokens: 56200, prev_step_delta: 1100, prev_turn_delta: 4400, color: '#38bdf8', items: [{ id: 'as-1', step_idx: 48, title: 'Model summary #48', approx_tokens: 2100, preview: 'All 40 tests passed in 820ms.', content: 'All 40 tests passed; 5,000-step benchmark completed in 24.3ms.' }] },
+        { key: 'tool_result', label: '工具结果', tokens: 128400, prev_step_delta: 4200, prev_turn_delta: 12800, color: '#14b8a6', items: [{ id: 'tr-1', step_idx: 38, title: 'read_file: reader.mjs', approx_tokens: 24600, preview: 'Read lines 1-420 of reader.mjs', content: '// Pure read-only Antigravity SQLite telemetry facade...' }] },
+        { key: 'assistant', label: '助手消息与思考', tokens: 56200, prev_step_delta: 1100, prev_turn_delta: 4400, color: '#38bdf8', items: [{ id: 'as-1', step_idx: 48, title: 'Model summary #48', approx_tokens: 2100, preview: 'All unit tests passed.', content: 'All unit tests passed; 5,000-step benchmark completed in 23ms.' }] },
       ],
       cache_drop_events: [
         { step_index: 25, turn_idx: 7, prev_hit_rate: 0.95, hit_rate: 0.41, drop_pct: 54, lost_cache_tokens: 68400, cause_code: 'large_injection', cause_label: '大体积工具输出注入', detail: '单次读入完整大文件触发前缀重算。', tip: '读取大文件时建议指定 StartLine / EndLine 范围。' },
@@ -2070,7 +2069,7 @@
       heaviest_steps: [
         { step_index: 38, label: 'read_file', preview: 'reader.mjs (lines 1-420)', approx_tokens: 24600 },
         { step_index: 24, label: 'run_command', preview: 'npm test && npm run bench', approx_tokens: 14200 },
-        { step_index: 16, label: 'edit_file', preview: 'core/adapters/jsonl-agent.mjs', approx_tokens: 9400 },
+        { step_index: 16, label: 'edit_file', preview: 'core/burn-rate.mjs', approx_tokens: 9400 },
       ],
       timing_summary: { total_s: 142, wait_s: 18, gen_s: 74, tool_s: 43.8, retry_s: 6.2, segments: [['wait', 18], ['gen', 74], ['tool', 43.8], ['retry', 6.2]] },
     },
@@ -2090,20 +2089,20 @@
         { id: 'cache_drops', severity: 'medium', title: '缓存跌落 2 次（主要原因：大体积工具输出注入）', title_en: '2 cache drops (top cause: large_injection)', detail: '累计估算失效 ≈110k tok；最严重一次在步骤 #25。', detail_en: 'Estimated ≈110k cached tokens invalidated; largest drop at step #25.', step_idx: 25 },
         { id: 'heavy_steps', severity: 'info', title: '存在大体积单步输出：#38 read_file（≈25k tok）', title_en: 'Heavy single-step payload: #38 read_file (≈25k tok)', detail: '建议按行号区间精准读取大文件。', detail_en: 'Read large files using targeted StartLine/EndLine ranges.', step_idx: 38 },
       ],
-      smart_compact_cmd: '/compact 请压缩上下文并保留：当前目标「AGY Context v3.1.0 多 Agent 统一观测」；关键改动文件：jsonl-agent.mjs, overview.js, build-demo.mjs；保留未完成计划与关键结论。',
+      smart_compact_cmd: '/compact 请压缩上下文并保留：当前目标「AGY Context v3.2.0 纯净专注 Antigravity 架构」；关键改动文件：burn-rate.mjs, overview.js, build-demo.mjs；保留未完成计划与关键结论。',
     },
     user_turns: [
       {
         turn_num: 1,
         created_ts: now - 420,
-        trigger: 'Enable full drill-down & cross-agent A/B compare for Codex, Claude & Gemini CLI',
-        reply_preview: 'Implemented readJsonlSessionDetail + searchExternalSessions + Gemini CLI adapter.',
+        trigger: 'Modularize core/ SQLite engine & add rolling 5h burn-rate + local notes',
+        reply_preview: 'Extracted 10 pure-ESM core/ modules with strict PRAGMA query_only = ON.',
         total_s: 68.4, wait_s: 8.2, gen_s: 36.1, tool_s: 24.1, retry_s: 0,
         context_tokens: 184000, output_tokens: 18200, cache_hit_rate: 0.942, ttft_s: 2.1, model_s: 44.3, tps: 288, retry_count: 0,
         tools: [['edit_file', 4], ['run_command', 2], ['read_file', 2]],
         substeps: [
-          { sub_num: 1, step_idx: 12, created_ms: (now - 415) * 1000, action_summary: 'edit_file: core/adapters/jsonl-agent.mjs', wait_s: 1.9, gen_s: 12.4, tool_s: 4.2, retry_s: 0, total_s: 18.5, model_s: 14.3, ttft_s: 1.9, tps: 294, context_tokens: 142000, output_tokens: 4100, cache_hit_rate: 0.95, reply_text: 'Added readJsonlSessionDetail and Gemini CLI .json/.jsonl transcript parser.' },
-          { sub_num: 2, step_idx: 24, created_ms: (now - 390) * 1000, action_summary: 'run_command: npm test && npm run bench', wait_s: 2.2, gen_s: 14.0, tool_s: 8.6, retry_s: 0, total_s: 24.8, model_s: 16.2, ttft_s: 2.2, tps: 302, context_tokens: 184000, output_tokens: 5200, cache_hit_rate: 0.94, reply_text: 'All unit tests pass; 5,000-step benchmark completed in 24.3ms.' },
+          { sub_num: 1, step_idx: 12, created_ms: (now - 415) * 1000, action_summary: 'edit_file: core/burn-rate.mjs', wait_s: 1.9, gen_s: 12.4, tool_s: 4.2, retry_s: 0, total_s: 18.5, model_s: 14.3, ttft_s: 1.9, tps: 294, context_tokens: 142000, output_tokens: 4100, cache_hit_rate: 0.95, reply_text: 'Built rolling 5h burn-rate & budget headroom engine.' },
+          { sub_num: 2, step_idx: 24, created_ms: (now - 390) * 1000, action_summary: 'run_command: npm test && npm run bench', wait_s: 2.2, gen_s: 14.0, tool_s: 8.6, retry_s: 0, total_s: 24.8, model_s: 16.2, ttft_s: 2.2, tps: 302, context_tokens: 184000, output_tokens: 5200, cache_hit_rate: 0.94, reply_text: 'All unit tests pass; 5,000-step benchmark completed in 23ms.' },
         ],
       },
       {
@@ -2132,14 +2131,14 @@
       totals: { read: 5, edit: 4, write: 2, search: 1, added_lines: 246, removed_lines: 32 },
       items: [
         {
-          path: '/workspace/agy-context/core/adapters/jsonl-agent.mjs',
-          short_path: 'core/adapters/jsonl-agent.mjs',
-          basename: 'jsonl-agent.mjs',
-          read: 1, edit: 1, write: 1, search: 0, added_lines: 148, removed_lines: 12, last_idx: 28,
+          path: '/workspace/agy-context/core/burn-rate.mjs',
+          short_path: 'core/burn-rate.mjs',
+          basename: 'burn-rate.mjs',
+          read: 1, edit: 1, write: 1, search: 0, added_lines: 64, removed_lines: 8, last_idx: 28,
           events: [
             {
-              idx: 28, op: 'edit', tool: 'edit_file', summary: 'Add readJsonlSessionDetail + Gemini CLI adapter', added_lines: 148, removed_lines: 12, duration_s: 0.4, created_ts: now - 210,
-              diff_hunks: [{ context_before: ['export function readJsonlSessionDetail(filePath, sourceId) {'], old_lines: ['  return null;'], new_lines: ['  const core = parseCoreTranscript(filePath, sourceId, stat, { detailed: true });', '  detail.health = computeSessionHealth(detail);', '  return detail;'], context_after: ['}'] }],
+              idx: 28, op: 'edit', tool: 'edit_file', summary: 'Compute rolling 5h velocity & budget headroom', added_lines: 64, removed_lines: 8, duration_s: 0.4, created_ts: now - 210,
+              diff_hunks: [{ context_before: ['export function computeBurnRate(sessions, opts) {'], old_lines: ['  return { total_tokens: 0 };'], new_lines: ['  const tokensPerMin = Math.round(totalTokens / (activeSpanHours * 60));', '  const usdPerHour = Math.round((totalCostUsd / activeSpanHours) * 100) / 100;', '  return { tokens_per_min: tokensPerMin, usd_per_hour: usdPerHour };'], context_after: ['}'] }],
             },
           ],
         },
@@ -2148,21 +2147,21 @@
           short_path: 'insights/js/overview.js',
           basename: 'overview.js',
           read: 2, edit: 2, write: 0, search: 0, added_lines: 68, removed_lines: 10, last_idx: 38,
-          events: [{ idx: 38, op: 'edit', tool: 'edit_file', summary: 'Semantic split of overview renderer & cross-agent search badges', added_lines: 68, removed_lines: 10, duration_s: 0.5, created_ts: now - 110, diff_hunks: [] }],
+          events: [{ idx: 38, op: 'edit', tool: 'edit_file', summary: 'Semantic split of overview renderer & local note filters', added_lines: 68, removed_lines: 10, duration_s: 0.5, created_ts: now - 110, diff_hunks: [] }],
         },
         {
           path: '/workspace/agy-context/reader.mjs',
           short_path: 'reader.mjs',
           basename: 'reader.mjs',
           read: 2, edit: 1, write: 1, search: 1, added_lines: 30, removed_lines: 10, last_idx: 42,
-          events: [{ idx: 42, op: 'read', tool: 'read_file', summary: 'Route prefixed external session IDs to readExternalSessionDetail', added_lines: 0, removed_lines: 0, duration_s: 0.2, created_ts: now - 60, diff_hunks: [] }],
+          events: [{ idx: 42, op: 'read', tool: 'read_file', summary: 'Verify strict read-only Antigravity SQLite facade', added_lines: 0, removed_lines: 0, duration_s: 0.2, created_ts: now - 60, diff_hunks: [] }],
         },
       ],
     },
     fleet: {
-      children: [{ conversation_id: 'demo-sub-verifier', title: 'v3.1.0 Dual-Surface Browser Verifier', model: 'gemini-3-flash', step_count: 18, active_context_tokens: 48200, is_running: false }],
+      children: [{ conversation_id: 'demo-sub-verifier', title: 'v3.2.0 Dual-Surface Browser Verifier', model: 'gemini-3-flash', step_count: 18, active_context_tokens: 48200, is_running: false }],
       tasks: [
-        { title: 'Multi-Agent full drill-down & Gemini CLI adapter', status: 'done', owner: 'coordinator' },
+        { title: '100% Antigravity-focused read-only SQLite engine', status: 'done', owner: 'coordinator' },
         { title: 'Semantic split of insights/js into 4 readable modules', status: 'done', owner: 'coordinator' },
         { title: 'Dual-Surface GitHub Pages Live Demo E2E', status: 'in_progress', owner: 'verifier' },
       ],
@@ -2180,10 +2179,10 @@
       return Promise.resolve(new Response(JSON.stringify(DEMO_ACTIVITY), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     }
     if (u.startsWith('/api/version')) {
-      return Promise.resolve(new Response(JSON.stringify({ ok: true, version: '3.1.0', repo: 'moxi9997/agy-context', releases_url: 'https://github.com/moxi9997/agy-context/releases' }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      return Promise.resolve(new Response(JSON.stringify({ ok: true, version: '3.2.0', repo: 'moxi9997/agy-context', releases_url: 'https://github.com/moxi9997/agy-context/releases' }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     }
     if (u.startsWith('/api/update/check')) {
-      return Promise.resolve(new Response(JSON.stringify({ ok: true, current_version: '3.1.0', latest_version: '3.1.0', has_update: false, can_auto_apply: false }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      return Promise.resolve(new Response(JSON.stringify({ ok: true, current_version: '3.2.0', latest_version: '3.2.0', has_update: false, can_auto_apply: false }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     }
     return origFetch(url, init);
   };
@@ -2211,7 +2210,7 @@
             <button id="prefsBtn" class="icon-btn" title="偏好设置（主题 / 语言 / 币种 / 快捷键）">⚙</button>
             <div id="prefsMenu" class="prefs-pop" role="menu" aria-label="偏好设置"></div>
           </div>
-          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v3.1.0</button>
+          <button id="updateBtn" class="icon-btn upd-btn" title="版本与在线更新">v3.2.0</button>
         </div>
       </div>
 
@@ -5642,7 +5641,7 @@
     ${cmds.map((c) => `<div class="item mono" style="font-size:11px"><strong>#${c.idx} [${clean(c.program)}]</strong> ${c.exit_code !== null && c.exit_code !== undefined ? `(exit ${c.exit_code})` : ''} · $ ${clean(String(c.command || '').slice(0, 140))}</div>`).join('')}
   </section>` : ''}
 
-  <div class="foot">Generated locally by AGY Context v3.1.0 · 100% Pure Read-Only · Zero External Assets</div>
+  <div class="foot">Generated locally by AGY Context v3.2.0 · 100% Pure Read-Only · Zero External Assets</div>
 </div>
 </body>
 </html>`;

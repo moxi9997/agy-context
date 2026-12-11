@@ -1,10 +1,10 @@
 <div align="center">
 
-![AGY Context v3.0.0 Banner](./docs/images/social-banner.svg)
+![AGY Context Banner](./docs/images/social-banner.svg)
 
 # AGY Context
 
-**100% Local Read-Only, Zero-Dependency Multi-Agent Context Observability & Real-Time Workbench (Antigravity · Codex · Claude Code · Gemini CLI)**
+**100% Local Read-Only, Zero-Dependency Context Observability & Real-Time Workbench for Antigravity**
 
 [![Release](https://img.shields.io/github/v/release/moxi9997/agy-context?style=flat-square&color=38bdf8)](https://github.com/moxi9997/agy-context/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/moxi9997/agy-context/ci.yml?style=flat-square&label=CI%20%28macOS%20%7C%20Linux%20%7C%20Windows%29)](https://github.com/moxi9997/agy-context/actions/workflows/ci.yml)
@@ -58,9 +58,9 @@
   - **Command Inspector**: Filter by executable (`bash`, `node`, `git`, `pwsh`, `cmd`, including quoted Windows paths with spaces), exit codes, durations, and one-click copy.
   - **File Activity Dual-Pane Inspector + Real Unified Diff (Enhanced in v1.5)**: Wide sliding inspector & narrow inline expand showing each file's full chronological timeline, line-change stats, **color-coded Unified Diff hunks**, and one-click jump to Live Tail steps.
 
-### 2. Global Insights Dashboard (Sidebar MCP App · Multi-Agent Unified)
-- **4-Agent Read-Only Aggregation, Full Drill-Down & Cross-Agent Compare (v3.0 / Upgraded in v3.1)**: Parses local sessions across **Antigravity (SQLite WAL)**, **OpenAI Codex CLI (JSONL)**, **Claude Code (JSONL)**, and **Gemini CLI (JSON/JSONL)** with a 1-click **`All Agents / Antigravity / Codex / Claude / Gemini CLI`** switcher; click any Codex/Claude/Gemini session card for full 5-tab drill-down, run cross-agent full-text search with source badges, or run cross-agent A/B comparisons.
-- **Dual-Surface Live Interactive Demo (New in v3.1)**: Visit [moxi9997.github.io/agy-context](https://moxi9997.github.io/agy-context/) to toggle live between the **Global Insights Dashboard** and **Sidecar Real-Time Workbench** with zero installation.
+### 2. Global Insights Dashboard (Sidebar MCP App)
+- **Dedicated Antigravity Cross-Session Analytics & 5h Rolling Burn Rate (`$/h`)**: Focused strictly on local Antigravity SQLite WAL telemetry — never scans external tools' folders.
+- **Dual-Surface Live Interactive Demo**: Visit [moxi9997.github.io/agy-context](https://moxi9997.github.io/agy-context/) to toggle live between the **Global Insights Dashboard** and **Sidecar Real-Time Workbench** with zero installation.
 - **Pure Local Stars, Tags & Notes (New in v3.0)**: Stored cleanly in `~/.agy-context-notes.json` (zero writes to host DBs) — star key sessions, attach `#tags`, record post-mortem notes, filter by `★ Starred` or `#tag`, and star active sessions from Sidecar `⌘K` or `npx agy-context note`.
 - **Cross-Session Analytics + Cache Savings & Budget Guard**: 6 core KPIs with **period-over-period delta badges (`Δ% / ±pp`)**, **Estimated Cache Savings** quantifying dollars & percentage saved vs uncached pricing, configurable **24h / 7d / 30d Budget Guard progress bar**, 7-day dual bar charts, 8-week heatmap, dual donuts, and **Model / Project Cache Efficiency & Cost Leaderboards**.
 - **Sidecar Parity**: Features the same slim `⚙` Preferences Popover, collapsed-by-default **Turn Gantt Waterfall**, and File Activity Unified Diff previews inside single-session drill-downs.
@@ -84,14 +84,13 @@
   npx agy-context watch                     # Live refreshing terminal monitor + 5h burn rate
   npx agy-context statusline --format tmux  # Compact 1-line status for tmux / Starship / zsh
   npx agy-context burn --hours 5            # Rolling 5h burn velocity & budget cap projection
-  npx agy-context analytics 7d --source all # Multi-agent trends & cache savings (all/antigravity/codex/claude-code)
+  npx agy-context analytics 7d              # Cross-session trends & cache savings
   npx agy-context note <id> --star --tag perf --text "Root cause" # Save local star, tags & note
   npx agy-context notes --starred           # List starred / tagged sessions
   npx agy-context search "RESOURCE_EXHAUSTED" # Cross-session full-text search
   npx agy-context compare <idA> <idB>       # Side-by-side A/B scorecard
   npx agy-context export --format html --out report.html # Portable redacted HTML
   npx agy-context config init               # Scaffold ~/.agy-context.json (custom pricing/budgets)
-  npx agy-context adapters                  # List registered read-only agent telemetry adapters
   ```
 - **Proactive Anomaly Alert Engine (New in v1.5)**: Click the header bell `🔔` to configure 4 thresholds (Stall Silence, Context Compaction Line, Cache Hit Drop, Retry Storm) with 3-minute cooldown deduplication, optional **Web Audio soft chime**, optional desktop notifications, and click-to-jump alert history.
 - **Full Bilingual UI (`中文 / English`, New in v1.5)**: Instant zero-dependency Chinese ↔ English toggle in both Sidecar and Global Dashboard (or shortcut `l`), auto-detecting system language and persisting preference.
@@ -173,12 +172,12 @@ agy-context/
 ├── package.json               # Zero-dependency package manifest (npx agy-context + npm scripts)
 ├── plugin.json                # Antigravity plugin manifest
 ├── reader.mjs                 # Read-only SQLite facade (cache attribution, search, A/B compare)
-├── cli.mjs                    # Zero-dependency CLI (status/doctor/watch/statusline/burn/config/adapters)
+├── cli.mjs                    # Zero-dependency CLI (status/doctor/watch/statusline/burn/note/config)
 ├── updater.mjs                # Zero-dependency SHA-256 verified atomic updater
-├── core/                      # 13 modular domain files (config/sqlite/protobuf/pricing/diff/cache-attribution/health/burn-rate/compare/notes/adapters/*)
+├── core/                      # 10 modular domain files (config/sqlite/protobuf/pricing/diff/cache-attribution/health/burn-rate/compare/notes)
 ├── ui.html                    # Compiled single-file sidecar UI
 ├── ui/                        # Readable modular sidecar sources (13 JS modules)
-├── insights/                  # Readable modular global dashboard sources (10 modules + isolated vendor SDK)
+├── insights/                  # Readable modular global dashboard sources (13 modules + isolated vendor SDK)
 ├── sidecars/panel/main.mjs    # Sidecar HTTP API server
 ├── mcp/
 │   ├── server.mjs             # Global Insights MCP stdio server

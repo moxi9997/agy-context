@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AGY Context v3.1.0 — Global Insights Interactive Demo</title>
+  <title>AGY Context v3.2.0 — Global Insights Interactive Demo</title>
   <style>
     html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0b0f17; }
     iframe { width: 100%; height: 100%; border: 0; display: block; }
@@ -13,7 +13,7 @@
   <iframe id="insightsFrame" src="./insights-frame.html" title="AGY Context Global Insights Demo"></iframe>
   <script>
   (function () {
-    const VERSION = "3.1.0";
+    const VERSION = "3.2.0";
     const now = Math.floor(Date.now() / 1000);
     const fmtDate = (ts) => {
       const d = new Date(ts * 1000);
@@ -23,9 +23,8 @@
 
     const sessionsStore = [
       {
-        conversation_id: 'agy-v31-release',
-        source: 'antigravity',
-        title: 'AGY Context v' + VERSION + ' Multi-Agent Drill-Down & Dual Demo',
+        conversation_id: 'agy-v32-release',
+        title: 'AGY Context v' + VERSION + ' Pure Antigravity Architecture & Dual Demo',
         workspace: 'agy-context',
         model: 'gemini-3-pro-high',
         is_running: true,
@@ -46,15 +45,14 @@
         failure_count: 1,
         starred: true,
         tags: ['release', 'architecture'],
-        note: 'v' + VERSION + ' 多 Agent 全量下钻与双面 Demo 验收通过',
-        last_message: 'Verified 40 zero-dependency tests and 5,000-step benchmark (24.3ms).',
+        note: 'v' + VERSION + ' 专注 Antigravity 上下文观测与双面 Demo 验收通过',
+        last_message: 'Verified zero-dependency test suite and 5,000-step benchmark (23ms).',
       },
       {
-        conversation_id: 'codex:019c97a8-demo',
-        source: 'codex',
-        title: 'Refactor core/adapters & add JSONL full drill-down',
+        conversation_id: 'agy-insights-split',
+        title: 'Semantic Split of Global Insights Frontend (4 Modules)',
         workspace: 'agy-context',
-        model: 'gpt-5-codex',
+        model: 'gemini-3-pro-high',
         is_running: false,
         updated_ts: now - 2400,
         date_key: todayKey,
@@ -68,18 +66,17 @@
         cache_hit_rate: 0.853,
         estimated_cost_usd: 0.94,
         estimated_cache_savings_usd: 2.38,
-        avg_tps: 164.0,
+        avg_tps: 264.0,
         total_sec: 118,
         failure_count: 0,
         starred: true,
-        tags: ['codex', 'refactor'],
-        note: 'Codex CLI 实时 token_count + task_complete 解析验证通过',
-        last_message: 'Implemented readJsonlSessionDetail with full turns, steps & file diffs.',
+        tags: ['refactor', 'ui'],
+        note: 'charts.js / overview.js / session-detail.js / mcp-client.js 语义拆分完成',
+        last_message: 'Replaced legacy dashboard.js with 4 clean ES modules.',
       },
       {
-        conversation_id: 'claude-code:cc-demo-01',
-        source: 'claude-code',
-        title: 'Audit SQLite read-only safety & OWASP security checklist',
+        conversation_id: 'agy-security-audit',
+        title: 'Audit SQLite Read-Only Safety & Privacy Redaction',
         workspace: 'payments-api',
         model: 'claude-sonnet-4-6',
         is_running: false,
@@ -104,11 +101,10 @@
         last_message: 'Security audit complete: zero write paths or external telemetry leaks.',
       },
       {
-        conversation_id: 'gemini-cli:gem-demo-01',
-        source: 'gemini-cli',
-        title: 'Benchmark 5,000-step parser & optimize Homebrew Formula',
+        conversation_id: 'agy-bench-perf',
+        title: 'Benchmark 5,000-Step Parser & Optimize Homebrew Formula',
         workspace: 'infra-tools',
-        model: 'gemini-2.5-pro',
+        model: 'gemini-3-flash',
         is_running: false,
         updated_ts: now - 14400,
         date_key: todayKey,
@@ -122,13 +118,13 @@
         cache_hit_rate: 0.875,
         estimated_cost_usd: 0.42,
         estimated_cache_savings_usd: 1.24,
-        avg_tps: 245.0,
+        avg_tps: 318.0,
         total_sec: 64,
         failure_count: 0,
         starred: false,
         tags: ['perf', 'homebrew'],
         note: '',
-        last_message: 'Benchmark steady at 24ms (~205k steps/sec) on Node 24 LTS.',
+        last_message: 'Benchmark steady at 23ms (~215k steps/sec) on Node 24 LTS.',
       },
     ];
 
@@ -167,9 +163,8 @@
       return out;
     }
 
-    function buildAnalytics(range, source) {
-      const src = source || 'all';
-      const filtered = src === 'all' ? sessionsStore : sessionsStore.filter((s) => s.source === src);
+    function buildAnalytics(range) {
+      const filtered = sessionsStore;
       const totTok = filtered.reduce((a, s) => a + s.total_tokens, 0);
       const totCache = filtered.reduce((a, s) => a + s.cache_read_tokens, 0);
       const totOut = filtered.reduce((a, s) => a + s.output_tokens, 0);
@@ -181,13 +176,6 @@
       const avgHit = totTok > 0 ? totCache / totTok : 0;
 
       const allTags = Array.from(new Set(sessionsStore.flatMap((s) => s.tags || []))).sort();
-      const sourceCounts = {
-        all: sessionsStore.length,
-        antigravity: sessionsStore.filter((s) => s.source === 'antigravity').length,
-        codex: sessionsStore.filter((s) => s.source === 'codex').length,
-        'claude-code': sessionsStore.filter((s) => s.source === 'claude-code').length,
-        'gemini-cli': sessionsStore.filter((s) => s.source === 'gemini-cli').length,
-      };
 
       const projMap = new Map();
       const modelMap = new Map();
@@ -204,8 +192,6 @@
       return {
         ok: true,
         range: range || '30d',
-        source: src,
-        source_counts: sourceCounts,
         all_tags: allTags,
         plugin_meta: { version: VERSION, releases_url: 'https://github.com/moxi9997/agy-context/releases' },
         kpi: {
@@ -275,7 +261,7 @@
           cache_hit_rate: hit,
           tps: s.avg_tps,
           dur_s: Math.round((s.total_sec / Math.max(1, s.turn_count)) * 10) / 10,
-          user_prompt: i === 0 ? s.title : 'Continue verification & polish (' + s.source + ')',
+          user_prompt: i === 0 ? s.title : 'Continue verification & polish (' + s.workspace + ')',
           in_tools: ['read_file', 'run_command'],
           tools_called: ['edit_file'],
           response_preview: s.last_message,
@@ -297,7 +283,6 @@
         plugin_meta: { version: VERSION, releases_url: 'https://github.com/moxi9997/agy-context/releases' },
         session: {
           conversation_id: s.conversation_id,
-          source: s.source,
           title: s.title,
           workspace: s.workspace,
           is_running: s.is_running,
@@ -332,7 +317,7 @@
           browser_categories: [
             {
               key: 'tool_result', label: '工具结果', color: '#14b8a6', count: 6, approx_tokens: Math.round(s.active_context_tokens * 0.40), pct: 40, delta_tokens: 8400,
-              items: [{ id: 'demo-tr-1', step_idx: 12, title: 'run_command: npm test', meta: s.source, tokens: 12400, content: 'All unit tests passed across Antigravity / Codex / Claude Code / Gemini CLI.' }],
+              items: [{ id: 'demo-tr-1', step_idx: 12, title: 'run_command: npm test', meta: s.workspace, tokens: 12400, content: 'All unit tests passed across Antigravity SQLite & UI modules.' }],
             },
             {
               key: 'assistant', label: '助手消息与思考', color: '#38bdf8', count: 4, approx_tokens: Math.round(s.active_context_tokens * 0.24), pct: 24, delta_tokens: 2200,
@@ -343,7 +328,7 @@
             {
               step_index: 12, turn_num: 4, prev_hit_rate: s.cache_hit_rate, hit_rate: Math.max(0.42, s.cache_hit_rate - 0.35), drop_pct: 35,
               lost_cache_tokens: 48200, cause_label: '大体积工具输出注入',
-              cause_detail: '单次读入大文件导致前缀缓存重算（' + s.source + '）。',
+              cause_detail: '单次读入大文件导致前缀缓存重算。',
               suggestion: '读取大文件时按行号范围分段读取以保持高缓存命中率。',
             },
           ],
@@ -378,7 +363,7 @@
           tools: [['edit_file', 2], ['run_command', 1]],
           substeps: [
             {
-              sub_num: 1, ts_ms: (s.updated_ts - 30) * 1000, action_summary: 'edit_file + npm test (' + s.source + ')',
+              sub_num: 1, ts_ms: (s.updated_ts - 30) * 1000, action_summary: 'edit_file + npm test (' + s.workspace + ')',
               context_tokens: t.total, output_tokens: t.output_tokens, cache_hit_rate: t.cache_hit_rate,
               ttft_s: 1.4, model_s: Math.round(t.dur_s * 0.65 * 10) / 10, tps: t.tps, tool_s: Math.round(t.dur_s * 0.35 * 10) / 10,
               wait_s: 1.4, gen_s: Math.round(t.dur_s * 0.5 * 10) / 10, retry_s: 0, total_s: t.dur_s,
@@ -396,7 +381,7 @@
           total: 2, succeeded: 2, failed: 0, total_duration_s: 2.3,
           programs: [['npm', 1], ['git', 1]],
           items: [
-            { idx: 12, program: 'npm', summary: 'Run unit tests (' + s.source + ')', command: 'npm run check && npm test', exit_code: 0, duration_s: 1.4, created_ts: s.updated_ts - 90 },
+            { idx: 12, program: 'npm', summary: 'Run unit tests (' + s.workspace + ')', command: 'npm run check && npm test', exit_code: 0, duration_s: 1.4, created_ts: s.updated_ts - 90 },
             { idx: 18, program: 'git', summary: 'Check clean diff', command: 'git status --short', exit_code: 0, duration_s: 0.9, created_ts: s.updated_ts - 30 },
           ],
         },
@@ -405,18 +390,18 @@
           totals: { read: 3, edit: 2, write: 1, search: 0, added_lines: 142, removed_lines: 18 },
           items: [
             {
-              path: '/workspace/' + s.workspace + '/core/adapters/jsonl-agent.mjs',
-              short_path: 'core/adapters/jsonl-agent.mjs',
-              basename: 'jsonl-agent.mjs',
-              added_lines: 112, removed_lines: 12, last_idx: 14,
-              events: [{ idx: 14, op: 'edit', summary: 'Add full drill-down & search index (' + s.source + ')', added_lines: 112, removed_lines: 12, diff_hunks: [{ context_before: ['export function readJsonlSessionDetail(filePath) {'], old_lines: ['  return null;'], new_lines: ['  return buildFullSessionDetail(filePath);'], context_after: ['}'] }] }],
+              path: '/workspace/' + s.workspace + '/core/burn-rate.mjs',
+              short_path: 'core/burn-rate.mjs',
+              basename: 'burn-rate.mjs',
+              added_lines: 64, removed_lines: 8, last_idx: 14,
+              events: [{ idx: 14, op: 'edit', summary: 'Compute rolling 5h velocity & budget headroom', added_lines: 64, removed_lines: 8, diff_hunks: [{ context_before: ['export function computeBurnRate(sessions) {'], old_lines: ['  return { total_tokens: 0 };'], new_lines: ['  return { tokens_per_min: tokensPerMin, usd_per_hour: usdPerHour };'], context_after: ['}'] }] }],
             },
             {
               path: '/workspace/' + s.workspace + '/insights/js/overview.js',
               short_path: 'insights/js/overview.js',
               basename: 'overview.js',
               added_lines: 30, removed_lines: 6, last_idx: 18,
-              events: [{ idx: 18, op: 'edit', summary: 'Render multi-agent badges on search hits', added_lines: 30, removed_lines: 6, diff_hunks: [] }],
+              events: [{ idx: 18, op: 'edit', summary: 'Semantic split of overview renderer & local note filters', added_lines: 30, removed_lines: 6, diff_hunks: [] }],
             },
           ],
         },
@@ -438,8 +423,8 @@
       };
       return {
         ok: true,
-        a: { conversation_id: a.conversation_id, title: '[' + a.source + '] ' + a.title, model: a.model, workspace: a.workspace, turn_count: a.turn_count, step_count: a.step_count },
-        b: { conversation_id: b.conversation_id, title: '[' + b.source + '] ' + b.title, model: b.model, workspace: b.workspace, turn_count: b.turn_count, step_count: b.step_count },
+        a: { conversation_id: a.conversation_id, title: a.title, model: a.model, workspace: a.workspace, turn_count: a.turn_count, step_count: a.step_count },
+        b: { conversation_id: b.conversation_id, title: b.title, model: b.model, workspace: b.workspace, turn_count: b.turn_count, step_count: b.step_count },
         metrics: [
           metric('total_duration_s', a.total_sec, b.total_sec, false),
           metric('avg_ttft_s', 1.4, 1.8, false),
@@ -455,7 +440,7 @@
           metric('file_count', 3, 2, null),
         ],
         summary_bullets: [
-          '跨 Agent 对比：' + a.source + ' (' + a.model + ') vs ' + b.source + ' (' + b.model + ')',
+          '会话对比：' + a.model + ' vs ' + b.model,
           '缓存命中率：' + Math.round(a.cache_hit_rate * 100) + '% vs ' + Math.round(b.cache_hit_rate * 100) + '%',
         ],
       };
@@ -463,26 +448,23 @@
 
     function runDemoSearch(args) {
       const q = String(args?.query || '').trim().toLowerCase();
-      const src = String(args?.source || 'all');
-      const pool = src === 'all' ? sessionsStore : sessionsStore.filter((s) => s.source === src);
       const items = [];
-      for (const s of pool) {
+      for (const s of sessionsStore) {
         const hay = (s.title + ' ' + s.workspace + ' ' + s.model + ' ' + s.last_message + ' ' + (s.tags || []).join(' ')).toLowerCase();
         if (!q || hay.includes(q)) {
           items.push({
             conversation_id: s.conversation_id,
-            source: s.source,
             session_title: s.title,
             workspace: s.workspace,
             idx: 12,
             kind: args?.kind && args.kind !== 'all' ? args.kind : 'command',
             summary: s.last_message,
-            snippet: '$ npm run check && npm test (' + s.source + ')',
+            snippet: '$ npm run check && npm test',
             created_ts: s.updated_ts,
           });
         }
       }
-      return { ok: true, query: args?.query || '', scanned_sessions: pool.length, total_matches: items.length, items };
+      return { ok: true, query: args?.query || '', scanned_sessions: sessionsStore.length, total_matches: items.length, items };
     }
 
     const frame = document.getElementById('insightsFrame');
@@ -504,7 +486,7 @@
         setTimeout(() => {
           post({
             method: 'ui/notifications/tool-result',
-            params: { content: [], structuredContent: buildAnalytics('30d', 'all') },
+            params: { content: [], structuredContent: buildAnalytics('30d') },
           });
         }, 40);
         return;
@@ -514,7 +496,7 @@
         const name = msg.params?.name;
         const args = msg.params?.arguments || {};
         let sc = { ok: true };
-        if (name === 'get_global_insights') sc = buildAnalytics(args.range, args.source);
+        if (name === 'get_global_insights') sc = buildAnalytics(args.range);
         else if (name === 'get_session_detail') sc = buildSessionDetail(args.session);
         else if (name === 'compare_sessions') sc = buildCompare(args.session_a, args.session_b);
         else if (name === 'search_sessions') sc = runDemoSearch(args);

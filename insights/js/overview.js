@@ -1,8 +1,8 @@
 /**
  * AGY Context — Global Insights Overview Dashboard Renderer.
- * Renders KPI summary, 7-day trend, 8-week heatmap, multi-agent source & notes bar,
+ * Renders KPI summary, 7-day trend, 8-week heatmap, local star/tag filters,
  * cache savings & 5h burn-rate strip, dual donuts, 4 rank columns, efficiency tables,
- * cross-agent full-text search, and interactive session cards wall.
+ * cross-session full-text search, and interactive session cards wall.
  */
 
 const RANK_PALETTE = ['#38bdf8', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#60a5fa', '#34d399', '#fb923c'];
@@ -102,7 +102,7 @@ function renderCrossSearchCard() {
           `扫描 ${st.xSearchRes.scanned_sessions} 个会话 · 命中 ${st.xSearchRes.total_matches} 条`,
           `Scanned ${st.xSearchRes.scanned_sessions} sessions · ${st.xSearchRes.total_matches} hits`,
         )
-      : trApp('跨 Agent 搜历史命令 / 报错 / 文件 / 提问', 'Search commands, errors, files & prompts across all agents');
+      : trApp('搜历史命令 / 报错 / 文件 / 提问', 'Search commands, errors, files & prompts');
 
   const kindBtns = [
     ['all', trApp('全部', 'All')],
@@ -124,7 +124,6 @@ function renderCrossSearchCard() {
               (it) => `
           <div class="xsearch-hit k-${escHtmlApp(it.kind)}" data-open-hit="${escHtmlApp(it.conversation_id)}" data-hit-kind="${escHtmlApp(it.kind)}">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap" class="mono">
-              ${renderSourceBadge(it.source)}
               <span class="ws-tag">${it.kind === 'command' ? trApp('命令', 'Cmd') : it.kind === 'error' ? trApp('报错', 'Error') : it.kind === 'file' ? trApp('文件', 'File') : trApp('提问', 'Prompt')}</span>
               <strong>#${it.idx}</strong>
               <span style="font-weight:600;color:var(--text)">${escHtmlApp(it.session_title)}</span>
@@ -147,7 +146,7 @@ function renderCrossSearchCard() {
         <span class="card-sub">${subText}</span>
       </div>
       <div class="xsearch-bar">
-        <input id="crossSearchInput" class="search-box" type="search" value="${escHtmlApp(st.xSearchQuery || '')}" placeholder="${trApp('输入关键词按回车检索所有 Agent 历史会话（如 sqlite / 503 / ui.html）…', 'Type keywords & press Enter to search all agent sessions…')}" />
+        <input id="crossSearchInput" class="search-box" type="search" value="${escHtmlApp(st.xSearchQuery || '')}" placeholder="${trApp('输入关键词按回车检索所有历史会话（如 sqlite / 503 / ui.html）…', 'Type keywords & press Enter to search all sessions…')}" />
         <div class="seg-group">${kindBtns}</div>
         <button class="btn" id="btnRunCrossSearch">${st.xSearchLoading ? trApp('检索中…', 'Searching…') : trApp('检索', 'Search')}</button>
         ${st.xSearchQuery ? `<button class="btn" id="btnClrCrossSearch">${trApp('清空', 'Clear')}</button>` : ''}
@@ -306,7 +305,6 @@ function renderGlobalOverview() {
               </div>
             </div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-              ${renderSourceBadge(s.source)}
               <span class="ws-tag">${escHtmlApp(s.workspace || 'default-workspace')}</span>
               ${(s.tags || []).slice(0, 3).map((tg) => `<span class="note-tag-pill">#${escHtmlApp(tg)}</span>`).join('')}
               ${s.failure_count > 0 ? `<span class="tpill fail">${trApp('重试', 'Retries')} ${s.failure_count}</span>` : ''}
@@ -405,7 +403,7 @@ function renderGlobalOverview() {
         </div>
       </section>
 
-      ${renderSourceAndNotesBar(analytics)}
+      ${renderNotesFilterBar(analytics)}
       ${renderSavingsAndBudgetStrip(analytics)}
 
       <section class="overview-row2">

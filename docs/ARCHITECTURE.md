@@ -1,12 +1,12 @@
 # AGY Context — Software Architecture Design Document (软件架构设计书)
 
-> **Version**: 3.0.0 · **Status**: Production Architecture · **Runtime**: Pure Node.js `>= 22.5` (Zero External Runtime Dependencies)
+> **Version**: 3.2.0 · **Status**: Production Architecture · **Runtime**: Pure Node.js `>= 22.5` (Zero External Runtime Dependencies)
 
 ---
 
 ## 1. Architectural Vision & Core Invariants
 
-**AGY Context** is a **100% local, strict read-only, zero-dependency** observability workbench for Antigravity (and extensible to other local AI coding agents via read-only adapters). Every architectural decision enforces five non-negotiable invariants:
+**AGY Context** is a **100% local, strict read-only, zero-dependency** context observability & real-time workbench dedicated exclusively to **Antigravity**. Every architectural decision enforces five non-negotiable invariants:
 
 | Invariant | Enforcement Mechanism |
 | --- | --- |
@@ -25,16 +25,17 @@ flowchart TB
     subgraph LocalHost["Local Host Environment (Read-Only Data Sources)"]
         AGY_DB["Antigravity SQLite + WAL<br/>(~/.gemini/antigravity/conversations/*.db)"]
         USER_CFG["User Local Config<br/>(~/.agy-context.json, optional)"]
-        OTHER_SRC["Pluggable Agent Logs<br/>(JSONL / Future Adapters)"]
+        NOTES_FILE["Local Notes Store<br/>(~/.agy-context-notes.json, optional)"]
     end
 
     subgraph CoreEngine["Core Domain Engine (Pure ESM, Zero Deps)"]
         CFG["core/config.mjs<br/>User Config Loader"]
-        ADAPT["core/adapters/*<br/>Multi-Agent Adapter Registry"]
+        SQL["core/sqlite.mjs<br/>Strict Read-Only SQLite & Cache"]
         PROTO["core/protobuf.mjs<br/>Wire Decoder & Extractors"]
         PRICE["core/pricing.mjs<br/>Tiered Pricing & Cache Savings"]
         HEALTH["core/health.mjs<br/>5-Dim Health Doctor & /compact"]
         BURN["core/burn-rate.mjs<br/>Rolling 5h Burn-Rate & Projection"]
+        NOTES["core/notes.mjs<br/>Local Session Stars / Tags / Notes"]
         READER["reader.mjs<br/>Facade, Cache Attribution, LRU Search & A/B Compare"]
         UPDATER["updater.mjs<br/>HTTPS Allowlist + SHA-256 Atomic Self-Updater"]
     end
@@ -43,15 +44,16 @@ flowchart TB
         SIDECAR["Sidecar HTTP Server<br/>sidecars/panel/main.mjs -> ui.html"]
         MCP["MCP Stdio Server<br/>mcp/server.mjs -> mcp/insights_app.html"]
         CLI["Terminal CLI<br/>cli.mjs (status/doctor/watch/statusline/burn/export)"]
-        DEMO["Zero-Install Static Demo<br/>docs/demo/index.html"]
+        DEMO["Zero-Install Dual-Surface Demo<br/>docs/index.html -> docs/demo/*"]
     end
 
-    AGY_DB -- "mode=ro + query_only=ON" --> ADAPT
-    OTHER_SRC -- "read-only scan" --> ADAPT
+    AGY_DB -- "mode=ro + query_only=ON" --> SQL
     USER_CFG -- "optional read" --> CFG
+    NOTES_FILE -- "atomic read/write" --> NOTES
     CFG --> PRICE
     CFG --> READER
-    ADAPT --> READER
+    SQL --> READER
+    NOTES --> READER
     PROTO --> READER
     PRICE --> READER
     HEALTH --> READER
@@ -101,22 +103,9 @@ flowchart LR
 
 ---
 
-## 5. Multi-Agent Extensibility Architecture
+## 5. Dedicated Antigravity Scope & Privacy Boundary
 
-To evolve cleanly beyond a single host while keeping Antigravity telemetry first-class, `core/adapters/` defines a minimal read-only **Telemetry Source Adapter** contract:
-
-```js
-/**
- * TelemetryAdapter interface:
- * - id: string                 // e.g. 'antigravity', 'claude-code-jsonl'
- * - name: string               // Human-readable display name
- * - detect(): { available, rootPath, sessionCount, note }
- * - listSessions(opts): Array<SessionSummary>
- */
-```
-
-- `core/adapters/antigravity.mjs` provides the primary production SQLite adapter.
-- `core/adapters/jsonl-agent.mjs` provides a read-only JSONL transcript scanner pattern (compatible with local Claude Code / Codex / Gemini CLI JSONL logs) registered alongside Antigravity for discovery and future unified analytics.
+AGY Context deliberately focuses **100% on Antigravity** (`~/.gemini/antigravity/conversation_summaries.db` and `conversations/*.db`), never scanning or touching external tools' data directories. Optional user preferences (`~/.agy-context.json`) and local session stars/tags/notes (`~/.agy-context-notes.json`) live strictly in standalone user files outside Antigravity's databases.
 
 ---
 

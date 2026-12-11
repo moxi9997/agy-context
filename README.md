@@ -1,10 +1,10 @@
 <div align="center">
 
-![AGY Context v3.0.0 Banner](./docs/images/social-banner.svg)
+![AGY Context Banner](./docs/images/social-banner.svg)
 
 # AGY Context
 
-**纯本地只读、跨平台零依赖、支持四大 AI 编程 Agent（Antigravity · Codex · Claude Code · Gemini CLI）统一聚合与跨 Agent 下钻/检索/对比的上下文可观测工作台**
+**专为 Antigravity 打造的纯本地只读、跨平台零依赖上下文可观测与实时工作台**
 
 [![Release](https://img.shields.io/github/v/release/moxi9997/agy-context?style=flat-square&color=38bdf8)](https://github.com/moxi9997/agy-context/releases/latest)
 [![CI](https://img.shields.io/github/actions/workflow/status/moxi9997/agy-context/ci.yml?style=flat-square&label=CI%20%28macOS%20%7C%20Linux%20%7C%20Windows%29)](https://github.com/moxi9997/agy-context/actions/workflows/ci.yml)
@@ -58,9 +58,9 @@
   - **命令执行检查器**：按主程序聚合过滤、退出码与耗时统计、完整脚本复制（兼容 Windows PowerShell / CMD 含空格引号路径）。
   - **文件活动双栏检查器 + 真实 Diff 预览（v1.5 增强）**：宽屏双栏滑动抽屉 / 窄屏内联展开，完整展示每个文件的读/改/写/搜索时间线、行号变更提示、**高亮 Unified Diff 代码片段**与一键定位实时流步骤。
 
-### 2. 左侧导航栏全局洞察仪表板（MCP App · 多 Agent 统一聚合）
-- **四大 Agent 统一只读聚合 + 完整单会话下钻 & 跨 Agent A/B 对比（v3.0 / v3.1 升级）**：原生只读解析 **Antigravity（SQLite WAL）+ OpenAI Codex CLI（JSONL）+ Claude Code（JSONL）+ Gemini CLI（JSON/JSONL）** 本地会话日志，支持一键切换 **`全部 Agent / Antigravity / Codex / Claude / Gemini CLI`**；点击任意外部 Agent 会话卡片同样可完整下钻至 5 大详情页、跨 Agent 全文检索（带来源徽章）以及跨 Agent A/B 对比（如 Antigravity vs Codex / Claude）。
-- **双面在线交互式 Demo（v3.1 新增）**：访问 [moxi9997.github.io/agy-context](https://moxi9997.github.io/agy-context/) 即可零安装在线切换体验 **Global Insights 全局大盘** 与 **Sidecar 实时工作台**。
+### 2. 左侧导航栏全局洞察仪表板（MCP App · 跨会话全景）
+- **Antigravity 跨会话全景大盘 + 5 小时滚动燃尽率（`$/h`）**：专注读取本地 Antigravity SQLite WAL 与会话记录，统一汇总 Token、缓存命中率、费用、缓存省钱与 5 小时滚动燃尽率，绝不扫描任何无关外部工具目录。
+- **双面在线交互式 Demo**：访问 [moxi9997.github.io/agy-context](https://moxi9997.github.io/agy-context/) 即可零安装在线切换体验 **Global Insights 全局大盘** 与 **Sidecar 实时工作台**。
 - **纯本地会话星标、标签与复盘批注（v3.0 新增）**：绝不碰宿主数据库，独立保存于 `~/.agy-context-notes.json`；支持卡片一键打星（`★`）、写批注与 `#标签` 筛选（Sidecar `⌘K` 与 CLI `agy-context note` 同步支持）。
 - **跨会话全景大盘 + 缓存省钱 & 预算守护**：6 项核心 KPI 附带**环比上一同等周期变化（Δ% / ±pp）**；新增**「缓存命中节省估算」**量化高缓存命中省下的费用与比例，内置可配置的**日 / 7 天 / 30 天费用预算守护进度条**；搭配近 7 天用量与费用双柱图、8 周活跃热力图、Token 与耗时双环形图及**模型 / 项目缓存效率与费用排行榜**。
 - **同源交互与单会话复盘**：全局看板顶栏内置同款 `⚙` 偏好菜单，单会话统计页同样集成默认收起的**轮次甘特时间轴**与文件真实 Diff 预览。
@@ -84,14 +84,13 @@
   npx agy-context watch                     # 实时刷新终端仪表盘（含 5h 燃尽速度）
   npx agy-context statusline --format tmux  # 单行极简状态输出（适配 tmux / Starship / zsh）
   npx agy-context burn --hours 5            # 5 小时滚动燃尽速率与预算触顶预测
-  npx agy-context analytics 7d --source all # 多 Agent 统一全景统计（all/antigravity/codex/claude-code）
+  npx agy-context analytics 7d              # 跨会话全局趋势与缓存省钱统计
   npx agy-context note <id> --star --tag perf --text "核心根因" # 纯本地打星标与复盘批注
   npx agy-context notes --starred           # 查看已星标/按标签筛选的复盘会话
   npx agy-context search "RESOURCE_EXHAUSTED" # 跨会话全文检索
   npx agy-context compare <idA> <idB>       # 双会话 A/B 量化对比
   npx agy-context export --format html --out report.html # 导出脱敏交互式 HTML 报告
   npx agy-context config init               # 初始化 ~/.agy-context.json（自定义模型单价/预算）
-  npx agy-context adapters                  # 查看已注册多 Agent 只读数据源适配器
   ```
 - **主动异常提醒引擎（v1.5 新增）**：顶栏铃铛 `🔔` 可自定义 4 项阈值（静默卡死、上下文压缩线、缓存跌落雪崩、累计失败重试），支持 3 分钟防刷屏冷却、可选 **Web Audio 柔和提示音**、可选系统桌面通知与历史提醒一键定位。
 - **全界面中英文 i18n 一键切换（v1.5 新增）**：右侧栏与全局洞察看板均内置零依赖 `中文 / English` 即时切换按钮（及快捷键 `l`），自动识别系统语言并持久化偏好。
@@ -173,12 +172,12 @@ agy-context/
 ├── package.json               # 零外部依赖包清单（支持 npx agy-context 与 npm scripts）
 ├── plugin.json                # Antigravity 插件清单
 ├── reader.mjs                 # 只读 SQLite 门面（缓存归因 / 跨会话检索 / A/B 对比）
-├── cli.mjs                    # 零依赖终端 CLI（status / doctor / watch / statusline / burn / config / adapters）
+├── cli.mjs                    # 零依赖终端 CLI（status / doctor / watch / statusline / burn / note / config）
 ├── updater.mjs                # 零依赖 SHA-256 校验与原子回滚在线更新器
-├── core/                      # 13 个模块化领域引擎（config/sqlite/protobuf/pricing/diff/cache-attribution/health/burn-rate/compare/notes/adapters/*）
+├── core/                      # 10 个模块化领域引擎（config/sqlite/protobuf/pricing/diff/cache-attribution/health/burn-rate/compare/notes）
 ├── ui.html                    # 编译生成的单文件零依赖侧栏 UI
 ├── ui/                        # 模块化可读侧栏源码（13 个 JS 模块）
-├── insights/                  # 模块化可读全局看板源码（10 个业务模块 + vendor SDK 隔离）
+├── insights/                  # 模块化可读全局看板源码（13 个业务模块 + vendor SDK 隔离）
 ├── sidecars/panel/main.mjs    # 右侧栏 Sidecar HTTP API 服务
 ├── mcp/
 │   ├── server.mjs             # 左侧全局洞察 MCP stdio 服务

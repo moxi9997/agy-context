@@ -2,6 +2,11 @@
 
 All notable changes to **AGY Context** are documented in this file.
 
+## [3.2.0] - 2026-12-12
+### Changed / Removed (Pure Antigravity Focus)
+- **Dedicated 100% to Antigravity Context**: Removed all non-Antigravity external coding-agent parsers and adapters (`core/adapters/`, Codex CLI, Claude Code, Gemini CLI JSONL/JSON scanners, `agy-context adapters`, `--source` flags, `/api/adapters`, and multi-agent source switcher/badges in Global Insights UI).
+- **Leaner & Strictly Scoped**: AGY Context now reads exclusively from Antigravity's local read-only SQLite databases (`~/.gemini/antigravity/`) plus optional user files (`~/.agy-context.json`, `~/.agy-context-notes.json`), while retaining all Antigravity features including native Subagent Fleet (`编队`), Session Stars/Tags/Notes, 5h Burn Rate, Semantic 4-module Global Insights, Dual-Surface GitHub Pages Demo, and `Formula/agy-context.rb`.
+
 ## [3.1.0] - 2026-12-11
 ### Added
 - **Multi-Agent Full Drill-Down, Cross-Agent Search, Cross-Agent A/B Compare & Gemini CLI Adapter**:

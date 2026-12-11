@@ -5,7 +5,6 @@
 
 var appState = {
   range: '30d',
-  sourceFilter: 'all',
   onlyStarred: false,
   selectedTag: '',
   noteModalCid: '',
@@ -49,7 +48,7 @@ var appState = {
 };
 
 // `Fd`, `Fv`, `Hv` are imported verbatim from `insights/vendor/mcp-ext-apps.js`
-const mcpClient = new Fd({ name: 'AGY Context', version: '3.1.0' }, {});
+const mcpClient = new Fd({ name: 'AGY Context', version: '3.2.0' }, {});
 
 // Compatibility aliases for sibling insights/js modules
 var C = appState;
@@ -89,7 +88,6 @@ async function runCrossSearchApp() {
       arguments: {
         query: q,
         kind: appState.xSearchKind || 'all',
-        source: appState.sourceFilter || 'all',
         range: appState.range || '30d',
         limit: 40,
       },
@@ -289,7 +287,7 @@ function bindAppEvents() {
   });
 
   if (typeof bindAppPaletteEvents === 'function') bindAppPaletteEvents();
-  if (typeof bindSourceAndNotesEvents === 'function') bindSourceAndNotesEvents();
+  if (typeof bindNotesEvents === 'function') bindNotesEvents();
 
   const rptBg = document.getElementById('rptBackdrop');
   rptBg?.addEventListener('click', (ev) => {
@@ -694,7 +692,7 @@ async function loadAnalyticsRange(range) {
   try {
     const res = await mcpClient.callServerTool({
       name: 'get_global_insights',
-      arguments: { range, source: appState.sourceFilter || 'all' },
+      arguments: { range },
     });
     if (res?.structuredContent) appState.analytics = res.structuredContent;
   } catch (err) {

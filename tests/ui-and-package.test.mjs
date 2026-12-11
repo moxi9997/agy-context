@@ -63,7 +63,7 @@ test('ui.html has zero colliding host theme variables and supports both Light an
   assert.ok(app.includes('renderAppPaletteModal'), 'Missing Cmd/Ctrl+K Command Palette in insights_app.html');
   assert.ok(app.includes('bindAppPaletteEvents'), 'Missing zero-rerender palette binder in insights_app.html');
   assert.ok(app.includes('btnAppCmdk'), 'Missing header Cmd+K trigger pill in insights_app.html');
-  assert.ok(app.includes('renderSourceAndNotesBar'), 'Missing multi-agent source & notes filter bar in insights_app.html');
+  assert.ok(app.includes('renderNotesFilterBar'), 'Missing Antigravity session star/tag filter bar in insights_app.html');
   assert.ok(app.includes('renderSessionNoteModal'), 'Missing session star/tag/note modal in insights_app.html');
   assert.ok(app.includes('toggleAppLang'), 'Missing bilingual i18n toggle in insights_app.html');
 });

@@ -18,7 +18,6 @@ import { computeSessionHealth } from './core/health.mjs';
 import { computeBurnRate } from './core/burn-rate.mjs';
 import { buildComparisonMetrics } from './core/compare.mjs';
 import { getSessionNote, loadNotesStore, saveSessionNote, listNotedSessions } from './core/notes.mjs';
-import { detectAllAdapters, listExternalSessions, readExternalSessionDetail, searchExternalSessions } from './core/adapters/index.mjs';
 
 export { openRo };
 
@@ -1712,11 +1711,6 @@ export function readActivity({
   ctxLimit = 512_000,
 } = {}) {
   const now = Date.now() / 1000;
-  // Route external multi-agent prefixed session IDs (`codex:...`, `claude-code:...`, `gemini-cli:...`) directly to read-only JSONL drill-down
-  if (selectedSession && selectedSession.includes(':')) {
-    const extDetail = readExternalSessionDetail(selectedSession);
-    if (extDetail) return extDetail;
-  }
   const result = {
     ok: true,
     active: false,
@@ -2052,9 +2046,8 @@ export function readActivity({
 
 // Session Health Doctor imported from ./core/health.mjs
 
-// ---------- Public API 2: readAnalytics (Multi-Agent Unified: Antigravity + Codex + Claude Code) ----------
-export function readAnalytics(rangeName = '7d', { source = 'all' } = {}) {
-  const srcFilter = ['all', 'antigravity', 'codex', 'claude-code', 'gemini-cli'].includes(String(source || 'all')) ? String(source || 'all') : 'all';
+// ---------- Public API 2: readAnalytics (Antigravity Local Read-Only SQLite) ----------
+export function readAnalytics(rangeName = '7d') {
   const now = Date.now() / 1000;
   const cutoffMap = {
     today: now - 86_400,
@@ -2070,8 +2063,6 @@ export function readAnalytics(rangeName = '7d', { source = 'all' } = {}) {
   const out = {
     ok: true,
     range: rangeName,
-    source: srcFilter,
-    source_counts: { all: 0, antigravity: 0, codex: 0, 'claude-code': 0, 'gemini-cli': 0 },
     all_tags: [],
     checked_at: now,
     kpi: {
@@ -2108,22 +2099,21 @@ export function readAnalytics(rangeName = '7d', { source = 'all' } = {}) {
   };
 
   let rows = [];
-  if (fs.existsSync(SUMMARIES_DB)) {
-    try {
-      rows = withRoDb(SUMMARIES_DB, (conn) =>
-        conn
-          .prepare(
-            `SELECT conversation_id, title, preview, step_count, last_modified_time, status, workspace_uris
-             FROM conversation_summaries ORDER BY last_modified_time DESC LIMIT 500`,
-          )
-          .all(),
-      );
-    } catch (err) {
-      out.warning = `读取 conversation_summaries.db 失败: ${err.message}`;
-    }
-  } else if (srcFilter === 'antigravity') {
+  if (!fs.existsSync(SUMMARIES_DB)) {
     out.warning = '未找到 conversation_summaries.db';
     return out;
+  }
+  try {
+    rows = withRoDb(SUMMARIES_DB, (conn) =>
+      conn
+        .prepare(
+          `SELECT conversation_id, title, preview, step_count, last_modified_time, status, workspace_uris
+           FROM conversation_summaries ORDER BY last_modified_time DESC LIMIT 500`,
+        )
+        .all(),
+    );
+  } catch (err) {
+    out.warning = `读取 conversation_summaries.db 失败: ${err.message}`;
   }
 
   const dayTokens = new Map();
@@ -2145,8 +2135,7 @@ export function readAnalytics(rangeName = '7d', { source = 'all' } = {}) {
   let tpsSum = 0, tpsCnt = 0, totalFailures = 0, runningCnt = 0;
   const sessionCards = [];
 
-  const includeAntigravity = srcFilter === 'all' || srcFilter === 'antigravity';
-  for (const r of includeAntigravity ? rows : []) {
+  for (const r of rows) {
     const cid = r.conversation_id;
     let lmtTs = parseIsoTs(String(r.last_modified_time || ''));
     const dbPath = path.join(CONVERSATIONS_DIR, `${cid}.db`);
@@ -2266,10 +2255,8 @@ export function readAnalytics(rangeName = '7d', { source = 'all' } = {}) {
 
     const noteMeta = notesStore.sessions[cid] || { starred: false, tags: [], note: '', updated_at: 0 };
     if (ignoreWs.length && ignoreWs.some((ig) => wsLabel.toLowerCase().includes(ig))) continue;
-    out.source_counts.antigravity++;
     sessionCards.push({
       conversation_id: cid,
-      source: 'antigravity',
       title: String(r.title || '').trim() || String(r.preview || '').trim() || cid.slice(0, 8),
       is_running: isRunning,
       step_count: Number(r.step_count || 0),
@@ -2292,79 +2279,7 @@ export function readAnalytics(rangeName = '7d', { source = 'all' } = {}) {
     });
   }
 
-  // Merge external multi-agent JSONL sessions (Codex CLI & Claude Code) when requested
-  const extSessions = listExternalSessions({
-    source: srcFilter === 'antigravity' ? 'none' : srcFilter,
-    cutoffSec: cutoff,
-    limit: 80,
-  });
-  for (const es of extSessions) {
-    if (ignoreWs.length && ignoreWs.some((ig) => String(es.workspace || '').toLowerCase().includes(ig))) continue;
-    if (es.source === 'codex') out.source_counts.codex++;
-    else if (es.source === 'claude-code') out.source_counts['claude-code']++;
-    else if (es.source === 'gemini-cli') out.source_counts['gemini-cli']++;
-    const sIn = Number(es.input_tokens || 0);
-    const sCache = Number(es.cache_read_tokens || 0);
-    const sOut = Number(es.output_tokens || 0);
-    const sTok = sIn + sCache + sOut;
-    const sCost = Number(es.estimated_cost_usd || 0);
-    const sSavings = Number(es.estimated_cache_savings_usd || 0);
-    totalIn += sIn;
-    totalCache += sCache;
-    totalOut += sOut;
-    totalCostUsd += sCost;
-    totalSavingsUsd += sSavings;
-    totalTurnsCnt += Number(es.turns || 1);
-    totalToolCalls += Number(es.tool_calls || 0);
-    totalModelSec += Number(es.duration_sec || 0);
-    if (es.is_running) runningCnt++;
-    if (es.date_key) {
-      dayTokens.set(es.date_key, (dayTokens.get(es.date_key) || 0) + sTok);
-      dayCost.set(es.date_key, (dayCost.get(es.date_key) || 0) + sCost);
-      daySessions.set(es.date_key, (daySessions.get(es.date_key) || 0) + 1);
-    }
-    const wsL = es.workspace || 'default';
-    const pRec = projectMap.get(wsL) || { sessions: 0, tokens: 0, cost_usd: 0, in_tokens: 0, cache_tokens: 0, failures: 0 };
-    pRec.sessions++;
-    pRec.tokens += sTok;
-    pRec.cost_usd += sCost;
-    pRec.in_tokens += sIn;
-    pRec.cache_tokens += sCache;
-    projectMap.set(wsL, pRec);
-    const mRec = modelStats.get(es.model) || { turns: 0, cache_sum: 0, tps_sum: 0, tps_cnt: 0, cost_usd: 0 };
-    const tCnt = Math.max(1, Number(es.turns || 1));
-    mRec.turns += tCnt;
-    mRec.cache_sum += Number(es.cache_hit_rate || 0) * tCnt;
-    mRec.cost_usd += sCost;
-    modelStats.set(es.model, mRec);
-    for (const [tn, tc] of es.top_tools || []) toolTotals.set(tn, (toolTotals.get(tn) || 0) + tc);
-    const noteMeta = notesStore.sessions[es.conversation_id] || { starred: false, tags: [], note: '', updated_at: 0 };
-    sessionCards.push({
-      conversation_id: es.conversation_id,
-      source: es.source,
-      title: es.title,
-      is_running: Boolean(es.is_running),
-      step_count: es.step_count,
-      turn_count: es.turn_count,
-      active_context_tokens: es.active_context_tokens,
-      usage_pct_512: es.usage_pct_512,
-      total_tokens: sTok,
-      cache_hit_rate: es.cache_hit_rate,
-      estimated_cost_usd: sCost,
-      estimated_cache_savings_usd: sSavings,
-      failure_count: 0,
-      model: es.model,
-      workspace: wsL,
-      last_message: '',
-      date_key: es.date_key,
-      updated_ts: es.updated_ts,
-      starred: noteMeta.starred,
-      tags: noteMeta.tags,
-      note: noteMeta.note,
-    });
-  }
   sessionCards.sort((a, b) => Number(b.updated_ts || 0) - Number(a.updated_ts || 0));
-  out.source_counts.all = out.source_counts.antigravity + out.source_counts.codex + out.source_counts['claude-code'] + out.source_counts['gemini-cli'];
   const tagSet = new Set();
   for (const s of sessionCards) for (const t of (s.tags || [])) tagSet.add(t);
   out.all_tags = Array.from(tagSet).sort();
@@ -2521,24 +2436,23 @@ export function readAnalytics(rangeName = '7d', { source = 'all' } = {}) {
   return out;
 }
 
-export function readBurnRate({ windowHours = null, source = 'all' } = {}) {
+export function readBurnRate({ windowHours = null } = {}) {
   const userCfg = loadUserConfig();
   const hrs = Number(windowHours) > 0 ? Number(windowHours) : userCfg.burnWindowHours;
-  const analytics = readAnalytics(hrs <= 24 ? 'today' : '7d', { source });
+  const analytics = readAnalytics(hrs <= 24 ? 'today' : '7d');
   const burn = computeBurnRate(analytics.sessions || [], {
     windowHours: hrs,
     dailyBudgetUsd: userCfg.budgets.today,
   });
   return {
     ok: analytics.ok,
-    source: analytics.source,
     checked_at: Date.now() / 1000,
     burn_rate: burn,
     warning: analytics.warning || null,
   };
 }
 
-export { loadUserConfig, detectAllAdapters, getSessionNote, saveSessionNote, listNotedSessions, loadNotesStore };
+export { loadUserConfig, getSessionNote, saveSessionNote, listNotedSessions, loadNotesStore };
 
 // ---------- Public API 3: Cross-Session Full-Text Search (Read-Only + Cached) ----------
 const searchIndexCache = new Map();
@@ -2621,20 +2535,16 @@ function getSessionSearchEntries(dbPath) {
   return entries;
 }
 
-export function searchCrossSessions({ query = '', kind = 'all', range = '30d', limit = 60, source = 'all' } = {}) {
+export function searchCrossSessions({ query = '', kind = 'all', range = '30d', limit = 60 } = {}) {
   const q = String(query || '').trim().toLowerCase();
   const allowedKinds = new Set(['all', 'command', 'error', 'file', 'user']);
   const effKind = allowedKinds.has(kind) ? kind : 'all';
-  const srcFilter = ['all', 'antigravity', 'codex', 'claude-code', 'gemini-cli'].includes(String(source || 'all'))
-    ? String(source || 'all')
-    : 'all';
   const maxItems = Math.max(1, Math.min(200, Number(limit) || 60));
   const out = {
     ok: true,
     checked_at: Date.now() / 1000,
     query: String(query || '').trim(),
     kind: effKind,
-    source: srcFilter,
     range,
     scanned_sessions: 0,
     total_matches: 0,
@@ -2642,27 +2552,30 @@ export function searchCrossSessions({ query = '', kind = 'all', range = '30d', l
     warning: null,
   };
   if (!q) return out;
+  if (!fs.existsSync(SUMMARIES_DB)) {
+    out.warning = '未找到 conversation_summaries.db';
+    return out;
+  }
 
   const tokens = q.split(/\s+/).filter(Boolean).slice(0, 6);
   const now = Date.now() / 1000;
   const cutoffMap = { today: now - 86_400, '7d': now - 7 * 86_400, '30d': now - 30 * 86_400, all: 0 };
   const cutoff = cutoffMap[range] ?? cutoffMap['30d'];
 
-  const includeAntigravity = srcFilter === 'all' || srcFilter === 'antigravity';
   let rows = [];
-  if (includeAntigravity && fs.existsSync(SUMMARIES_DB)) {
-    try {
-      rows = withRoDb(SUMMARIES_DB, (conn) =>
-        conn
-          .prepare(
-            `SELECT conversation_id, title, preview, step_count, last_modified_time, status, workspace_uris
-             FROM conversation_summaries ORDER BY last_modified_time DESC LIMIT 80`,
-          )
-          .all(),
-      );
-    } catch (err) {
-      out.warning = `检索 Antigravity 会话列表失败: ${err.message}`;
-    }
+  try {
+    rows = withRoDb(SUMMARIES_DB, (conn) =>
+      conn
+        .prepare(
+          `SELECT conversation_id, title, preview, step_count, last_modified_time, status, workspace_uris
+           FROM conversation_summaries ORDER BY last_modified_time DESC LIMIT 80`,
+        )
+        .all(),
+    );
+  } catch (err) {
+    out.ok = false;
+    out.warning = `检索会话列表失败: ${err.message}`;
+    return out;
   }
 
   const matches = [];
@@ -2694,7 +2607,6 @@ export function searchCrossSessions({ query = '', kind = 'all', range = '30d', l
         perSessionHits++;
         matches.push({
           conversation_id: cid,
-          source: 'antigravity',
           session_title: title,
           workspace,
           is_running: isRunning,
@@ -2707,22 +2619,6 @@ export function searchCrossSessions({ query = '', kind = 'all', range = '30d', l
           created_ts: ent.created_ts || lmtTs || 0,
         });
       }
-    }
-  }
-
-  // Also search across external multi-agent JSONL sessions (Codex CLI / Claude Code / Gemini CLI)
-  if (srcFilter !== 'antigravity') {
-    const extHits = searchExternalSessions({
-      query: out.query,
-      kind: effKind,
-      source: srcFilter,
-      cutoffSec: cutoff,
-      limit: Math.max(10, maxItems - matches.length),
-    });
-    out.scanned_sessions += extHits.scanned;
-    out.total_matches += extHits.items.length;
-    for (const hit of extHits.items) {
-      if (matches.length < maxItems) matches.push(hit);
     }
   }
 

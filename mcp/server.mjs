@@ -60,7 +60,6 @@ const TOOLS = [
       type: 'object',
       properties: {
         range: { type: 'string', enum: ['today', '7d', '30d', 'all'] },
-        source: { type: 'string', enum: ['all', 'antigravity', 'codex', 'claude-code', 'gemini-cli'] },
       },
     },
     _meta: {
@@ -347,9 +346,7 @@ async function handleRequest(req) {
       if (name === 'open_agy_context' || name === 'get_global_insights') {
         const allowed = new Set(['today', '7d', '30d', 'all']);
         const range = allowed.has(args.range) ? args.range : '7d';
-        const allowedSources = new Set(['all', 'antigravity', 'codex', 'claude-code', 'gemini-cli']);
-        const source = allowedSources.has(args.source) ? args.source : 'all';
-        const data = safeCall(() => readAnalytics(range, { source }));
+        const data = safeCall(() => readAnalytics(range));
         if (data && typeof data === 'object') {
           data.plugin_meta = {
             version: getLocalVersion(),
@@ -380,7 +377,7 @@ async function handleRequest(req) {
       }
 
       if (name === 'compare_sessions') {
-        const cleanId = (v) => (typeof v === 'string' && /^[a-zA-Z0-9_.:-]{4,140}$/.test(v.trim()) ? v.trim() : '');
+        const cleanId = (v) => (typeof v === 'string' && /^[a-zA-Z0-9_-]{4,80}$/.test(v.trim()) ? v.trim() : '');
         const res = safeCall(() => compareSessions(cleanId(args.session_a), cleanId(args.session_b)));
         sendResult(id, {
           content: [{ type: 'text', text: res?.ok ? `Compared ${res.a?.title} vs ${res.b?.title}` : (res?.warning || 'Comparison failed') }],

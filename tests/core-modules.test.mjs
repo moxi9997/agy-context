@@ -14,7 +14,6 @@ import {
 } from '../core/config.mjs';
 import { estimateCacheSavingsUsd, estimateCostUsd, getModelPricing } from '../core/pricing.mjs';
 import { computeBurnRate } from '../core/burn-rate.mjs';
-import { detectAllAdapters, registerAdapter } from '../core/adapters/index.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -81,27 +80,11 @@ test('core/burn-rate computes rolling 5h velocity, workday projection, and budge
   assert.ok(res.hours_to_budget_cap > 0);
 });
 
-test('core/adapters detects registered read-only telemetry adapters and supports registration', () => {
-  registerAdapter({
-    id: 'test-stub-adapter',
-    name: 'Test Stub Adapter',
-    kind: 'stub',
-    detect: () => ({ available: true, rootPath: '/tmp/stub', sessionCount: 3, note: 'ok' }),
-  });
-  const list = detectAllAdapters();
-  assert.ok(list.some((a) => a.id === 'antigravity'));
-  assert.ok(list.some((a) => a.id === 'claude-code'));
-  const stub = list.find((a) => a.id === 'test-stub-adapter');
-  assert.equal(stub.available, true);
-  assert.equal(stub.sessionCount, 3);
-});
-
-test('cli.mjs v2.2 subcommands (statusline, burn, config, adapters) emit valid JSON', () => {
+test('cli.mjs subcommands (statusline, burn, config) emit valid JSON', () => {
   for (const args of [
     ['statusline', '--json'],
     ['burn', '--json'],
     ['config', '--json'],
-    ['adapters', '--json'],
   ]) {
     const out = execFileSync(process.execPath, [CLI_PATH, ...args], { encoding: 'utf8' });
     const parsed = JSON.parse(out);

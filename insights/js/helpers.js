@@ -11,8 +11,7 @@ function rerenderDashboard(anchorSpec) {
   if (typeof Ie === 'function') Ie(anchorSpec);
 }
 
-function switchDashboardRange(rangeName, sourceOverride) {
-  if (typeof sourceOverride === 'string') C.sourceFilter = sourceOverride;
+function switchDashboardRange(rangeName) {
   if (typeof vz === 'function') return vz(rangeName || C.range || '7d');
 }
 

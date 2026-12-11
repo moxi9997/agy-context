@@ -52,12 +52,7 @@
 - **`core/compare.mjs`**: Cross-session A/B scorecard builder (`buildComparisonMetrics`).
 - **`core/notes.mjs`**: Independent atomic local store (`~/.agy-context-notes.json`) for session stars, `#tags`, and post-mortem notes (`getSessionNote`, `saveSessionNote`, `listNotedSessions`) — zero writes to Antigravity DBs.
 
-### 1.7 `core/adapters/` — Multi-Agent Data Source Adapter Registry
-- **`core/adapters/index.mjs`**: Central registry (`registerAdapter`, `listAdapters`, `detectAllAdapters`, `listExternalSessions`, `readExternalSessionDetail`, `searchExternalSessions`).
-- **`core/adapters/antigravity.mjs`**: Primary production read-only SQLite adapter for `~/.gemini/antigravity/conversations/`.
-- **`core/adapters/jsonl-agent.mjs`**: Full mtime-cached read-only transcript parser & detail builder (`parseJsonlSessionFile`, `readJsonlSessionDetail`) for **OpenAI Codex CLI** (`~/.codex/sessions`), **Claude Code** (`~/.claude/projects`), and **Gemini CLI** (`~/.gemini/tmp`, `.json` & `.jsonl`), enabling full 5-tab drill-down, cross-agent search, and cross-agent A/B compare.
-
-### 1.7 `reader.mjs` — Read-Only Telemetry Facade
+### 1.7 `reader.mjs` — Read-Only Antigravity Telemetry Facade
 - **Responsibility**: Strict read-only SQLite access (`openRo`), mtime/WAL snapshot caching, transcript step parsing, 3-level turn & TTFT timing breakdown, cache-drop 5-cause attribution, compact unified diff hunks, cross-session 64-entry LRU full-text search, A/B session comparison, and re-exports of core domain utilities for full backward compatibility.
 - **Public API**:
   - `readActivity(opts)`
@@ -75,7 +70,7 @@
 | --- | --- | --- |
 | `sidecars/panel/main.mjs` | Local HTTP (`127.0.0.1`) | Serves compiled `ui.html` and read-only JSON endpoints (`/api/activity`, `/api/analytics`, `/api/search`, `/api/compare`, `/api/burn`, `/api/version`, `/api/update/*`). |
 | `mcp/server.mjs` | MCP Stdio JSON-RPC | Exposes `open_agy_context`, `get_session_activity`, `get_analytics`, `search_sessions`, `compare_sessions`, `get_burn_rate`, and the `ui://agy-context/insights` MCP App resource. |
-| `cli.mjs` | Terminal CLI (`npx agy-context`) | Zero-dep CLI supporting `status`, `doctor`, `analytics`, `burn`, `watch`, `statusline`, `search`, `compare`, `export`, `config`, and `adapters` with `--json` output. |
+| `cli.mjs` | Terminal CLI (`npx agy-context`) | Zero-dep CLI supporting `status`, `doctor`, `analytics`, `burn`, `watch`, `statusline`, `search`, `compare`, `note`, `notes`, `export`, and `config` with `--json` output. |
 | `updater.mjs` | HTTPS (Opt-in) | Checks GitHub Releases `manifest.json`, validates HTTPS allowlist + bundle/per-file SHA-256 + `sanitizeRelPath`, performs atomic backup/apply/rollback. |
 
 ---
@@ -120,10 +115,10 @@ Built via `scripts/build-insights.mjs`:
 | `insights/js/report.js` | Redacted Period Review Markdown report generator (daily / weekly / monthly). |
 | `insights/js/palette.js` | Global Dashboard `⌘K / Ctrl+K` Command Palette with in-place zero-rerender search & keyboard navigation. |
 | `insights/js/helpers.js` | Semantic helper facade over dashboard state & rendering primitives. |
-| `insights/js/notes-ui.js` | Multi-Agent Source Switcher (`All / Antigravity / Codex / Claude / Gemini CLI`), Starred/Tag filters, and Note Editor modal. |
+| `insights/js/notes-ui.js` | Antigravity session Starred / `#tag` filter bar and local Note Editor modal (`~/.agy-context-notes.json`). |
 | `insights/js/charts.js` | Formatting helpers, donut rings, mini rings, duration bars, and stacked context timeline SVG renderer. |
-| `insights/js/overview.js` | Global Overview dashboard renderer (KPIs, 7-day bars, 8-week heatmap, dual donuts, 4 rank columns, efficiency tables, cross-agent search, session cards wall). |
-| `insights/js/session-detail.js` | Single-session 5-tab drill-down renderer (supporting Antigravity, Codex, Claude Code & Gemini CLI), inline context view, Markdown exporter & online updater modal. |
+| `insights/js/overview.js` | Global Overview dashboard renderer (KPIs, 7-day bars, 8-week heatmap, dual donuts, 4 rank columns, efficiency tables, cross-session search, session cards wall). |
+| `insights/js/session-detail.js` | Single-session 5-tab drill-down renderer, inline context view, Markdown exporter & online updater modal. |
 | `insights/js/mcp-client.js` | Reactive `appState`, scroll-anchored `renderApp`, event delegation, MCP Apps JSON-RPC client bootstrap & active-session polling. |
 
 ---
