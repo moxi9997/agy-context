@@ -2,6 +2,12 @@
 
 All notable changes to **AGY Context** are documented in this file.
 
+## [3.3.0] - 2026-12-13
+### Added (Antigravity-Native Deep Observability Trio)
+- **Skill / Rule / MCP Context ROI & "Black-Hole" Auditor (`core/context-roi.mjs`)**: Strictly read-only scan of configured Antigravity MCP tool schemas (`~/.gemini/antigravity/mcp/<server>/*.json`), plugin rules, loaded `SKILL.md` footprints, per-tool token drain, and repeated file reads (`>= 3×`). Surfaces idle MCP servers consuming thousands of baseline schema tokens with 0 session calls (`A–D` efficiency grade) as a calm collapsed-by-default card in both Sidecar & Global Insights + `agy-context roi`.
+- **Subagent Fleet Total-Cost Ledger Tree & Critical Path (`core/fleet-ledger.mjs`)**: Recursively discovers Antigravity parent/child/grandchild subagent sessions (up to depth 3), rolls up unified total spend, cache savings, total tokens, total steps, **Critical Path** (longest root-to-leaf execution chain), and **Parallel Speedup (`N×`)** across Sidecar `编队`, Global Insights `编队`, and `agy-context fleet`.
+- **Cross-Session Savings & Workflow Advisor (`core/advisor.mjs`)**: Deterministic period-wide analyzer quantifying estimated avoidable spend (`$` / `¥`) by cache-drop root cause, surfacing cross-session hot repeatedly-read files, window-bloat sessions, and retry storms — plus one-click copy of tailored `AGENTS.md` context-efficiency rules in Global Insights (`insights/js/advisor-ui.js`), `/api/advisor`, and `agy-context advise`.
+
 ## [3.2.0] - 2026-12-12
 ### Changed / Removed (Pure Antigravity Focus)
 - **Dedicated 100% to Antigravity Context**: Removed all non-Antigravity external coding-agent parsers and adapters (`core/adapters/`, Codex CLI, Claude Code, Gemini CLI JSONL/JSON scanners, `agy-context adapters`, `--source` flags, `/api/adapters`, and multi-agent source switcher/badges in Global Insights UI).

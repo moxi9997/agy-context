@@ -56,6 +56,7 @@
       browserCompare: 'step', // 'step' | 'turn'
       expandAllDrops: false,
       healthOpen: false,
+      roiOpen: false,
       currency: localStorage.getItem('agy_ctx_ccy') || 'USD', // 'USD' | 'CNY'
       pollIntervalMs: 2000,
 

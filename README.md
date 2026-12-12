@@ -51,15 +51,17 @@
   - **会话健康度体检中心 & 定制 `/compact` 处方（v2.0 新增）**：纯本地 5 维加权打分（`缓存效率 30` / `窗口余量 25` / `运行稳定 20` / `工具效率 15` / `吞吐速度 10`，满分 100 · `A/B/C/D` 评级），自动定位重复读文件、缓存雪崩、重试风暴与大体积步骤并附带 `#步骤` 一键跳转；基于当前会话实际修改的文件与目标自动生成**定制版 `/compact` 压缩指令**，默认折叠保持清爽，点击即展开处方。
   - 支持 `200K / 512K / 1M` 窗口切换、分模型阶梯费用估算（`$ / ¥` 一键切换）、Token 与耗时双环形图、6 分类堆叠时间线及双向联动上下文浏览器（`比前步 / 比前轮`、`全量 / 增量`、搜索排序与 `原文 / Markdown` 检视）。
   - **缓存跌落根因归因诊断**：自动归类每次缓存命中率断崖下跌的原因——`中途切换模型`、`触发上下文压缩`、`超过缓存 TTL 过期`、`大体积工具输出注入` 或 `前缀偏移`，给出估算失效 Token 与可执行优化建议，并支持一键聚焦时间线或跳转到对应步骤。
+  - **Skill / Rule / MCP 上下文黑洞 ROI 审计（v3.3 新增）**：纯只读核查已启用的 Antigravity MCP 工具 Schema、规则与 `SKILL.md` 占用 vs 本会话真实调用，精准揪出「常驻吃掉 7k+ 基线上下文却 0 调用」的闲置 MCP 插件、高消耗工具与重复读文件冗余，默认折叠零打扰。
   - **最占上下文步骤（Top 8）**：点击任意条目直接穿透跳转至实时流对应步骤并高亮检查器。
 - **统计（Turns）与甘特瀑布流（v1.5 新增）**：三级轮次耗时解剖（轮次总览 → 毫秒级模型/工具子步骤与真实首字延迟 TTFT → 完整回复、思考与命令详情），内置**甘特时间轴（Waterfall）**直观可视化每步 `首字等待 / 模型生成 / 工具执行 / 重试等待` 耗时分布与瓶颈。
-- **编队（Fleet）**：四区块多 Agent 协作网络（头部总览、Agent 节点拓扑、跨 Agent 泳道与协作任务、事件检查器）。
+- **编队（Fleet）与总账树 / 关键路径（v3.3 升级）**：递归汇总 Antigravity 父子/嵌套子 Agent 的总花费、总 Token、缓存省钱、并行提速倍数（`1.x×`）与**关键路径瓶颈**，一屏看清复杂任务的完整成本树。
 - **命令 & 文件（Cmds & Files）**：
   - **命令执行检查器**：按主程序聚合过滤、退出码与耗时统计、完整脚本复制（兼容 Windows PowerShell / CMD 含空格引号路径）。
   - **文件活动双栏检查器 + 真实 Diff 预览（v1.5 增强）**：宽屏双栏滑动抽屉 / 窄屏内联展开，完整展示每个文件的读/改/写/搜索时间线、行号变更提示、**高亮 Unified Diff 代码片段**与一键定位实时流步骤。
 
 ### 2. 左侧导航栏全局洞察仪表板（MCP App · 跨会话全景）
 - **Antigravity 跨会话全景大盘 + 5 小时滚动燃尽率（`$/h`）**：专注读取本地 Antigravity SQLite WAL 与会话记录，统一汇总 Token、缓存命中率、费用、缓存省钱与 5 小时滚动燃尽率，绝不扫描任何无关外部工具目录。
+- **Antigravity 省钱与提效顾问（v3.3 新增）**：纯本地规则汇总全周期缓存跌落根因、跨会话高频重复读取文件与高水位/重试风暴会话，量化**「估算可挽回金额（\$ / ¥）」**，支持直达对应会话并一键复制定制 `AGENTS.md` 防膨胀优化规则。
 - **双面在线交互式 Demo**：访问 [moxi9997.github.io/agy-context](https://moxi9997.github.io/agy-context/) 即可零安装在线切换体验 **Global Insights 全局大盘** 与 **Sidecar 实时工作台**。
 - **纯本地会话星标、标签与复盘批注（v3.0 新增）**：绝不碰宿主数据库，独立保存于 `~/.agy-context-notes.json`；支持卡片一键打星（`★`）、写批注与 `#标签` 筛选（Sidecar `⌘K` 与 CLI `agy-context note` 同步支持）。
 - **跨会话全景大盘 + 缓存省钱 & 预算守护**：6 项核心 KPI 附带**环比上一同等周期变化（Δ% / ±pp）**；新增**「缓存命中节省估算」**量化高缓存命中省下的费用与比例，内置可配置的**日 / 7 天 / 30 天费用预算守护进度条**；搭配近 7 天用量与费用双柱图、8 周活跃热力图、Token 与耗时双环形图及**模型 / 项目缓存效率与费用排行榜**。
@@ -81,6 +83,9 @@
   ```bash
   npx agy-context status                    # 实时会话状态、窗口占用与费用
   npx agy-context doctor                    # 5 维健康度打分 + 定制 /compact 处方
+  npx agy-context roi                       # Skill / Rule / MCP 上下文黑洞 ROI 审计
+  npx agy-context fleet                     # 父子子 Agent 编队总账树与关键路径分析
+  npx agy-context advise 7d                 # 跨会话省钱顾问 + 定制 AGENTS.md 优化规则
   npx agy-context watch                     # 实时刷新终端仪表盘（含 5h 燃尽速度）
   npx agy-context statusline --format tmux  # 单行极简状态输出（适配 tmux / Starship / zsh）
   npx agy-context burn --hours 5            # 5 小时滚动燃尽速率与预算触顶预测
@@ -172,12 +177,12 @@ agy-context/
 ├── package.json               # 零外部依赖包清单（支持 npx agy-context 与 npm scripts）
 ├── plugin.json                # Antigravity 插件清单
 ├── reader.mjs                 # 只读 SQLite 门面（缓存归因 / 跨会话检索 / A/B 对比）
-├── cli.mjs                    # 零依赖终端 CLI（status / doctor / watch / statusline / burn / note / config）
+├── cli.mjs                    # 零依赖终端 CLI（status / doctor / roi / fleet / advise / watch / statusline / burn / note / config）
 ├── updater.mjs                # 零依赖 SHA-256 校验与原子回滚在线更新器
-├── core/                      # 10 个模块化领域引擎（config/sqlite/protobuf/pricing/diff/cache-attribution/health/burn-rate/compare/notes）
+├── core/                      # 13 个模块化领域引擎（config/sqlite/protobuf/pricing/diff/cache-attribution/health/burn-rate/compare/notes/context-roi/fleet-ledger/advisor）
 ├── ui.html                    # 编译生成的单文件零依赖侧栏 UI
 ├── ui/                        # 模块化可读侧栏源码（13 个 JS 模块）
-├── insights/                  # 模块化可读全局看板源码（13 个业务模块 + vendor SDK 隔离）
+├── insights/                  # 模块化可读全局看板源码（14 个业务模块 + vendor SDK 隔离）
 ├── sidecars/panel/main.mjs    # 右侧栏 Sidecar HTTP API 服务
 ├── mcp/
 │   ├── server.mjs             # 左侧全局洞察 MCP stdio 服务

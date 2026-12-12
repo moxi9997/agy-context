@@ -355,6 +355,7 @@ function renderSessionContextTab(data) {
         <div style="display:flex;flex-direction:column;gap:7px">${browserRowsHtml || '<div class="dim" style="padding:12px">暂无按分类上下文明细</div>'}</div>
       </div>
 
+      ${renderSessionRoiCard(data)}
       ${
         (ctx.cache_drop_events || []).length
           ? `<div class="card" style="grid-column:1/-1">
@@ -408,6 +409,7 @@ function renderSessionFleetTab(data) {
     </div>
 
     <div class="fleet-grid">
+      ${renderFleetLedgerCardApp(data)}
       <div class="card">
         <div class="card-hdr"><span>Agent 网络</span><span class="card-sub">点击子/父节点直接跳转</span></div>
         ${fleet.parent ? `<div class="agent-node" style="border-color:var(--yellow);cursor:pointer" data-open-session="${escHtmlApp(fleet.parent.conversation_id)}"><strong>父会话 · ${escHtmlApp(fleet.parent.title)}</strong><div class="muted mono">#${fleet.parent.step_count} 步 · 点击查看</div></div>` : ''}

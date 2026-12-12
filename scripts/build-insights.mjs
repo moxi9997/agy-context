@@ -22,6 +22,7 @@ const JS_MODULES = [
   'js/diff-render.js',
   'js/budget.js',
   'js/notes-ui.js',
+  'js/advisor-ui.js',
   'js/gantt.js',
   'js/report.js',
   'js/compare.js',

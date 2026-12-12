@@ -51,15 +51,17 @@
   - **Session Health Doctor & Tailored `/compact` Prescription (New in v2.0)**: Local 5-dimension weighted score (0–100 · `A/B/C/D` across `Cache 30` / `Window 25` / `Stability 20` / `Efficiency 15` / `Speed 10`), surfacing repeated file reads, cache-drop storms, retry loops, and heavy steps with direct `#step` jumps — plus an automatically synthesized `/compact ...` command tailored to actively edited files and the current goal. Collapses by default to keep the cockpit calm.
   - Switch between `200K / 512K / 1M` context ceilings, view tiered per-model cost estimates (`$ / ¥`), dual Token & Timing donut rings, 6-category stacked context timeline, and a linked Context Browser (`vs prev step / vs prev turn`, `Full / Delta`, search, sort, and `Raw / Markdown` viewer).
   - **Cache Drop Root-Cause Attribution**: Automatically classifies every steep cache-hit drop into `Model Switch`, `Context Compaction`, `Cache TTL Expired`, `Large Tool Injection`, or `Prefix Shift`, reporting estimated invalidated tokens, actionable tips, and one-click timeline focus or step jump.
+  - **Skill / Rule / MCP Context ROI Black-Hole Audit (New in v3.3)**: Strictly read-only audit comparing configured Antigravity MCP tool schemas, rules, and loaded `SKILL.md` token footprints against actual session calls — flagging idle MCP plugins consuming baseline context with 0 calls, heavy tool drains, and repeated file reads (collapsed by default).
   - **Heaviest Context Steps (Top 8)**: Click any heavy step to jump directly to its Live Tail inspector.
 - **Turns & Gantt Waterfall (New in v1.5)**: 3-level timing anatomy (turn summary → millisecond-grade model/tool substeps with real TTFT → full response, reasoning, and command details) plus an interactive **Gantt Waterfall** visualizing `TTFT / Generation / Tools / Retry` phases per substep.
-- **Fleet**: 4-section multi-agent collaboration view (fleet KPIs, agent topology graph, cross-agent lanes & tasks, and event inspector).
+- **Fleet Total-Cost Ledger Tree & Critical Path (Upgraded in v3.3)**: Recursively rolls up Antigravity parent/child/nested subagent spend, cache savings, total tokens, **Parallel Speedup (`N×`)**, and **Critical Path** bottleneck chain.
 - **Commands & Files**:
   - **Command Inspector**: Filter by executable (`bash`, `node`, `git`, `pwsh`, `cmd`, including quoted Windows paths with spaces), exit codes, durations, and one-click copy.
   - **File Activity Dual-Pane Inspector + Real Unified Diff (Enhanced in v1.5)**: Wide sliding inspector & narrow inline expand showing each file's full chronological timeline, line-change stats, **color-coded Unified Diff hunks**, and one-click jump to Live Tail steps.
 
 ### 2. Global Insights Dashboard (Sidebar MCP App)
 - **Dedicated Antigravity Cross-Session Analytics & 5h Rolling Burn Rate (`$/h`)**: Focused strictly on local Antigravity SQLite WAL telemetry — never scans external tools' folders.
+- **Antigravity Savings & Workflow Advisor (New in v3.3)**: Period-wide deterministic analyzer quantifying avoidable spend (`$` / `¥`) across cache-drop causes, repeatedly-read hotspot files, bloated sessions, and retry storms — with one-click copy of tailored `AGENTS.md` efficiency rules.
 - **Dual-Surface Live Interactive Demo**: Visit [moxi9997.github.io/agy-context](https://moxi9997.github.io/agy-context/) to toggle live between the **Global Insights Dashboard** and **Sidecar Real-Time Workbench** with zero installation.
 - **Pure Local Stars, Tags & Notes (New in v3.0)**: Stored cleanly in `~/.agy-context-notes.json` (zero writes to host DBs) — star key sessions, attach `#tags`, record post-mortem notes, filter by `★ Starred` or `#tag`, and star active sessions from Sidecar `⌘K` or `npx agy-context note`.
 - **Cross-Session Analytics + Cache Savings & Budget Guard**: 6 core KPIs with **period-over-period delta badges (`Δ% / ±pp`)**, **Estimated Cache Savings** quantifying dollars & percentage saved vs uncached pricing, configurable **24h / 7d / 30d Budget Guard progress bar**, 7-day dual bar charts, 8-week heatmap, dual donuts, and **Model / Project Cache Efficiency & Cost Leaderboards**.
@@ -81,6 +83,9 @@
   ```bash
   npx agy-context status                    # Live session snapshot, window & cost
   npx agy-context doctor                    # 5-dimension Health Doctor + /compact
+  npx agy-context roi                       # Skill / Rule / MCP context black-hole ROI audit
+  npx agy-context fleet                     # Subagent Fleet total-cost ledger & critical path
+  npx agy-context advise 7d                 # Cross-session savings advisor + AGENTS.md rules
   npx agy-context watch                     # Live refreshing terminal monitor + 5h burn rate
   npx agy-context statusline --format tmux  # Compact 1-line status for tmux / Starship / zsh
   npx agy-context burn --hours 5            # Rolling 5h burn velocity & budget cap projection
@@ -172,12 +177,12 @@ agy-context/
 ├── package.json               # Zero-dependency package manifest (npx agy-context + npm scripts)
 ├── plugin.json                # Antigravity plugin manifest
 ├── reader.mjs                 # Read-only SQLite facade (cache attribution, search, A/B compare)
-├── cli.mjs                    # Zero-dependency CLI (status/doctor/watch/statusline/burn/note/config)
+├── cli.mjs                    # Zero-dependency CLI (status/doctor/roi/fleet/advise/watch/statusline/burn/note/config)
 ├── updater.mjs                # Zero-dependency SHA-256 verified atomic updater
-├── core/                      # 10 modular domain files (config/sqlite/protobuf/pricing/diff/cache-attribution/health/burn-rate/compare/notes)
+├── core/                      # 13 modular domain files (config/sqlite/protobuf/pricing/diff/cache-attribution/health/burn-rate/compare/notes/context-roi/fleet-ledger/advisor)
 ├── ui.html                    # Compiled single-file sidecar UI
 ├── ui/                        # Readable modular sidecar sources (13 JS modules)
-├── insights/                  # Readable modular global dashboard sources (13 modules + isolated vendor SDK)
+├── insights/                  # Readable modular global dashboard sources (14 modules + isolated vendor SDK)
 ├── sidecars/panel/main.mjs    # Sidecar HTTP API server
 ├── mcp/
 │   ├── server.mjs             # Global Insights MCP stdio server

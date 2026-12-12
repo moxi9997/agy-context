@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Response, SidecarApp } from 'sidecar_sdk';
-import { compareSessions, getSessionNote, listNotedSessions, loadNotesStore, readActivity, readAnalytics, readBurnRate, saveSessionNote, searchCrossSessions } from '../../reader.mjs';
+import { compareSessions, getSessionNote, listNotedSessions, loadNotesStore, readActivity, readAdvisor, readAnalytics, readBurnRate, saveSessionNote, searchCrossSessions } from '../../reader.mjs';
 import { applyUpdate, checkUpdate, getLocalVersion, GITHUB_REPO, RELEASES_PAGE } from '../../updater.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -118,6 +118,13 @@ app.api('/api/compare', async (data) => {
 app.api('/api/burn', async (data) => {
   const hrs = Number(data?.hours || 0) || null;
   const payload = safeCall(() => readBurnRate({ windowHours: hrs }), { burn_rate: null });
+  return jsonRes(payload, 200);
+}, 'GET');
+
+app.api('/api/advisor', async (data) => {
+  const allowed = new Set(['today', '7d', '30d', 'all']);
+  const range = allowed.has(data?.range) ? data.range : '7d';
+  const payload = safeCall(() => readAdvisor(range), { advisor: null });
   return jsonRes(payload, 200);
 }, 'GET');
 

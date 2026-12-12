@@ -18,6 +18,9 @@ import { computeSessionHealth } from './core/health.mjs';
 import { computeBurnRate } from './core/burn-rate.mjs';
 import { buildComparisonMetrics } from './core/compare.mjs';
 import { getSessionNote, loadNotesStore, saveSessionNote, listNotedSessions } from './core/notes.mjs';
+import { computeContextRoi, scanAntigravityInventory } from './core/context-roi.mjs';
+import { buildFleetLedger } from './core/fleet-ledger.mjs';
+import { computeGlobalAdvisor } from './core/advisor.mjs';
 
 export { openRo };
 
@@ -1643,13 +1646,21 @@ function queryFleet(conn, conversationId) {
     if (!item) return null;
     const tp = findTranscriptPath(item.conversation_id);
     if (tp) {
-      const tr = analyzeTranscript(tp, 'window', 512_000);
+      const tr = analyzeTranscript(tp, 'full', 512_000);
       item.active_context_tokens = tr.active_context_tokens;
+      item.cumulative_tokens = tr.cumulative_tokens;
+      item.estimated_cost_usd = tr.estimated_cost_usd;
+      item.estimated_cache_savings_usd = tr.estimated_cache_savings_usd;
+      item.duration_sec = Math.round((Number(tr.model_duration_sec || 0) + Number(tr.tool_duration_sec || 0)) * 10) / 10;
       item.usage_pct = tr.usage_pct;
       item.cache_hit_rate = tr.avg_cache_hit_rate;
       item.model = tr.model;
     } else {
       item.active_context_tokens = 0;
+      item.cumulative_tokens = 0;
+      item.estimated_cost_usd = 0;
+      item.estimated_cache_savings_usd = 0;
+      item.duration_sec = 0;
       item.usage_pct = 0;
       item.cache_hit_rate = 0;
       item.model = '';
@@ -1665,6 +1676,38 @@ function queryFleet(conn, conversationId) {
     return item;
   };
 
+  const getChildIds = (cid) => {
+    const ids = new Set();
+    for (const r of conn
+      .prepare('SELECT conversation_id FROM conversation_summaries WHERE parent_conversation_id = ? ORDER BY last_modified_time DESC LIMIT 20')
+      .all(cid)) {
+      ids.add(r.conversation_id);
+    }
+    try {
+      for (const r of conn.prepare('SELECT conversation_id FROM conversation_parents WHERE parent_id = ? LIMIT 20').all(cid)) {
+        ids.add(r.conversation_id);
+      }
+    } catch {}
+    return Array.from(ids);
+  };
+
+  const visited = new Set();
+  const buildChildTree = (parentCid, depth = 0) => {
+    if (depth >= 3 || visited.size >= 30) return [];
+    const out = [];
+    for (const cid of getChildIds(parentCid)) {
+      if (visited.has(cid) || visited.size >= 30) continue;
+      visited.add(cid);
+      const item = fetchSummary(cid);
+      if (!item) continue;
+      const enriched = enrichMember(item);
+      enriched.children = buildChildTree(cid, depth + 1);
+      out.push(enriched);
+    }
+    out.sort((a, b) => Number(b.is_running) - Number(a.is_running) || b.last_modified_time.localeCompare(a.last_modified_time));
+    return out;
+  };
+
   const curMeta = fetchSummary(conversationId);
   let parentId = curMeta ? curMeta.parent_conversation_id : '';
   if (!parentId) {
@@ -1676,29 +1719,14 @@ function queryFleet(conn, conversationId) {
 
   let parent = null;
   if (parentId) {
+    visited.add(parentId);
     parent = enrichMember(
       fetchSummary(parentId) || { conversation_id: parentId, title: parentId.slice(0, 8), step_count: 0, is_running: false },
     );
   }
 
-  const childIds = new Set();
-  for (const r of conn
-    .prepare('SELECT conversation_id FROM conversation_summaries WHERE parent_conversation_id = ? ORDER BY last_modified_time DESC LIMIT 20')
-    .all(conversationId)) {
-    childIds.add(r.conversation_id);
-  }
-  try {
-    for (const r of conn.prepare('SELECT conversation_id FROM conversation_parents WHERE parent_id = ? LIMIT 20').all(conversationId)) {
-      childIds.add(r.conversation_id);
-    }
-  } catch {}
-
-  const children = [];
-  for (const cid of childIds) {
-    const item = fetchSummary(cid);
-    if (item) children.push(enrichMember(item));
-  }
-  children.sort((a, b) => Number(b.is_running) - Number(a.is_running) || b.last_modified_time.localeCompare(a.last_modified_time));
+  visited.add(conversationId);
+  const children = buildChildTree(conversationId, 0);
   return { parent, children, events: [], tasks: [] };
 }
 
@@ -2040,6 +2068,28 @@ export function readActivity({
   result.commands = agg.commands;
   result.files = agg.files;
   result.health = computeSessionHealth(result);
+  result.context.roi = computeContextRoi(result, { customPricing: loadUserConfig().pricing });
+
+  const selfFleetNode = {
+    conversation_id: target.conversation_id,
+    title: target.title,
+    model: ctxReport.model || '',
+    is_running: Boolean(target.is_running),
+    step_count: totalSteps,
+    active_context_tokens: ctxReport.active_context_tokens || 0,
+    usage_pct: ctxReport.usage_pct || 0,
+    cumulative_tokens: ctxReport.cumulative_tokens || 0,
+    estimated_cost_usd: ctxReport.estimated_cost_usd || 0,
+    estimated_cache_savings_usd: ctxReport.estimated_cache_savings_usd || 0,
+    cache_hit_rate: ctxReport.avg_cache_hit_rate || 0,
+    duration_sec: Math.round(Number(agg.timing_summary?.total_s || (ctxReport.model_duration_sec || 0) + (ctxReport.tool_duration_sec || 0)) * 10) / 10,
+    failure_count: failureCount,
+    children: result.fleet.children || [],
+  };
+  const ledgerRoot = result.fleet.parent
+    ? { ...result.fleet.parent, children: [selfFleetNode] }
+    : selfFleetNode;
+  result.fleet.ledger = buildFleetLedger(ledgerRoot, target.conversation_id);
   result.note_meta = getSessionNote(result.session?.conversation_id || '');
   return result;
 }
@@ -2134,6 +2184,9 @@ export function readAnalytics(rangeName = '7d') {
   let totalModelSec = 0, totalToolSec = 0, totalRetrySec = 0;
   let tpsSum = 0, tpsCnt = 0, totalFailures = 0, runningCnt = 0;
   const sessionCards = [];
+  const allCacheDrops = [];
+  const hotFileMap = new Map();
+  let scannedFileSessions = 0;
 
   for (const r of rows) {
     const cid = r.conversation_id;
@@ -2255,9 +2308,40 @@ export function readAnalytics(rangeName = '7d') {
 
     const noteMeta = notesStore.sessions[cid] || { starred: false, tags: [], note: '', updated_at: 0 };
     if (ignoreWs.length && ignoreWs.some((ig) => wsLabel.toLowerCase().includes(ig))) continue;
+    const sessTitle = String(r.title || '').trim() || String(r.preview || '').trim() || cid.slice(0, 8);
+    for (const dropEv of rep.cache_drop_events || []) {
+      allCacheDrops.push({
+        conversation_id: cid,
+        session_title: sessTitle,
+        model: rep.model || '',
+        cause_code: dropEv.cause_code,
+        lost_cache_tokens: dropEv.lost_cache_tokens || 0,
+      });
+    }
+    if (scannedFileSessions < 20 && fs.existsSync(dbPath)) {
+      scannedFileSessions++;
+      try {
+        const sEntries = getSessionSearchEntries(dbPath);
+        const perSessSeen = new Set();
+        for (const ent of sEntries) {
+          if (ent.kind !== 'file' || !ent.snippet) continue;
+          const lbl = String(ent.label || '').toLowerCase();
+          if (!lbl.includes('read') && !lbl.includes('view')) continue;
+          const fp = ent.snippet;
+          const rec = hotFileMap.get(fp) || { path: fp, basename: ent.summary || fp, reads: 0, sessions: 0, last_session_id: cid };
+          rec.reads++;
+          if (!perSessSeen.has(fp)) {
+            perSessSeen.add(fp);
+            rec.sessions++;
+          }
+          rec.last_session_id = cid;
+          hotFileMap.set(fp, rec);
+        }
+      } catch {}
+    }
     sessionCards.push({
       conversation_id: cid,
-      title: String(r.title || '').trim() || String(r.preview || '').trim() || cid.slice(0, 8),
+      title: sessTitle,
       is_running: isRunning,
       step_count: Number(r.step_count || 0),
       turn_count: rep.user_input_count || rep.turns.length,
@@ -2433,7 +2517,25 @@ export function readAnalytics(rangeName = '7d') {
     nowSec: now,
     dailyBudgetUsd: userCfg.budgets.today,
   });
+  out.advisor = computeGlobalAdvisor({
+    sessions: sessionCards,
+    cacheDrops: allCacheDrops,
+    hotFiles: Array.from(hotFileMap.values()),
+    models: topModels,
+    customPricing: userCfg.pricing,
+  });
   return out;
+}
+
+export function readAdvisor(rangeName = '7d') {
+  const analytics = readAnalytics(rangeName);
+  return {
+    ok: analytics.ok,
+    range: analytics.range,
+    checked_at: Date.now() / 1000,
+    advisor: analytics.advisor,
+    warning: analytics.warning || null,
+  };
 }
 
 export function readBurnRate({ windowHours = null } = {}) {
@@ -2452,7 +2554,7 @@ export function readBurnRate({ windowHours = null } = {}) {
   };
 }
 
-export { loadUserConfig, getSessionNote, saveSessionNote, listNotedSessions, loadNotesStore };
+export { loadUserConfig, getSessionNote, saveSessionNote, listNotedSessions, loadNotesStore, computeContextRoi, scanAntigravityInventory, buildFleetLedger, computeGlobalAdvisor };
 
 // ---------- Public API 3: Cross-Session Full-Text Search (Read-Only + Cached) ----------
 const searchIndexCache = new Map();

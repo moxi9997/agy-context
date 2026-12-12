@@ -19,7 +19,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compareSessions, getSessionNote, listNotedSessions, readActivity, readAnalytics, readBurnRate, saveSessionNote, searchCrossSessions } from './reader.mjs';
+import { compareSessions, getSessionNote, listNotedSessions, readActivity, readAdvisor, readAnalytics, readBurnRate, saveSessionNote, searchCrossSessions } from './reader.mjs';
 import { getConfigPath, initUserConfigFile, loadUserConfig } from './core/config.mjs';
 import { getLocalVersion } from './updater.mjs';
 
@@ -108,6 +108,9 @@ function printHelp() {
 Usage:
   agy-context status     [--session <id>] [--json]
   agy-context doctor     [--session <id>] [--json]
+  agy-context roi        [--session <id>] [--json]
+  agy-context fleet      [--session <id>] [--json]
+  agy-context advise     [--range today|7d|30d|all] [--json]
   agy-context watch      [--session <id>] [--interval 2]
   agy-context statusline [--session <id>] [--format plain|tmux|json]
   agy-context burn       [--hours 5] [--json]
@@ -271,6 +274,79 @@ export function runCli(argv = process.argv.slice(2)) {
     }
     if (h.smart_compact_cmd) {
       console.log(`\n${C.bold}Tailored /compact:${C.reset}\n  ${C.cyan}${h.smart_compact_cmd}${C.reset}`);
+    }
+    return 0;
+  }
+
+  if (cmd === 'roi') {
+    const data = readActivity({ selectedSession: String(flags.session || ''), limit: 120, viewMode: 'window', ctxLimit: 512_000 });
+    const roi = data.context?.roi || null;
+    if (flags.json) {
+      console.log(JSON.stringify({ ok: data.ok, session: data.session?.conversation_id || null, roi }, null, 2));
+      return 0;
+    }
+    if (!data.active || !roi) {
+      console.log(`${C.yellow}No session available for Skill/MCP Context ROI audit.${C.reset}`);
+      return 0;
+    }
+    const s = roi.summary;
+    console.log(`${C.bold}${C.cyan}Antigravity Skill / MCP Context ROI Audit${C.reset} · ${data.session.title}`);
+    console.log(`Grade: ${C.bold}${s.efficiency_grade}${C.reset}  Baseline: ${fmtNum(s.baseline_tokens)} (${s.baseline_pct}%)  MCP Schemas: ${fmtNum(s.mcp_schema_tokens)} (${s.idle_mcp_count}/${s.total_mcp_count} idle)  Idle Overhead: ≈${fmtNum(s.idle_overhead_tokens)}`);
+    if ((roi.black_holes || []).length) {
+      console.log(`\n${C.bold}Context Black Holes:${C.reset}`);
+      for (const bh of roi.black_holes) {
+        const sc = bh.severity === 'high' ? C.red : bh.severity === 'medium' ? C.yellow : C.cyan;
+        console.log(`  ${sc}[${bh.severity.toUpperCase()}]${C.reset} ${bh.title}`);
+        console.log(`         ${C.dim}${bh.suggestion}${C.reset}`);
+      }
+    } else {
+      console.log(`${C.green}✓ No significant context black holes detected.${C.reset}`);
+    }
+    return 0;
+  }
+
+  if (cmd === 'fleet') {
+    const data = readActivity({ selectedSession: String(flags.session || ''), limit: 60, viewMode: 'window', ctxLimit: 512_000 });
+    const ledger = data.fleet?.ledger || null;
+    if (flags.json) {
+      console.log(JSON.stringify({ ok: data.ok, session: data.session?.conversation_id || null, ledger }, null, 2));
+      return 0;
+    }
+    if (!data.active || !ledger || !ledger.totals) {
+      console.log(`${C.yellow}No active fleet ledger available.${C.reset}`);
+      return 0;
+    }
+    const t = ledger.totals;
+    console.log(`${C.bold}${C.cyan}Antigravity Fleet Total-Cost Ledger${C.reset} · ${t.agent_count} agents (${t.running_count} running)`);
+    console.log(`Spend: ${C.bold}$${t.total_cost_usd.toFixed(2)}${C.reset} (Cache Saved: ${C.green}$${t.total_cache_savings_usd.toFixed(2)}${C.reset})  Tokens: ${fmtNum(t.total_tokens)}  Steps: #${t.total_steps}`);
+    console.log(`Critical Path: ${fmtDur(t.critical_path_sec)}  Parallel Saved: ${C.cyan}${fmtDur(t.parallel_saved_sec)}${C.reset} (${t.parallel_speedup}x)\n`);
+    const printTree = (node, indent = '') => {
+      if (!node) return;
+      const crit = node.on_critical_path && t.agent_count > 1 ? ` ${C.yellow}[CRITICAL]${C.reset}` : '';
+      console.log(`${indent}${node.is_current ? C.cyan + '●' + C.reset : '├'} ${node.title} ${C.dim}($${node.estimated_cost_usd.toFixed(2)} · ${node.share_cost_pct}% · ${fmtNum(node.cumulative_tokens)} tok · ${fmtDur(node.duration_sec)})${C.reset}${crit}`);
+      for (const ch of node.children || []) printTree(ch, indent + '  ');
+    };
+    printTree(ledger.tree);
+    return 0;
+  }
+
+  if (cmd === 'advise') {
+    const range = ['today', '7d', '30d', 'all'].includes(flags.range || args[0]) ? (flags.range || args[0]) : '7d';
+    const res = readAdvisor(range);
+    if (flags.json) {
+      console.log(JSON.stringify(res, null, 2));
+      return 0;
+    }
+    const a = res.advisor || {};
+    console.log(`${C.bold}${C.cyan}Antigravity Savings & Workflow Advisor${C.reset} (${range}) · Grade ${C.bold}${a.grade || '-'}${C.reset}`);
+    console.log(`Estimated Avoidable Spend: ${C.yellow}$${Number(a.avoidable_cost_usd || 0).toFixed(2)}${C.reset}  Cache Drops: ${a.cache_drop_count || 0}\n`);
+    for (const r of a.recommendations || []) {
+      const sc = r.severity === 'high' ? C.red : r.severity === 'medium' ? C.yellow : C.cyan;
+      console.log(`  ${sc}[${r.severity.toUpperCase()}]${C.reset} ${r.title}`);
+      console.log(`         ${C.dim}${r.action}${C.reset}`);
+    }
+    if (a.rule_snippet) {
+      console.log(`\n${C.bold}Suggested AGENTS.md Snippet:${C.reset}\n${C.dim}${a.rule_snippet}${C.reset}`);
     }
     return 0;
   }

@@ -51,6 +51,9 @@
 - **`core/cache-attribution.mjs`**: 5-cause prompt-cache drop classifier (`classifyCacheDrop`).
 - **`core/compare.mjs`**: Cross-session A/B scorecard builder (`buildComparisonMetrics`).
 - **`core/notes.mjs`**: Independent atomic local store (`~/.agy-context-notes.json`) for session stars, `#tags`, and post-mortem notes (`getSessionNote`, `saveSessionNote`, `listNotedSessions`) — zero writes to Antigravity DBs.
+- **`core/context-roi.mjs`**: Read-only Antigravity Skill / Rule / MCP schema footprint & black-hole ROI auditor (`scanAntigravityInventory`, `computeContextRoi`).
+- **`core/fleet-ledger.mjs`**: Recursive Subagent Fleet total-cost ledger tree, parallel speedup & Critical Path calculator (`buildFleetLedger`).
+- **`core/advisor.mjs`**: Period-wide Savings & Workflow Advisor quantifying avoidable spend, hot repeated files & copy-ready `AGENTS.md` rules (`computeGlobalAdvisor`).
 
 ### 1.7 `reader.mjs` — Read-Only Antigravity Telemetry Facade
 - **Responsibility**: Strict read-only SQLite access (`openRo`), mtime/WAL snapshot caching, transcript step parsing, 3-level turn & TTFT timing breakdown, cache-drop 5-cause attribution, compact unified diff hunks, cross-session 64-entry LRU full-text search, A/B session comparison, and re-exports of core domain utilities for full backward compatibility.
@@ -116,6 +119,7 @@ Built via `scripts/build-insights.mjs`:
 | `insights/js/palette.js` | Global Dashboard `⌘K / Ctrl+K` Command Palette with in-place zero-rerender search & keyboard navigation. |
 | `insights/js/helpers.js` | Semantic helper facade over dashboard state & rendering primitives. |
 | `insights/js/notes-ui.js` | Antigravity session Starred / `#tag` filter bar and local Note Editor modal (`~/.agy-context-notes.json`). |
+| `insights/js/advisor-ui.js` | Collapsible Global Savings Advisor card, Session Skill/MCP Context ROI card, and Fleet Total-Cost Ledger Tree renderer. |
 | `insights/js/charts.js` | Formatting helpers, donut rings, mini rings, duration bars, and stacked context timeline SVG renderer. |
 | `insights/js/overview.js` | Global Overview dashboard renderer (KPIs, 7-day bars, 8-week heatmap, dual donuts, 4 rank columns, efficiency tables, cross-session search, session cards wall). |
 | `insights/js/session-detail.js` | Single-session 5-tab drill-down renderer, inline context view, Markdown exporter & online updater modal. |

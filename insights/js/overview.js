@@ -405,6 +405,7 @@ function renderGlobalOverview() {
 
       ${renderNotesFilterBar(analytics)}
       ${renderSavingsAndBudgetStrip(analytics)}
+      ${renderGlobalAdvisorCard(analytics)}
 
       <section class="overview-row2">
         <div class="card">

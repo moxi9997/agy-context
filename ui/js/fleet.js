@@ -121,26 +121,68 @@
       const fleetRightSnap = capturePaneScroll(prevFleetRight, prevFleetAnchor);
       const fleetEvSnap = capturePaneScroll(prevEvList, prevFleetAnchor);
 
+      const ledger = fleet.ledger || null;
+      const lt = ledger?.totals || null;
+      const renderLedgerRows = (node) => {
+        if (!node) return '';
+        const indent = Math.min(3, node.depth || 0) * 14;
+        const critTag = node.on_critical_path && (lt?.agent_count || 0) > 1
+          ? `<span class="badge badge-user" style="font-size:9.5px">${tr('关键路径', 'Critical')}</span>`
+          : '';
+        const rowHtml = `
+          <div class="list-item${node.is_current ? '' : ' clickable'}" ${node.is_current ? '' : `data-fleet-cid="${esc(node.conversation_id)}"`} style="margin-left:${indent}px;border-left:2px solid ${node.on_critical_path ? 'var(--yellow)' : node.is_current ? 'var(--cyan)' : 'var(--purple)'}">
+            <div class="list-top">
+              <span class="badge ${node.is_current ? 'badge-tool' : node.is_running ? 'badge-model' : 'badge-system'}">${node.depth === 0 ? tr('根', 'Root') : `L${node.depth}`}</span>
+              <span class="list-name" style="font-size:11.5px">${esc(node.title)}</span>
+              ${critTag}
+              <span class="badge-meta" style="margin-left:auto">${fmtCost(node.estimated_cost_usd)} (${node.share_cost_pct || 0}%)</span>
+            </div>
+            <div style="display:flex;gap:10px;font-family:var(--mono);font-size:10px;color:var(--text-muted);flex-wrap:wrap">
+              <span>${fmtNum(node.cumulative_tokens || 0)} tok</span>
+              <span>${fmtDuration(node.duration_sec || 0)}</span>
+              <span>#${node.step_count || 0} ${tr('步', 'steps')}</span>
+              ${node.cache_hit_rate > 0 ? `<span style="color:var(--green)">${tr('缓存', 'Hit')} ${fmtPct(node.cache_hit_rate)}</span>` : ''}
+              ${node.failure_count > 0 ? `<span style="color:var(--red)">${tr('重试', 'Retry')} ${node.failure_count}</span>` : ''}
+            </div>
+          </div>`;
+        return rowHtml + (node.children || []).map(renderLedgerRows).join('');
+      };
+      const fleetLedgerCardHtml = lt && lt.agent_count >= 1
+        ? `<div class="card" id="fleetLedgerCard">
+            <div class="card-hdr">
+              <span class="card-title">${tr('编队总账树 & 关键路径', 'Fleet Total-Cost Ledger & Critical Path')}</span>
+              <span class="card-sub">${lt.agent_count} ${tr('节点', 'nodes')} · ${tr('并行提速', 'Speedup')} ${lt.parallel_speedup}×</span>
+            </div>
+            <div class="grid-3">
+              <div class="stat-box"><span class="k">${tr('编队总费用', 'Total Spend')}</span><span class="v">${fmtCost(lt.total_cost_usd)} <span style="font-size:10px;color:var(--green)">${tr('省', 'saved')} ${fmtCost(lt.total_cache_savings_usd)}</span></span></div>
+              <div class="stat-box"><span class="k">${tr('编队总 Token', 'Total Tokens')}</span><span class="v">${fmtNum(lt.total_tokens)} <span style="font-size:10px;color:var(--text-muted)">#${lt.total_steps}</span></span></div>
+              <div class="stat-box"><span class="k">${tr('关键路径 / 并行省时', 'Critical / Saved')}</span><span class="v">${fmtDuration(lt.critical_path_sec)} <span style="font-size:10px;color:var(--cyan)">-${fmtDuration(lt.parallel_saved_sec)}</span></span></div>
+            </div>
+            <div class="row-list" style="margin-top:6px">${renderLedgerRows(ledger.tree)}</div>
+          </div>`
+        : '';
+
       elFleetBody.classList.add('has-cockpit');
       elFleetBody.innerHTML = `
         <div class="fleet-hero">
           <div class="fleet-hero-top">
             <div>
-              <div class="fleet-kicker">${tr('AGENT 网络 / 时间线', 'AGENT NETWORK / TIMELINE')}</div>
-              <div class="fleet-h1">◈ ${tr('多 Agent 编队', 'Multi-Agent Fleet')}</div>
-              <div class="fleet-sub">${tr('在同一时间线上观察 Agent 通讯、活跃泳道与委派工作。', 'Inspect agent topology, active lanes, and delegated tasks on one timeline.')}</div>
+              <div class="fleet-kicker">${tr('AGENT 网络 / 总账树 / 关键路径', 'AGENT NETWORK / LEDGER / CRITICAL PATH')}</div>
+              <div class="fleet-h1">◈ ${tr('Antigravity 子 Agent 编队', 'Antigravity Subagent Fleet')}</div>
+              <div class="fleet-sub">${tr('汇总父子会话总费用、总 Token、并行提速与关键路径瓶颈。', 'Roll up parent & child subagent cost, tokens, parallel speedup, and critical path.')}</div>
             </div>
           </div>
           <div class="fleet-nums">
-            <div class="fh-cell"><div class="k">Agent</div><div class="v">${membersCount}</div></div>
-            <div class="fh-cell"><div class="k">${tr('运行中', 'Running')}</div><div class="v" style="color:var(--green)">${runningMembers}</div></div>
+            <div class="fh-cell"><div class="k">Agent</div><div class="v">${lt ? lt.agent_count : membersCount}</div></div>
+            <div class="fh-cell"><div class="k">${tr('编队总费', 'Spend')}</div><div class="v" style="color:var(--green)">${fmtCost(lt ? lt.total_cost_usd : curCtx.estimated_cost_usd)}</div></div>
             <div class="fh-cell"><div class="k">${tr('工作项', 'Tasks')}</div><div class="v" style="color:var(--cyan)">${workItemsCnt}</div></div>
-            <div class="fh-cell"><div class="k">${tr('消息', 'Msgs')}</div><div class="v" style="color:var(--purple)">${msgDelegCnt}</div></div>
+            <div class="fh-cell"><div class="k">${tr('并行提速', 'Speedup')}</div><div class="v" style="color:var(--purple)">${lt ? `${lt.parallel_speedup}×` : '1×'}</div></div>
           </div>
         </div>
 
         <div class="fleet-split">
           <div class="fleet-col-left">
+            ${fleetLedgerCardHtml}
             <div class="card">
               <div class="card-hdr">
                 <span class="card-title">${tr('Agent 网络', 'Agent Network')}</span>

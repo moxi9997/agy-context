@@ -45,10 +45,13 @@ var appState = {
   reportModalOpen: false,
   reportRedact: true,
   reportCopied: false,
+  advisorOpen: false,
+  roiOpen: false,
+  ruleCopied: false,
 };
 
 // `Fd`, `Fv`, `Hv` are imported verbatim from `insights/vendor/mcp-ext-apps.js`
-const mcpClient = new Fd({ name: 'AGY Context', version: '3.2.0' }, {});
+const mcpClient = new Fd({ name: 'AGY Context', version: '3.3.0' }, {});
 
 // Compatibility aliases for sibling insights/js modules
 var C = appState;
@@ -288,6 +291,7 @@ function bindAppEvents() {
 
   if (typeof bindAppPaletteEvents === 'function') bindAppPaletteEvents();
   if (typeof bindNotesEvents === 'function') bindNotesEvents();
+  if (typeof bindAdvisorAndRoiEvents === 'function') bindAdvisorAndRoiEvents();
 
   const rptBg = document.getElementById('rptBackdrop');
   rptBg?.addEventListener('click', (ev) => {

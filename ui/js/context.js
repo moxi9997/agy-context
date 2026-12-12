@@ -4,7 +4,7 @@
       const activeTurnIdx = (state.pinnedTurnIdx !== null && state.pinnedTurnIdx < turns.length)
         ? state.pinnedTurnIdx
         : (turns.length ? turns.length - 1 : null);
-      const ctxSig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${ctx?.active_context_tokens ?? 0}|${turns.length}|${state.viewMode}|${state.ctxLimit}|${state.timelineMode}|${state.timelineGran}|${state.timelineOverlay}|${state.focusedCat || ''}|${activeTurnIdx}|${Array.from(state.openBrowserKeys).join(',')}|${state.openBrowserItemId || ''}|${state.browserRenderMode}|${state.browserSort}|${state.browserMode}|${state.browserCompare}|${state.expandAllDrops ? 1 : 0}|${state.healthOpen ? 1 : 0}|${state.currency}|${state.browserQuery}`;
+      const ctxSig = `${data?.active ? 1 : 0}|${data?.session?.conversation_id || ''}|${data?.stats?.latest_step ?? -1}|${ctx?.active_context_tokens ?? 0}|${turns.length}|${state.viewMode}|${state.ctxLimit}|${state.timelineMode}|${state.timelineGran}|${state.timelineOverlay}|${state.focusedCat || ''}|${activeTurnIdx}|${Array.from(state.openBrowserKeys).join(',')}|${state.openBrowserItemId || ''}|${state.browserRenderMode}|${state.browserSort}|${state.browserMode}|${state.browserCompare}|${state.expandAllDrops ? 1 : 0}|${state.healthOpen ? 1 : 0}|${state.roiOpen ? 1 : 0}|${state.currency}|${state.browserQuery}`;
       if (!force && ctxSig === state.lastCtxSig) return;
       state.lastCtxSig = ctxSig;
       if (!data?.active || !ctx) {
@@ -113,6 +113,55 @@
         : '';
 
       const compEvents = ctx.compaction_events || [];
+      const roi = ctx.roi || null;
+      const roiSum = roi?.summary || null;
+      const roiGradeCol = !roiSum ? 'var(--cyan)' : roiSum.efficiency_grade === 'A' ? 'var(--green)' : roiSum.efficiency_grade === 'B' ? 'var(--cyan)' : roiSum.efficiency_grade === 'C' ? 'var(--yellow)' : 'var(--red)';
+      const roiCardHtml = roiSum
+        ? `<div class="card" id="ctxRoiCard">
+            <div class="card-hdr" id="btnToggleRoi" style="cursor:pointer;user-select:none">
+              <span class="card-title">
+                <span style="color:var(--text-dim);margin-right:4px">${state.roiOpen ? '▾' : '▸'}</span>
+                ${tr('Skill / MCP 上下文黑洞审计', 'Skill / MCP Context ROI Audit')}
+                <span class="badge" style="margin-left:6px;color:${roiGradeCol};border:1px solid ${roiGradeCol}">${roiSum.efficiency_grade}</span>
+              </span>
+              <span class="card-sub">
+                ${roiSum.idle_overhead_tokens > 0 ? `${tr('冗余', 'Overhead')} ≈${fmtNum(roiSum.idle_overhead_tokens)} · ` : ''}MCP ${roiSum.idle_mcp_count}/${roiSum.total_mcp_count} ${tr('闲置', 'idle')}
+              </span>
+            </div>
+            ${state.roiOpen ? `
+              <div class="grid-3" style="margin-top:4px">
+                <div class="stat-box"><span class="k">${tr('基线 / 规则', 'Baseline / Rules')}</span><span class="v">${fmtNum(roiSum.baseline_tokens)} <span style="font-size:10px;color:var(--text-muted)">(${roiSum.baseline_pct}%)</span></span></div>
+                <div class="stat-box"><span class="k">${tr('MCP Schema 占用', 'MCP Schemas')}</span><span class="v">${fmtNum(roiSum.mcp_schema_tokens)} <span style="font-size:10px;color:var(--text-muted)">(${roiSum.idle_mcp_count} ${tr('闲置', 'idle')})</span></span></div>
+                <div class="stat-box"><span class="k">${tr('可清理冗余', 'Idle Overhead')}</span><span class="v" style="color:${roiSum.idle_overhead_tokens > 10000 ? 'var(--yellow)' : 'var(--green)'}">≈${fmtNum(roiSum.idle_overhead_tokens)}</span></div>
+              </div>
+              ${(roi.black_holes || []).length ? `
+                <div class="row-list" style="margin-top:6px">${roi.black_holes.map((bh) => `
+                  <div class="cdrop-item ${bh.severity === 'high' ? 'cause-inject' : ''}">
+                    <div class="cdrop-top">
+                      <span class="badge ${bh.severity === 'high' ? 'badge-error' : bh.severity === 'medium' ? 'badge-user' : 'badge-tool'}">${bh.severity.toUpperCase()}</span>
+                      <span style="font-weight:600;font-size:11.5px;flex:1">${esc(tr(bh.title, bh.title_en))}</span>
+                      ${bh.step_idx ? `<button class="chip" data-jump-step="${bh.step_idx}">#${bh.step_idx} ↗</button>` : ''}
+                    </div>
+                    <div class="cdrop-detail">${esc(tr(bh.detail, bh.detail_en))}</div>
+                    <div class="cdrop-tip">💡 ${esc(tr(bh.suggestion, bh.suggestion_en))}</div>
+                  </div>`).join('')}
+                </div>` : `<div style="font-size:11px;color:var(--green);padding:4px 0">✓ ${tr('未发现显著上下文黑洞或闲置 MCP 冗余', 'No significant context black holes detected')}</div>`}
+              ${(roi.mcp_servers || []).length ? `
+                <div style="margin-top:6px">
+                  <div style="font-size:10.5px;color:var(--text-muted);margin-bottom:4px;font-weight:600">${tr('已配置 MCP 插件 ROI', 'Configured MCP Servers ROI')}</div>
+                  <div class="row-list">${roi.mcp_servers.map((m) => `
+                    <div class="list-item">
+                      <div class="list-top">
+                        <span class="list-name" style="font-family:var(--mono);font-size:11px">${esc(m.name)}</span>
+                        <span class="badge-meta">${m.tool_count} tools · ≈${fmtNum(m.schema_tokens)}</span>
+                        <span class="badge ${m.calls > 0 ? 'badge-model' : m.status === 'idle_overhead' ? 'badge-error' : 'badge-system'}" style="margin-left:auto">${m.calls > 0 ? `${m.calls} ${tr('次调用', 'calls')}` : tr('0 调用 · 闲置', '0 calls · idle')}</span>
+                      </div>
+                    </div>`).join('')}
+                  </div>
+                </div>` : ''}
+            ` : ''}
+          </div>`
+        : '';
       const compHtml = compEvents.length
         ? `<div class="card">
             <div class="card-hdr"><span class="card-title">上下文压缩事件</span><span class="card-sub">${compEvents.length} 次</span></div>
@@ -444,6 +493,7 @@
             </div>
 
             <div class="ctx-narrow-slot" id="ctxNarrowSlot">${isWideNow ? '' : ctxBrowserCardsHtml}</div>
+            ${roiCardHtml}
             ${cacheDropHtml}
 
             <div class="card">
@@ -666,6 +716,13 @@
         btnJumpDrop.addEventListener('click', () => {
           const card = $('ctxCacheDropCard');
           if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+      const btnToggleRoi = $('btnToggleRoi');
+      if (btnToggleRoi) {
+        btnToggleRoi.addEventListener('click', () => {
+          state.roiOpen = !state.roiOpen;
+          renderContext(state.lastData, true, { id: 'ctxRoiCard' });
         });
       }
       const btnToggleDrops = $('btnToggleAllDrops');
